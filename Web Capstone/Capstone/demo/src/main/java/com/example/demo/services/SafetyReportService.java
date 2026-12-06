@@ -5,9 +5,14 @@ import com.example.demo.repository.SafetyReportRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class SafetyReportService {
@@ -17,6 +22,44 @@ public class SafetyReportService {
 
     public List<SafetyReports> getAllReports() {
         return repository.findAll();
+    }
+
+    /**
+     * Lightweight summary list omitting the large incident_image column for table rendering.
+     */
+    public List<SafetyReports> getAllReportSummaries() {
+        List<Object[]> rows = repository.findAllSummariesWithoutImage();
+        List<SafetyReports> result = new ArrayList<>(rows.size());
+        for (Object[] r : rows) {
+            SafetyReports s = new SafetyReports();
+            s.setId((Long) r[0]);
+            s.setTitle((String) r[1]);
+            s.setLocation((String) r[2]);
+            s.setType((String) r[3]);
+            s.setPriority((String) r[4]);
+            s.setReporterName((String) r[5]);
+            s.setDateSubmitted((LocalDate) r[6]);
+            s.setTimeSubmitted((LocalTime) r[7]);
+            s.setStatus((String) r[8]);
+            s.setHandledByName((String) r[9]);
+            s.setDateHandled((LocalDateTime) r[10]);
+            s.setResolvedBy((String) r[11]);
+            s.setUserId((UUID) r[12]);
+            result.add(s);
+        }
+        return result;
+    }
+
+    public List<Object[]> getMapPointsWithoutImage() {
+        return repository.findMapPointsWithoutImage();
+    }
+
+    public List<Object[]> getNewIncomingSummariesAfter(Long lastId) {
+        return repository.findNewIncomingSummariesAfter(lastId != null ? lastId : 0L);
+    }
+
+    public List<SafetyReports> getReportsByUserId(UUID userId) {
+        return repository.findByUserIdOrderByDateSubmittedDescIdDesc(userId);
     }
 
     public SafetyReports getReportById(Long id) {

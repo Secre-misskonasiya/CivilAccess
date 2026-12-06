@@ -14,9 +14,16 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findByStatusOrderByCreatedAtDesc(String status);
 
+    List<Reservation> findAllByOrderByCreatedAtDesc();
+
+    List<Reservation> findByFullNameIgnoreCaseOrderByCreatedAtDesc(String fullName);
+
+    @Query("SELECT r.status, COUNT(r) FROM Reservation r GROUP BY r.status")
+    List<Object[]> countGroupedByStatus();
+
     @Query("SELECT COUNT(r) > 0 FROM Reservation r " +
            "WHERE r.court = :court AND r.date = :date " +
-           "AND r.timeFrom = :timeFrom AND r.timeTo = :timeTo " +
+           "AND r.timeFrom < :timeTo AND r.timeTo > :timeFrom " +
            "AND r.status NOT IN ('ARCHIVED', 'RESOLVED') AND r.id != :excludeId")
     boolean existsConflict(@Param("court") String court,
                            @Param("date") LocalDate date,

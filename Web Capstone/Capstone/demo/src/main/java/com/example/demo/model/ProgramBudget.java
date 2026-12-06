@@ -63,6 +63,7 @@ public class ProgramBudget {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (amount == null) amount = 0.0;
         if (actualSpent == null) actualSpent = 0.0;
         if (remainingBudget == null) remainingBudget = amount - actualSpent;
     }
@@ -70,6 +71,8 @@ public class ProgramBudget {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+        if (amount == null) amount = 0.0;
+        if (actualSpent == null) actualSpent = 0.0;
         this.remainingBudget = this.amount - this.actualSpent;
         
         if (this.actualSpent > this.amount) {

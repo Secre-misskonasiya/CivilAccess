@@ -33,8 +33,10 @@ build/
 .vscode/
 
 # Hide sensitive files
+src/main/application.properties
 src/main/resources/application.properties
 src/main/resources/application.yml
+**/application.properties
 
 # Hide environment files
 .env

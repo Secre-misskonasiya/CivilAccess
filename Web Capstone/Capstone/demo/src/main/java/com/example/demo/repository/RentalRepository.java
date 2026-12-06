@@ -15,6 +15,19 @@ import java.util.List;
 public interface RentalRepository extends JpaRepository<Rental, Long> {
     
     List<Rental> findByStatusOrderByRentalDateDesc(String status);
+
+    List<Rental> findAllByOrderByRentalDateDesc();
+
+    List<Rental> findByRenterNameIgnoreCaseOrderByCreatedAtDesc(String renterName);
+
+    @Query("SELECT r.status, COUNT(r) FROM Rental r GROUP BY r.status")
+    List<Object[]> countGroupedByStatus();
+
+    @Query("SELECT COUNT(r) FROM Rental r WHERE r.status = 'OVERDUE' OR (r.status = 'ACTIVE' AND r.expectedReturnDate < CURRENT_DATE)")
+    long countOverdueOrPastDue();
+
+    @Query("SELECT COUNT(r) FROM Rental r WHERE r.status = 'ACTIVE' AND r.expectedReturnDate >= CURRENT_DATE AND r.expectedReturnDate <= :dueDate")
+    long countActiveDueSoon(@Param("dueDate") LocalDate dueDate);
     
     List<Rental> findByRenterNameContainingIgnoreCaseOrEquipmentTypeContainingIgnoreCase(String name, String type);
     

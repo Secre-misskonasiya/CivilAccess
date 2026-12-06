@@ -7,6 +7,7 @@ import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.SosReportsService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,12 +20,12 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Controller
 @RequestMapping("/sos-monitoring")
@@ -38,6 +39,10 @@ public class SoSMonitoringController {
 
     @Autowired
     private ActivityLogService activityLogService;
+
+    @Autowired
+    @Qualifier("dashboardQueryExecutor")
+    private Executor queryExecutor;
 
     @GetMapping
     public String viewSosMonitoring(
@@ -78,46 +83,57 @@ public class SoSMonitoringController {
 
         int pageSize = 10;
 
-        // Get all counts for badges
-        model.addAttribute("incomingCount",   sosReportsService.countByStatus("INCOMING"));
-        model.addAttribute("processingCount", sosReportsService.countByStatus("PROCESSING"));
-        model.addAttribute("resolvedCount",   sosReportsService.countByStatus("RESOLVED"));
-        model.addAttribute("archivedCount",   sosReportsService.countByStatus("ARCHIVED"));
-        model.addAttribute("cancelledCount",  sosReportsService.countByStatus("CANCELLED"));
+        String activeStatus = switch (tab) {
+            case "processing" -> "PROCESSING";
+            case "resolved"   -> "RESOLVED";
+            case "archive"    -> "ARCHIVED";
+            case "cancelled"  -> "CANCELLED";
+            default           -> "INCOMING";
+        };
 
         // Sort by dateReported DESC, then by id DESC (newest first)
         Pageable pageable = PageRequest.of(page, pageSize, Sort.by(Sort.Direction.DESC, "dateReported", "id"));
 
+        // Run grouped counts and current tab page in parallel (2 lightweight queries instead of 6 full scans)
+        CompletableFuture<Map<String, Long>> countsFuture = CompletableFuture.supplyAsync(
+                () -> sosReportsService.countAllByStatus(), queryExecutor);
+        CompletableFuture<Page<SosReports>> pageFuture = CompletableFuture.supplyAsync(
+                () -> sosReportsService.getReportsByStatus(activeStatus, pageable), queryExecutor);
+
+        Map<String, Long> statusCounts = countsFuture.join();
+        Page<SosReports> activePage = pageFuture.join();
+
+        model.addAttribute("incomingCount",   statusCounts.getOrDefault("INCOMING", 0L));
+        model.addAttribute("processingCount", statusCounts.getOrDefault("PROCESSING", 0L));
+        model.addAttribute("resolvedCount",   statusCounts.getOrDefault("RESOLVED", 0L));
+        model.addAttribute("archivedCount",   statusCounts.getOrDefault("ARCHIVED", 0L));
+        model.addAttribute("cancelledCount",  statusCounts.getOrDefault("CANCELLED", 0L));
+
         switch (tab) {
             case "processing":
-                Page<SosReports> processingPage = sosReportsService.getReportsByStatus("PROCESSING", pageable);
-                model.addAttribute("processingReports", processingPage.getContent());
-                model.addAttribute("processingCurrentPage", processingPage.getNumber());
-                model.addAttribute("processingTotalPages", processingPage.getTotalPages());
+                model.addAttribute("processingReports", activePage.getContent());
+                model.addAttribute("processingCurrentPage", activePage.getNumber());
+                model.addAttribute("processingTotalPages", activePage.getTotalPages());
                 break;
             case "resolved":
-                Page<SosReports> resolvedPage = sosReportsService.getReportsByStatus("RESOLVED", pageable);
-                model.addAttribute("resolvedReports", resolvedPage.getContent());
-                model.addAttribute("resolvedCurrentPage", resolvedPage.getNumber());
-                model.addAttribute("resolvedTotalPages", resolvedPage.getTotalPages());
+                model.addAttribute("resolvedReports", activePage.getContent());
+                model.addAttribute("resolvedCurrentPage", activePage.getNumber());
+                model.addAttribute("resolvedTotalPages", activePage.getTotalPages());
                 break;
             case "archive":
-                Page<SosReports> archivedPage = sosReportsService.getReportsByStatus("ARCHIVED", pageable);
-                model.addAttribute("archivedReports", archivedPage.getContent());
-                model.addAttribute("archivedCurrentPage", archivedPage.getNumber());
-                model.addAttribute("archivedTotalPages", archivedPage.getTotalPages());
+                model.addAttribute("archivedReports", activePage.getContent());
+                model.addAttribute("archivedCurrentPage", activePage.getNumber());
+                model.addAttribute("archivedTotalPages", activePage.getTotalPages());
                 break;
             case "cancelled":
-                Page<SosReports> cancelledPage = sosReportsService.getReportsByStatus("CANCELLED", pageable);
-                model.addAttribute("cancelledReports", cancelledPage.getContent());
-                model.addAttribute("cancelledCurrentPage", cancelledPage.getNumber());
-                model.addAttribute("cancelledTotalPages", cancelledPage.getTotalPages());
+                model.addAttribute("cancelledReports", activePage.getContent());
+                model.addAttribute("cancelledCurrentPage", activePage.getNumber());
+                model.addAttribute("cancelledTotalPages", activePage.getTotalPages());
                 break;
             default: // incoming
-                Page<SosReports> incomingPage = sosReportsService.getReportsByStatus("INCOMING", pageable);
-                model.addAttribute("incomingReports", incomingPage.getContent());
-                model.addAttribute("incomingCurrentPage", incomingPage.getNumber());
-                model.addAttribute("incomingTotalPages", incomingPage.getTotalPages());
+                model.addAttribute("incomingReports", activePage.getContent());
+                model.addAttribute("incomingCurrentPage", activePage.getNumber());
+                model.addAttribute("incomingTotalPages", activePage.getTotalPages());
                 break;
         }
 
@@ -140,10 +156,6 @@ public class SoSMonitoringController {
         }
 
         List<SosReports> incoming = sosReportsService.getReportsByStatusList("INCOMING");
-
-        incoming.sort(Comparator
-                .comparing(SosReports::getDateReported, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(Comparator.comparing(SosReports::getId, Comparator.reverseOrder())));
 
         List<Map<String, Object>> allReports = new ArrayList<>();
         List<Map<String, Object>> newSos = new ArrayList<>();
@@ -180,10 +192,6 @@ public class SoSMonitoringController {
 
         List<SosReports> processing = sosReportsService.getReportsByStatusList("PROCESSING");
 
-        processing.sort(Comparator
-                .comparing(SosReports::getDateReported, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(Comparator.comparing(SosReports::getId, Comparator.reverseOrder())));
-
         List<Map<String, Object>> allReports = new ArrayList<>();
         List<Map<String, Object>> newProcessing = new ArrayList<>();
 
@@ -218,10 +226,6 @@ public class SoSMonitoringController {
         }
 
         List<SosReports> cancelled = sosReportsService.getReportsByStatusList("CANCELLED");
-
-        cancelled.sort(Comparator
-                .comparing(SosReports::getDateReported, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(Comparator.comparing(SosReports::getId, Comparator.reverseOrder())));
 
         List<Map<String, Object>> allReports = new ArrayList<>();
         List<Map<String, Object>> newCancelled = new ArrayList<>();

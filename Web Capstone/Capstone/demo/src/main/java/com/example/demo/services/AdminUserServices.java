@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import com.example.demo.dto.AdminUserDTO;
 import com.example.demo.model.AdminUser;
@@ -19,6 +21,10 @@ public class AdminUserServices {
     // 1. Fetch and Map to DTO for the Table
     public List<AdminUserDTO> getAllAdminsForTable() {
             return adminUserRepository.findAllAdminsOptimized();
+    }
+
+    public List<Object[]> getAllUniquenessFields() {
+        return adminUserRepository.findAllUniquenessFields();
     }
 
     // 2. Helper methods for Controller validation lists
@@ -41,7 +47,12 @@ public class AdminUserServices {
             admin.getEmployeeId().equals("Auto-generated"))) {
             admin.setEmployeeId(null);
         }   
-        return adminUserRepository.save(admin);
+        AdminUser saved = adminUserRepository.save(admin);
+        RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+        if (attrs != null && saved.getEmail() != null) {
+            attrs.setAttribute("__cachedAdmin:" + saved.getEmail().toLowerCase(), saved, RequestAttributes.SCOPE_REQUEST);
+        }
+        return saved;
     }
 
     public boolean existsByEmail(String email) {
@@ -65,7 +76,20 @@ public class AdminUserServices {
         adminUserRepository.deleteById(id); 
     }
     
-    public AdminUser getAdminByEmail(String email) { 
-        return adminUserRepository.findByEmailIgnoreCase(email).orElse(null); 
+    public AdminUser getAdminByEmail(String email) {
+        if (email == null) return null;
+        RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+        String cacheKey = "__cachedAdmin:" + email.toLowerCase();
+        if (attrs != null) {
+            Object cached = attrs.getAttribute(cacheKey, RequestAttributes.SCOPE_REQUEST);
+            if (cached instanceof AdminUser cachedAdmin) {
+                return cachedAdmin;
+            }
+        }
+        AdminUser admin = adminUserRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (attrs != null && admin != null) {
+            attrs.setAttribute(cacheKey, admin, RequestAttributes.SCOPE_REQUEST);
+        }
+        return admin;
     }
 }

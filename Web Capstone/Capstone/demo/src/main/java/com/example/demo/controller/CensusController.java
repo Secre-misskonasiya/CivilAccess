@@ -4,8 +4,11 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -37,6 +40,7 @@ public class CensusController {
     @Autowired private CensusRecordRepository censusRepo;
     @Autowired private AdminUserServices   adminUserService;
     @Autowired private ActivityLogService  activityLogService;
+    @Autowired @Qualifier("dashboardQueryExecutor") private Executor queryExecutor;
 
     // ── GET /Resident-census ──────────────────────────────────────
 
@@ -50,24 +54,14 @@ public class CensusController {
             return "redirect:/home";
         }
 
-        List<CensusRecordDTO> active   = censusService.getAllActiveForTable();
-        List<CensusRecordDTO> archived = censusService.getAllArchivedForTable();
+        CompletableFuture<List<CensusRecordDTO>> activeFuture = CompletableFuture.supplyAsync(
+                censusService::getAllActiveForTable, queryExecutor);
+        CompletableFuture<List<CensusRecordDTO>> archivedFuture = CompletableFuture.supplyAsync(
+                censusService::getAllArchivedForTable, queryExecutor);
 
-        // ── TEMPORARY DEBUG — remove after fixing ──
-        System.out.println("=== CENSUS DEBUG ===");
-        System.out.println("Active count:   " + active.size());
-        System.out.println("Archived count: " + archived.size());
-        if (!active.isEmpty()) {
-            CensusRecordDTO first = active.get(0);
-            System.out.println("First record ID:        " + first.getId());
-            System.out.println("First record firstName: " + first.getFirstName());
-            System.out.println("First record status:    " + first.getCensusStatus());
-        }
+        List<CensusRecordDTO> active   = activeFuture.join();
+        List<CensusRecordDTO> archived = archivedFuture.join();
         String json = censusService.buildCensusJson(active, archived);
-        System.out.println("JSON length: " + json.length());
-        System.out.println("JSON preview: " + json.substring(0, Math.min(200, json.length())));
-        System.out.println("====================");
-        // ── END DEBUG ──
 
         addAdminAttrs(model, admin);
         model.addAttribute("activeRecords",   active);
@@ -87,6 +81,7 @@ public class CensusController {
                              Principal principal, Model model) {
         AdminUser admin = getAdmin(principal);
         if (isArchived(admin)) return "redirect:/logout";
+        if (!hasViewRole(admin)) return "redirect:/home";
 
         CensusRecord record = censusService.getById(id);
         if (record == null) return "redirect:/Resident-census?error=notfound";
@@ -108,6 +103,10 @@ public class CensusController {
                              RedirectAttributes redirectAttrs) {
         AdminUser admin = getAdmin(principal);
         if (isArchived(admin)) return "redirect:/logout";
+        if (!hasManageRole(admin)) {
+            redirectAttrs.addFlashAttribute("errorMessage", "Insufficient permissions to modify census records.");
+            return "redirect:/Resident-census";
+        }
 
         try {
             CensusRecord saved = censusService.save(record);
@@ -137,6 +136,10 @@ public class CensusController {
                                 RedirectAttributes redirectAttrs) {
         AdminUser admin = getAdmin(principal);
         if (isArchived(admin)) return "redirect:/logout";
+        if (!hasManageRole(admin)) {
+            redirectAttrs.addFlashAttribute("errorMessage", "Insufficient permissions to archive census records.");
+            return "redirect:/Resident-census";
+        }
 
         try {
             censusService.archive(id);
@@ -163,6 +166,10 @@ public class CensusController {
                                 RedirectAttributes redirectAttrs) {
         AdminUser admin = getAdmin(principal);
         if (isArchived(admin)) return "redirect:/logout";
+        if (!hasManageRole(admin)) {
+            redirectAttrs.addFlashAttribute("errorMessage", "Insufficient permissions to restore census records.");
+            return "redirect:/Resident-census";
+        }
 
         try {
             censusService.restore(id);
@@ -184,8 +191,10 @@ public class CensusController {
 
     @GetMapping("/household/{householdId}")
     @ResponseBody
-    public List<CensusRecordDTO> getHouseholdMembers(@PathVariable String householdId) {
-        return censusService.getHouseholdMembers(householdId);
+    public ResponseEntity<List<CensusRecordDTO>> getHouseholdMembers(@PathVariable String householdId, Principal principal) {
+        AdminUser admin = getAdmin(principal);
+        if (isArchived(admin) || !hasViewRole(admin)) return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(censusService.getHouseholdMembers(householdId));
     }
 
     // ── GET /Resident-census/search ───────────────────────────────
@@ -196,6 +205,7 @@ public class CensusController {
                                 Principal principal, Model model) {
         AdminUser admin = getAdmin(principal);
         if (isArchived(admin)) return "redirect:/logout";
+        if (!hasViewRole(admin)) return "redirect:/home";
 
         List<CensusRecordDTO> results;
         if (q.isBlank() && status.isBlank()) {
@@ -225,11 +235,24 @@ public class CensusController {
     // ── Private helpers ───────────────────────────────────────────
 
     private AdminUser getAdmin(Principal principal) {
+        if (principal == null) return null;
         return adminUserService.getAdminByEmail(principal.getName());
     }
 
     private boolean isArchived(AdminUser admin) {
-        return "Archived".equalsIgnoreCase(admin.getEmpstatus());
+        return admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus());
+    }
+
+    private boolean hasViewRole(AdminUser admin) {
+        if (admin == null || admin.getRole() == null) return false;
+        return Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "TREASURER", "BARANGAY-CAPTAIN")
+                .contains(admin.getRole().toUpperCase());
+    }
+
+    private boolean hasManageRole(AdminUser admin) {
+        if (admin == null || admin.getRole() == null) return false;
+        return Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF")
+                .contains(admin.getRole().toUpperCase());
     }
 
     private void addAdminAttrs(Model model, AdminUser a) {
@@ -261,7 +284,9 @@ public class CensusController {
 
     @GetMapping("/api/priority-residents")
     @ResponseBody
-    public ResponseEntity<List<Map<String, Object>>> getPriorityResidents() {
+    public ResponseEntity<List<Map<String, Object>>> getPriorityResidents(Principal principal) {
+        AdminUser admin = getAdmin(principal);
+        if (isArchived(admin) || !hasViewRole(admin)) return ResponseEntity.status(403).build();
         List<CensusRecord> residents = censusRepo.findVerifiedPriorityResidents();
         List<Map<String, Object>> result = residents.stream().map(r -> {
             Map<String, Object> m = new java.util.HashMap<>();
@@ -299,8 +324,8 @@ public class CensusController {
             v.getGovernmentIdUrl(), v.getSelfieWithIdUrl(), v.getBirthCertificate(),
             v.getHouseholdRelation(), v.getHomeOwnership(),
             v.getEvacuationPriority(),
-            v.isSeniorCitizen(), v.isPwd(),
-            v.isSoloParent(), v.isRegisteredVoter(), v.is4psBeneficiary(),
+            Boolean.TRUE.equals(v.isSeniorCitizen()), Boolean.TRUE.equals(v.isPwd()),
+            Boolean.TRUE.equals(v.isSoloParent()), Boolean.TRUE.equals(v.isRegisteredVoter()), Boolean.TRUE.equals(v.is4psBeneficiary()),
             v.getEmergencyContactName(), v.getEmergencyContactNumber(),
             v.getEmergencyContactRelation(),                              // ★ ADDED
             v.getNationality(), v.getPlaceOfBirth(), v.getCivilStatus(),
@@ -308,7 +333,7 @@ public class CensusController {
             v.getHoaMembership(), v.getHouseholdMemberCount(),
             v.getDwellingType(), v.getHouseholdMemberNames(),
             v.getEducationalAttainment(), v.getEmploymentStatus(),
-            v.getMonthlyIncomeRange(), v.isIndigenousPeople(),
+            v.getMonthlyIncomeRange(), Boolean.TRUE.equals(v.isIndigenousPeople()),
             v.getPrecinctNumber(), v.getMedicalHistory(),
             v.getPhilhealthId(), v.getPhilhealthCategory(),
             v.getBloodPressureHistory(), v.getVaccCovid19(),

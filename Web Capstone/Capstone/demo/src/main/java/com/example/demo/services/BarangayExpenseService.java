@@ -74,8 +74,11 @@ public class BarangayExpenseService {
 
         BarangayExpense saved = barangayExpenseRepository.save(existing);
 
-        // Budget rebalance only if expense already reduced the budget (was APPROVED)
-        if (ExpenseStatus.APPROVED.equals(oldStatus) && !oldAmount.equals(saved.getAmount())) {
+        // Budget rebalance only if expense is active and already reduced the budget (was APPROVED)
+        if (!Boolean.TRUE.equals(existing.getArchived())
+                && ExpenseStatus.APPROVED.equals(oldStatus)
+                && oldAmount != null
+                && !oldAmount.equals(saved.getAmount())) {
             programBudgetService.reverseExpenseFromBudget(oldProgramId, oldAmount);
             programBudgetService.applyExpenseToBudget(
                 saved.getProgramId() != null ? saved.getProgramId() : 0L,
@@ -96,8 +99,8 @@ public class BarangayExpenseService {
         BarangayExpense expense = getExpenseById(id);
         barangayExpenseRepository.deleteById(id);
 
-        // Reverse budget only if the expense had already been approved
-        if (ExpenseStatus.APPROVED.equals(expense.getStatus())) {
+        // Reverse budget only if the expense was active (not already reversed by archiving) and approved
+        if (!Boolean.TRUE.equals(expense.getArchived()) && ExpenseStatus.APPROVED.equals(expense.getStatus())) {
             Long programId = expense.getProgramId() != null ? expense.getProgramId() : 0L;
             programBudgetService.reverseExpenseFromBudget(programId, expense.getAmount());
         }
@@ -116,6 +119,11 @@ public class BarangayExpenseService {
     @Transactional
     public BarangayExpense approveExpense(Long id, Long approvedBy) {
         BarangayExpense expense = getExpenseById(id);
+
+        // Guard: do not approve archived expenses
+        if (Boolean.TRUE.equals(expense.getArchived())) {
+            throw new RuntimeException("Expense #" + id + " is archived and cannot be approved.");
+        }
 
         // Guard: only approve if currently PENDING — prevents double-deduction
         if (!ExpenseStatus.PENDING.equals(expense.getStatus())) {
@@ -146,7 +154,7 @@ public class BarangayExpenseService {
     public BarangayExpense rejectExpense(Long id, String rejectionReason) {
         BarangayExpense expense = getExpenseById(id);
 
-        if (ExpenseStatus.APPROVED.equals(expense.getStatus())) {
+        if (!Boolean.TRUE.equals(expense.getArchived()) && ExpenseStatus.APPROVED.equals(expense.getStatus())) {
             Long programId = expense.getProgramId() != null ? expense.getProgramId() : 0L;
             programBudgetService.reverseExpenseFromBudget(programId, expense.getAmount());
         }
@@ -165,9 +173,9 @@ public class BarangayExpenseService {
         return barangayExpenseRepository.findByStatus(status);
     }
 
-    // Get pending expenses for approval
+    // Get pending expenses for approval (excludes archived)
     public List<BarangayExpense> getPendingExpenses() {
-        return barangayExpenseRepository.findByStatusOrderByExpenseDateDesc(ExpenseStatus.PENDING);
+        return barangayExpenseRepository.findActiveByStatusOrderByExpenseDateDesc(ExpenseStatus.PENDING);
     }
 
     // Get approved expenses

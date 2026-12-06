@@ -380,7 +380,7 @@
                                 <input type="text" name="rentalItem" class="form-control" placeholder="e.g. Barangay Hall">
                             </div>
                             <div class="col-md-3"><label class="form-label">Source / Payer Name</label><input type="text" name="sourceName" class="form-control" placeholder="Resident or renter name" required></div>
-                            <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control" step="0.01" required></div>
+                      <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control"       step="0.01" min="0.01" max="2000" placeholder="max 2,000" required></div>
                             <div class="col-md-12"><button type="button" class="btn-save" onclick="saveIncomeWithConfirm()"><i class="bi bi-save"></i> Save Income</button></div>
                         </div>
                     </form>
@@ -427,14 +427,12 @@
                                     <td>
                                         <a th:if="${currentrole == 'ADMIN'}"
                                            th:href="@{|/finance/income/archive/${inc.id}|}"
-                                           class="action-btn"
-                                           style="background:#fff3cd; color:#856404;"
+                                           class="action-btn archive-btn"
                                            onclick="return confirmNav(event, this, 'Archive this income record? It will be moved to the Archive tab and removed from active totals.', 'Archive Income')">
                                             <i class="bi bi-archive"></i> Archive
                                         </a>
                                         <a th:if="${currentrole == 'TREASURER'}"
-                                           class="action-btn"
-                                           style="background:#fff3cd; color:#856404;"
+                                           class="action-btn archive-btn"
                                            onclick="openAssistanceModal()">
                                             <i class="bi bi-archive"></i> Archive
                                         </a>
@@ -475,7 +473,7 @@
                             </div>
                             <div class="col-md-3"><label class="form-label">Payee</label><input type="text" name="payee" class="form-control" placeholder="Recipient name" required></div>
                             <div class="col-md-4"><label class="form-label">Description</label><input type="text" name="description" class="form-control" placeholder="What was purchased?" required></div>
-                            <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control" step="0.01" required></div>
+                  <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control"           step="0.01" min="0.01" max="50000" placeholder="max 50,000" required></div>
                             <div class="col-md-3"><label class="form-label">Receipt Number</label><input type="text" name="receiptNumber" class="form-control" placeholder="Optional"></div>
                             <div class="col-md-12"><button type="button" class="btn-save" onclick="saveExpenseWithConfirm()"><i class="bi bi-save"></i> Save Expense</button></div>
                         </div>
@@ -523,15 +521,13 @@
                                         class="action-btn approve" onclick="return confirmNav(event, this, 'Approve this expense?', 'Approve Expense')">Approve</a>
                                         <a th:if="${currentrole == 'ADMIN'}"
                                            th:href="@{|/finance/expenses/archive/${exp.id}|}"
-                                           class="action-btn"
-                                           style="background:#fff3cd; color:#856404;"
+                                           class="action-btn archive-btn"
                                            onclick="return confirmNav(event, this, 'Archive this expense? It will be moved to the Archive tab.', 'Archive Expense')">
                                             <i class="bi bi-archive"></i> Archive
                                         </a>
 
                                         <a th:if="${currentrole == 'TREASURER'}"
-                                           class="action-btn"
-                                           style="background:#fff3cd; color:#856404;"
+                                           class="action-btn archive-btn"
                                            onclick="openAssistanceModal()">
                                             <i class="bi bi-archive"></i> Archive
                                         </a>
@@ -756,7 +752,7 @@
                         </label>
                     </div>
                     <label class="form-label">Amount (₱)</label>
-                    <input type="number" id="budgetStep1Input" class="form-control mb-3" placeholder="e.g. 50000" step="0.01" min="0">
+                    <input type="number" id="budgetStep1Input" class="form-control mb-3" placeholder="e.g. 50000 (max 999,999.99)" step="0.01" min="0" max="999999.99">
                     <label class="form-label">Reason / Audit Note</label>
                     <input type="text" id="budgetReasonInput" class="form-control mb-2" placeholder="e.g., Monthly fund allocation">
                     <div id="budgetReasonError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:8px;">Please provide a reason.</div>
@@ -774,7 +770,7 @@
                     <p style="font-size:13px; color:#888; margin-bottom:4px;">Reason: <span id="budgetConfirmReasonDisplay" style="color:#2d4a44;"></span></p>
                     <p style="font-size:13px; color:#888; margin-bottom:20px;">Please retype the amount to confirm.</p>
                     <label class="form-label">Retype Amount (₱)</label>
-                    <input type="number" id="budgetStep2Input" class="form-control mb-1" placeholder="Retype amount" step="0.01" min="0">
+                    <input type="number" id="budgetStep2Input" class="form-control mb-1" placeholder="Retype amount" step="0.01" min="0" max="999999.99">
                     <div id="budgetMismatchError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:10px;">Amounts do not match. Please try again.</div>
                     <div style="margin-bottom:16px;"></div>
                     <form id="budgetUpdateForm" th:action="@{/finance/budget/update-total}" method="post">
@@ -1188,6 +1184,17 @@
     // BUDGET MODAL - FIXED!
     // ============================================================
     var _budgetMode = 'increase';
+    var MAX_BUDGET = 999999.99;
+    function fmtPeso(n) { return '₱' + n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    // Returns an error string if applying the change would break the budget limit, else null
+    function budgetLimitError(mode, amount) {
+        if (amount > MAX_BUDGET) return 'A single adjustment cannot exceed ' + fmtPeso(MAX_BUDGET) + '.';
+        var currentTotal = parseFloat(window._th_totalBudget) || 0;
+        var newTotal = mode === 'increase' ? currentTotal + amount : currentTotal - amount;
+        if (newTotal < 0) return 'Decrease amount cannot exceed the current total budget.';
+        if (newTotal > MAX_BUDGET) return 'Total budget cannot exceed ' + fmtPeso(MAX_BUDGET) + '. The maximum you can add right now is ' + fmtPeso(Math.max(0, MAX_BUDGET - currentTotal)) + '.';
+        return null;
+    }
 
     function updateBudgetTypeUI() {
         var checked = document.querySelector('input[name="budgetAdjustType"]:checked');
@@ -1233,6 +1240,11 @@
 
         if (!amount || parseFloat(amount) <= 0) {
             showToast('Please enter a valid amount.', 'error');
+            return;
+        }
+        var limitErr = budgetLimitError(_budgetMode, parseFloat(amount));
+        if (limitErr) {
+            showToast(limitErr, 'error');
             return;
         }
         if (!reason) {
@@ -1281,14 +1293,15 @@
         var currentTotal = parseFloat(window._th_totalBudget) || 0;
         var newTotal = finalMode === 'increase' ? (currentTotal + amount1) : (currentTotal - amount1);
 
-        if (newTotal < 0) {
-            showToast('Decrease amount cannot exceed the current total budget.', 'error');
+        var submitLimitErr = budgetLimitError(finalMode, amount1);
+        if (submitLimitErr) {
+            showToast(submitLimitErr, 'error');
             return;
         }
 
         document.getElementById('budgetFinalAmount').value = newTotal;
         document.getElementById('budgetAdjustmentAmount').value = amount1;
-        document.getElementById('budgetAdjustmentType').value = finalMode;
+        document.getElementById('budgetAdjustmentType').value = finalMode.toUpperCase();
         document.getElementById('budgetAdjustmentReason').value = document.getElementById('budgetReasonInput').value.trim();
         document.getElementById('budgetUpdateForm').submit();
     }

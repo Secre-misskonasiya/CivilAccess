@@ -19,15 +19,26 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/resident")
 public class ResidentDocumentController {
+
+    private static final Path DOCUMENT_UPLOAD_DIR = Paths.get("uploads", "documents").toAbsolutePath().normalize();
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf");
 
     @Autowired
     private DocumentRequestRepository documentRequestRepository;
@@ -50,35 +61,104 @@ public class ResidentDocumentController {
     @Autowired
     private ResidentUserRepository residentUserRepository;
 
-    // ==================== HELPER ====================
+    @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier("dashboardQueryExecutor")
+    private java.util.concurrent.Executor queryExecutor;
 
-    private String getUserId(Long userId, HttpSession session) {
-        if (userId != null) return userId.toString();
+    // ==================== SESSION HELPERS ====================
+
+    private String getSessionUserId(HttpSession session) {
+        if (session == null) return null;
         Object residentId = session.getAttribute("residentId");
+        if (residentId != null && !residentId.toString().isBlank()) return residentId.toString();
         Object adminId = session.getAttribute("adminAsResidentId");
-        if (residentId != null) return residentId.toString();
-        if (adminId != null) return adminId.toString();
+        if (adminId != null && !adminId.toString().isBlank()) return "ADMIN_" + adminId.toString();
         return null;
+    }
+
+    private Optional<ResidentUser> resolveSessionResident(HttpSession session) {
+        if (session == null) return Optional.empty();
+        Object residentId = session.getAttribute("residentId");
+        if (residentId == null) return Optional.empty();
+        try {
+            return residentUserRepository.findById(UUID.fromString(residentId.toString()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private String resolveSessionFullName(HttpSession session) {
+        if (session != null) {
+            Object sessionResident = session.getAttribute("resident");
+            if (sessionResident instanceof ResidentUser r) {
+                String fn = r.getFirstName() != null ? r.getFirstName().trim() : "";
+                String ln = r.getLastName() != null ? r.getLastName().trim() : "";
+                String combined = (fn + " " + ln).trim();
+                if (!combined.isEmpty()) return combined;
+            }
+            Object sessionName = session.getAttribute("residentName");
+            if (sessionName != null && !sessionName.toString().isBlank()) {
+                return sessionName.toString().trim();
+            }
+        }
+        Optional<ResidentUser> residentOpt = resolveSessionResident(session);
+        if (residentOpt.isPresent()) {
+            ResidentUser r = residentOpt.get();
+            String fn = r.getFirstName() != null ? r.getFirstName().trim() : "";
+            String ln = r.getLastName() != null ? r.getLastName().trim() : "";
+            String combined = (fn + " " + ln).trim();
+            if (!combined.isEmpty()) return combined;
+        }
+        return "";
+    }
+
+    private String saveUploadedFile(MultipartFile file, String prefix) throws IOException {
+        if (file == null || file.isEmpty()) return null;
+        Files.createDirectories(DOCUMENT_UPLOAD_DIR);
+
+        String originalName = file.getOriginalFilename();
+        String ext = ".bin";
+        if (originalName != null) {
+            int dot = originalName.lastIndexOf('.');
+            if (dot >= 0) {
+                String candidate = originalName.substring(dot).toLowerCase().replaceAll("[^a-z0-9.]", "");
+                if (ALLOWED_EXTENSIONS.contains(candidate)) {
+                    ext = candidate;
+                }
+            }
+        }
+        String fileName = prefix + "_" + UUID.randomUUID() + ext;
+        Path target = DOCUMENT_UPLOAD_DIR.resolve(fileName).normalize();
+        if (!target.startsWith(DOCUMENT_UPLOAD_DIR)) {
+            throw new IOException("Invalid upload path");
+        }
+        try (InputStream in = file.getInputStream()) {
+            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        return "/uploads/documents/" + fileName;
     }
 
     // ==================== DOCUMENT REQUESTS ====================
 
     @GetMapping("/documents/new")
-    public String showDocumentForm(@RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String showDocumentForm(HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
 
-        try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            resident.ifPresent(r -> {
-                model.addAttribute("fullName", r.getFirstName() + " " + r.getLastName());
-                model.addAttribute("contactNumber", r.getMobileNumber());
-                model.addAttribute("address", r.getAddress());
-                model.addAttribute("birthdate", r.getBirthDate());
-                model.addAttribute("gender", r.getGender());
-            });
-        } catch (IllegalArgumentException e) {
-            return "redirect:/resident-login";
+        Optional<ResidentUser> resident = resolveSessionResident(session);
+        if (resident.isPresent()) {
+            ResidentUser r = resident.get();
+            String fn = r.getFirstName() != null ? r.getFirstName().trim() : "";
+            String ln = r.getLastName() != null ? r.getLastName().trim() : "";
+            String combined = (fn + " " + ln).trim();
+            model.addAttribute("fullName", combined.isEmpty() ? resolveSessionFullName(session) : combined);
+            model.addAttribute("contactNumber", r.getMobileNumber());
+            model.addAttribute("address", r.getAddress());
+            model.addAttribute("birthdate", r.getBirthDate());
+            model.addAttribute("gender", r.getGender());
+        } else {
+            model.addAttribute("fullName", resolveSessionFullName(session));
+            model.addAttribute("contactNumber", session.getAttribute("residentMobileNumber"));
         }
 
         model.addAttribute("documentTypes", new String[]{
@@ -99,24 +179,32 @@ public class ResidentDocumentController {
             @RequestParam(value = "emergencyName", required = false) String emergencyName,
             @RequestParam(value = "emergencyAddress", required = false) String emergencyAddress,
             @RequestParam(value = "emergencyContact", required = false) String emergencyContact,
-            @RequestParam(value = "userId", required = false) Long userId,
             HttpSession session) {
 
-        String uid = getUserId(userId, session);
+        String uid = getSessionUserId(session);
         if (uid == null) return "error: not logged in";
 
         try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            if (resident.isEmpty()) return "error: resident not found";
+            Optional<ResidentUser> residentOpt = resolveSessionResident(session);
+            String fullName = resolveSessionFullName(session);
+            if (fullName.isEmpty()) return "error: resident profile not found";
 
-            var r = resident.get();
             OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
             DocumentRequest request = new DocumentRequest();
             request.setResidentId(uid);
-            request.setFullName(r.getFirstName() + " " + r.getLastName());
-            request.setContactNumber(r.getMobileNumber());
-            request.setAddress(r.getAddress());
+            request.setFullName(fullName);
+            if (residentOpt.isPresent()) {
+                ResidentUser r = residentOpt.get();
+                request.setContactNumber(r.getMobileNumber());
+                request.setAddress(r.getAddress());
+                if (r.getGender() != null) request.setDocGender(r.getGender());
+                if (r.getBirthDate() != null) request.setBirthdate(r.getBirthDate().toString());
+            } else {
+                Object phone = session.getAttribute("residentMobileNumber");
+                if (phone != null) request.setContactNumber(phone.toString());
+            }
+
             request.setDocumentType(documentType);
             request.setPurposeOfRequest(purpose);
             request.setRequestType("Document Request");
@@ -125,67 +213,74 @@ public class ResidentDocumentController {
             request.setCreatedAt(now);
             request.setDateProcessed(now);
 
-            if (r.getGender() != null) request.setDocGender(r.getGender());
-            if (r.getBirthDate() != null) request.setBirthdate(r.getBirthDate().toString());
-
             if ("Barangay ID".equals(documentType)) {
                 request.setEmergencyName(emergencyName);
                 request.setEmergencyAddress(emergencyAddress);
                 request.setEmergencyContact(emergencyContact);
             }
 
-            if (validId != null && !validId.isEmpty())
-                request.setValidIdUrl("uploaded/valid_id_" + System.currentTimeMillis());
-            if (proofResidency != null && !proofResidency.isEmpty())
-                request.setResidencyProofUrl("uploaded/proof_" + System.currentTimeMillis());
-            if (twox2Image != null && !twox2Image.isEmpty())
-                request.setPhoto2x2Url("uploaded/2x2_" + System.currentTimeMillis());
+            String validIdPath = saveUploadedFile(validId, "valid_id");
+            if (validIdPath != null) request.setValidIdUrl(validIdPath);
+
+            String proofPath = saveUploadedFile(proofResidency, "proof");
+            if (proofPath != null) request.setResidencyProofUrl(proofPath);
+
+            String photoPath = saveUploadedFile(twox2Image, "2x2");
+            if (photoPath != null) request.setPhoto2x2Url(photoPath);
 
             documentRequestRepository.save(request);
             return "success";
 
+        } catch (IOException e) {
+            return "error: failed to store uploaded file";
         } catch (IllegalArgumentException e) {
-            return "error: invalid user id";
+            return "error: invalid request";
         }
     }
 
     @GetMapping("/my-requests")
-public String showMyRequests(@RequestParam(required = false) Long userId, HttpSession session, Model model) {
-    String uid = getUserId(userId, session);
-    if (uid == null) return "redirect:/resident-login";
+    public String showMyRequests(HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
+        if (uid == null) return "redirect:/resident-login";
 
-    try {
-        var documents = documentRequestRepository.findByResidentIdOrderByDateSubmittedDesc(uid);
+        final String residentFullName = resolveSessionFullName(session);
 
-        var resident = residentUserRepository.findById(UUID.fromString(uid));
-        String residentName = resident.map(r -> r.getFirstName() + " " + r.getLastName()).orElse("");
-        final String residentFullName = residentName;
+        java.util.concurrent.CompletableFuture<java.util.List<DocumentRequest>> docsFuture =
+                java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> documentRequestRepository.findByResidentIdOrderByDateSubmittedDesc(uid), queryExecutor);
 
-        var reservations = reservationRepository.findAll().stream()
-                .filter(r -> r.getFullName() != null && r.getFullName().equalsIgnoreCase(residentFullName))
-                .collect(Collectors.toList());
+        java.util.concurrent.CompletableFuture<java.util.List<Reservation>> resFuture = residentFullName.isEmpty()
+                ? java.util.concurrent.CompletableFuture.completedFuture(java.util.List.of())
+                : java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> reservationRepository.findByFullNameIgnoreCaseOrderByCreatedAtDesc(residentFullName), queryExecutor);
 
-        var rentals = rentalRepository.findAll().stream()
-                .filter(r -> r.getRenterName() != null && r.getRenterName().equalsIgnoreCase(residentFullName))
-                .collect(Collectors.toList());
+        java.util.concurrent.CompletableFuture<java.util.List<Rental>> rentFuture = residentFullName.isEmpty()
+                ? java.util.concurrent.CompletableFuture.completedFuture(java.util.List.of())
+                : java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> rentalRepository.findByRenterNameIgnoreCaseOrderByCreatedAtDesc(residentFullName), queryExecutor);
 
-        long pendingCount = documentRequestService.countPending();
+        java.util.concurrent.CompletableFuture.allOf(docsFuture, resFuture, rentFuture).join();
+
+        var documents = docsFuture.join();
+        var reservations = resFuture.join();
+        var rentals = rentFuture.join();
+
+        long pendingCount = documents.stream()
+                .filter(d -> d.getStatus() == null
+                        || (!"RESOLVED".equalsIgnoreCase(d.getStatus()) && !"ARCHIVED".equalsIgnoreCase(d.getStatus())))
+                .count();
 
         model.addAttribute("documents", documents);
         model.addAttribute("reservations", reservations);
         model.addAttribute("rentals", rentals);
         model.addAttribute("pendingCount", pendingCount);
 
-    } catch (IllegalArgumentException e) {
-        return "redirect:/resident-login";
+        return "ResidentDocument";
     }
 
-    return "ResidentDocument"; // <-- fixed
-}
-
     @GetMapping("/documents/{id}")
-    public String viewDocumentDetails(@PathVariable Long id, @RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String viewDocumentDetails(@PathVariable Long id, HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
 
         try {
@@ -204,16 +299,11 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     // ==================== RESERVATIONS ====================
 
     @GetMapping("/reservations/new")
-    public String showReservationForm(@RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String showReservationForm(HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
 
-        try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            resident.ifPresent(r -> model.addAttribute("fullName", r.getFirstName() + " " + r.getLastName()));
-        } catch (IllegalArgumentException e) {
-            return "redirect:/resident-login";
-        }
+        model.addAttribute("fullName", resolveSessionFullName(session));
 
         model.addAttribute("courts", new String[]{
             "Barangay Covered Court", "Multi-Purpose Hall",
@@ -225,7 +315,7 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     @PostMapping("/reservations/submit")
     @ResponseBody
     public String submitReservation(
-            @RequestParam("fullName") String fullName,
+            @RequestParam(value = "fullName", required = false) String fullName,
             @RequestParam("court") String court,
             @RequestParam("date") String date,
             @RequestParam("timeFrom") String timeFrom,
@@ -233,9 +323,16 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
             @RequestParam("purpose") String purpose,
             HttpSession session) {
 
+        String uid = getSessionUserId(session);
+        if (uid == null) return "error: not logged in";
+
+        String sessionFullName = resolveSessionFullName(session);
+        if (sessionFullName.isEmpty()) return "error: unable to determine resident identity";
+
         try {
             Reservation reservation = new Reservation();
-            reservation.setFullName(fullName);
+            // Always bind reservation to authenticated session identity (never trust spoofed fullName)
+            reservation.setFullName(sessionFullName);
             reservation.setCourt(court);
             reservation.setDate(LocalDate.parse(date));
             reservation.setTimeFrom(timeFrom);
@@ -243,7 +340,7 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
             reservation.setPurpose(purpose);
             reservationService.createReservation(reservation);
             return "success";
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | IllegalArgumentException e) {
             return "error: " + e.getMessage();
         } catch (Exception e) {
             return "error: Failed to create reservation";
@@ -251,25 +348,19 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     }
 
     @GetMapping("/reservations/{id}")
-    public String viewReservationDetails(@PathVariable Long id, @RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String viewReservationDetails(@PathVariable Long id, HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
+
+        String residentFullName = resolveSessionFullName(session);
+        if (residentFullName.isEmpty()) return "redirect:/resident/my-requests";
 
         var reservationOpt = reservationService.getReservationById(id);
         if (reservationOpt.isEmpty()) return "redirect:/resident/my-requests";
 
         Reservation reservation = reservationOpt.get();
-
-        try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            if (resident.isPresent()) {
-                String residentFullName = resident.get().getFirstName() + " " + resident.get().getLastName();
-                if (reservation.getFullName() == null || !reservation.getFullName().equalsIgnoreCase(residentFullName)) {
-                    return "redirect:/resident/my-requests";
-                }
-            }
-        } catch (IllegalArgumentException e) {
-            return "redirect:/resident-login";
+        if (reservation.getFullName() == null || !reservation.getFullName().equalsIgnoreCase(residentFullName)) {
+            return "redirect:/resident/my-requests";
         }
 
         model.addAttribute("request", reservation);
@@ -280,16 +371,11 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     // ==================== RENTALS ====================
 
     @GetMapping("/rentals/new")
-    public String showRentalForm(@RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String showRentalForm(HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
 
-        try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            resident.ifPresent(r -> model.addAttribute("renterName", r.getFirstName() + " " + r.getLastName()));
-        } catch (IllegalArgumentException e) {
-            return "redirect:/resident-login";
-        }
+        model.addAttribute("renterName", resolveSessionFullName(session));
 
         model.addAttribute("equipment", new String[]{"Chair", "Canopy Tent", "Sound System", "Table"});
         model.addAttribute("equipmentPrices", new int[]{15, 250, 500, 25});
@@ -300,22 +386,29 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     @PostMapping("/rentals/submit")
     @ResponseBody
     public String submitRental(
-            @RequestParam("renterName") String renterName,
+            @RequestParam(value = "renterName", required = false) String renterName,
             @RequestParam("equipmentType") String equipmentType,
             @RequestParam("quantity") int quantity,
             @RequestParam("rentalDate") String rentalDate,
             @RequestParam("expectedReturnDate") String expectedReturnDate,
-            @RequestParam("totalPrice") double totalPrice,
+            @RequestParam(value = "totalPrice", required = false) Double totalPrice,
             HttpSession session) {
+
+        String uid = getSessionUserId(session);
+        if (uid == null) return "error: not logged in";
+
+        String sessionFullName = resolveSessionFullName(session);
+        if (sessionFullName.isEmpty()) return "error: unable to determine resident identity";
 
         try {
             Rental rental = new Rental();
-            rental.setRenterName(renterName);
+            // Always derive renter identity from session and compute totalPrice server-side
+            rental.setRenterName(sessionFullName);
             rental.setEquipmentType(equipmentType);
             rental.setQuantity(quantity);
             rental.setRentalDate(LocalDate.parse(rentalDate));
             rental.setExpectedReturnDate(LocalDate.parse(expectedReturnDate));
-            rental.setTotalPrice(totalPrice);
+            rental.calculateTotalPrice();
             rentalService.createRental(rental);
             return "success";
         } catch (IllegalArgumentException e) {
@@ -326,25 +419,19 @@ public String showMyRequests(@RequestParam(required = false) Long userId, HttpSe
     }
 
     @GetMapping("/rentals/{id}")
-    public String viewRentalDetails(@PathVariable Long id, @RequestParam(required = false) Long userId, HttpSession session, Model model) {
-        String uid = getUserId(userId, session);
+    public String viewRentalDetails(@PathVariable Long id, HttpSession session, Model model) {
+        String uid = getSessionUserId(session);
         if (uid == null) return "redirect:/resident-login";
+
+        String residentFullName = resolveSessionFullName(session);
+        if (residentFullName.isEmpty()) return "redirect:/resident/my-requests";
 
         var rentalOpt = rentalService.getRentalById(id);
         if (rentalOpt.isEmpty()) return "redirect:/resident/my-requests";
 
         Rental rental = rentalOpt.get();
-
-        try {
-            var resident = residentUserRepository.findById(UUID.fromString(uid));
-            if (resident.isPresent()) {
-                String residentFullName = resident.get().getFirstName() + " " + resident.get().getLastName();
-                if (rental.getRenterName() == null || !rental.getRenterName().equalsIgnoreCase(residentFullName)) {
-                    return "redirect:/resident/my-requests";
-                }
-            }
-        } catch (IllegalArgumentException e) {
-            return "redirect:/resident-login";
+        if (rental.getRenterName() == null || !rental.getRenterName().equalsIgnoreCase(residentFullName)) {
+            return "redirect:/resident/my-requests";
         }
 
         model.addAttribute("request", rental);

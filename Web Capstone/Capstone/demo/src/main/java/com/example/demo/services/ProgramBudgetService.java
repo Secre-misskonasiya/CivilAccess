@@ -16,6 +16,20 @@ import java.util.Map;
 @Service
 public class ProgramBudgetService {
 
+    /** Hard ceiling for any manually entered/adjusted budget amount (keeps budgets below ₱1,000,000). */
+    public static final double MAX_BUDGET_AMOUNT = 999_999.99;
+
+    /** Throws IllegalArgumentException when a manual budget amount is missing, negative, or above the cap. */
+    public static void assertWithinBudgetLimit(Double amount) {
+        if (amount == null || amount.isNaN() || amount.isInfinite() || amount < 0) {
+            throw new IllegalArgumentException("Invalid budget amount.");
+        }
+        if (amount > MAX_BUDGET_AMOUNT) {
+            throw new IllegalArgumentException("Budget cannot exceed ₱"
+                    + String.format("%,.2f", MAX_BUDGET_AMOUNT) + ".");
+        }
+    }
+
     @Autowired
     private ProgramBudgetRepository repository;
 
@@ -34,8 +48,15 @@ public class ProgramBudgetService {
     }
 
     public ProgramBudget saveManualEntry(ProgramBudget budget) {
+        assertWithinBudgetLimit(budget.getAmount());
+        if (budget.getProgramId() == null) {
+            budget.setProgramId(1L);
+        }
         if (budget.getBudgetItem() == null || budget.getBudgetItem().isEmpty()) {
             budget.setBudgetItem("Manual Budget Update");
+        }
+        if (budget.getActualSpent() == null) {
+            budget.setActualSpent(0.0);
         }
         if (budget.getFiscalYear() == null) {
             budget.setFiscalYear(LocalDate.now().getYear());
@@ -43,27 +64,46 @@ public class ProgramBudgetService {
         return repository.save(budget);
     }
 
+    @Transactional
     public ProgramBudget updateFirstEntry(Double newAmount) {
-        List<ProgramBudget> all = repository.findAll();
-        if (all.isEmpty()) {
-            ProgramBudget entry = new ProgramBudget();
-            entry.setBudgetItem("Manual Budget Update");
-            entry.setAmount(newAmount);
-            entry.setProgramId(1L);
-            entry.setFiscalYear(LocalDate.now().getYear());
-            return repository.save(entry);
+        assertWithinBudgetLimit(newAmount);
+        ProgramBudget record = repository.findTotalBudgetRecord().orElse(null);
+        if (record == null) {
+            record = new ProgramBudget();
+            record.setProgramId(0L);
+            record.setBudgetItem("TOTAL_BUDGET");
+            record.setActualSpent(0.0);
+            record.setFiscalYear(LocalDate.now().getYear());
         }
-        ProgramBudget first = all.get(0);
-        first.setAmount(newAmount);
-        return repository.save(first);
+        double spent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+        record.setAmount(newAmount);
+        record.setActualSpent(spent);
+        record.setRemainingBudget(newAmount - spent);
+        refreshStatus(record);
+        return repository.save(record);
     }
 
     public Double getTotalBudget() {
-        return repository.getTotalBudget();
+        return repository.findTotalBudgetRecord()
+                .map(b -> b.getAmount() != null ? b.getAmount() : 0.0)
+                .orElseGet(() -> {
+                    Double sum = repository.getProgramItemsTotalBudget();
+                    return sum != null ? sum : 0.0;
+                });
     }
 
     public Double getTotalRemainingBudget() {
-        return repository.getTotalRemainingBudget();
+        return repository.findTotalBudgetRecord()
+                .map(b -> {
+                    if (b.getRemainingBudget() != null) return b.getRemainingBudget();
+                    double amt = b.getAmount() != null ? b.getAmount() : 0.0;
+                    double spent = b.getActualSpent() != null ? b.getActualSpent() : 0.0;
+                    return amt - spent;
+                })
+                .orElseGet(() -> {
+                    Double sum = repository.getProgramItemsTotalRemainingBudget();
+                    return sum != null ? sum : 0.0;
+                });
     }
 
     public List<ProgramBudget> getAllBudgets() {
@@ -85,13 +125,17 @@ public class ProgramBudgetService {
 
     @Transactional
     public ProgramBudget updateBudgetItem(Long id, ProgramBudget updatedItem) {
+        assertWithinBudgetLimit(updatedItem.getAmount());
         ProgramBudget existing = getBudgetItemById(id);
         existing.setBudgetItem(updatedItem.getBudgetItem());
         existing.setAmount(updatedItem.getAmount());
         if (updatedItem.getFiscalYear() != null) {
             existing.setFiscalYear(updatedItem.getFiscalYear());
         }
-        existing.setRemainingBudget(existing.getAmount() - existing.getActualSpent());
+        double amount = existing.getAmount() != null ? existing.getAmount() : 0.0;
+        double spent = existing.getActualSpent() != null ? existing.getActualSpent() : 0.0;
+        existing.setActualSpent(spent);
+        existing.setRemainingBudget(amount - spent);
         refreshStatus(existing);
         return repository.save(existing);
     }
@@ -102,9 +146,15 @@ public class ProgramBudgetService {
 
     public Map<String, Object> getCompleteBudgetSummary() {
         Map<String, Object> summary = new HashMap<>();
-        summary.put("totalAllocated", repository.getTotalBudget());
-        summary.put("totalActualSpent", repository.getTotalActualSpent());
-        summary.put("totalRemaining", repository.getTotalRemainingBudget());
+        Double actualSpent = repository.findTotalBudgetRecord()
+                .map(b -> b.getActualSpent() != null ? b.getActualSpent() : 0.0)
+                .orElseGet(() -> {
+                    Double sum = repository.getProgramItemsTotalActualSpent();
+                    return sum != null ? sum : 0.0;
+                });
+        summary.put("totalAllocated", getTotalBudget());
+        summary.put("totalActualSpent", actualSpent);
+        summary.put("totalRemaining", getTotalRemainingBudget());
         return summary;
     }
 
@@ -130,8 +180,11 @@ public class ProgramBudgetService {
             record.setFiscalYear(LocalDate.now().getYear());
         }
 
-        record.setAmount(record.getAmount() + incomeAmount);
-        record.setRemainingBudget(record.getAmount() - record.getActualSpent());
+        double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+        double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+        record.setAmount(currentAmount + incomeAmount);
+        record.setActualSpent(currentSpent);
+        record.setRemainingBudget(record.getAmount() - currentSpent);
         refreshStatus(record);
         repository.save(record);
     }
@@ -145,9 +198,12 @@ public class ProgramBudgetService {
         if (incomeAmount == null || incomeAmount <= 0) return;
 
         repository.findTotalBudgetRecord().ifPresent(record -> {
-            double newAmount = Math.max(0, record.getAmount() - incomeAmount);
+            double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+            double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+            double newAmount = Math.max(0, currentAmount - incomeAmount);
             record.setAmount(newAmount);
-            record.setRemainingBudget(newAmount - record.getActualSpent());
+            record.setActualSpent(currentSpent);
+            record.setRemainingBudget(newAmount - currentSpent);
             refreshStatus(record);
             repository.save(record);
         });
@@ -164,9 +220,11 @@ public class ProgramBudgetService {
         if (expenseAmount == null || expenseAmount <= 0) return;
 
         repository.findTotalBudgetRecord().ifPresent(record -> {
-            double newSpent = record.getActualSpent() + expenseAmount;
+            double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+            double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+            double newSpent = currentSpent + expenseAmount;
             record.setActualSpent(newSpent);
-            record.setRemainingBudget(record.getAmount() - newSpent);
+            record.setRemainingBudget(currentAmount - newSpent);
             refreshStatus(record);
             repository.save(record);
         });
@@ -181,9 +239,11 @@ public class ProgramBudgetService {
         if (expenseAmount == null || expenseAmount <= 0) return;
 
         repository.findTotalBudgetRecord().ifPresent(record -> {
-            double newSpent = Math.max(0, record.getActualSpent() - expenseAmount);
+            double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+            double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+            double newSpent = Math.max(0, currentSpent - expenseAmount);
             record.setActualSpent(newSpent);
-            record.setRemainingBudget(record.getAmount() - newSpent);
+            record.setRemainingBudget(currentAmount - newSpent);
             refreshStatus(record);
             repository.save(record);
         });
@@ -191,9 +251,11 @@ public class ProgramBudgetService {
 
     // ---- private helper ----
     private void refreshStatus(ProgramBudget item) {
-        if (item.getActualSpent() > item.getAmount()) {
+        double amount = item.getAmount() != null ? item.getAmount() : 0.0;
+        double spent = item.getActualSpent() != null ? item.getActualSpent() : 0.0;
+        if (spent > amount) {
             item.setBudgetStatus(BudgetStatus.OVER_BUDGET);
-        } else if (item.getActualSpent() < item.getAmount()) {
+        } else if (spent < amount) {
             item.setBudgetStatus(BudgetStatus.UNDER_BUDGET);
         } else {
             item.setBudgetStatus(BudgetStatus.ON_TRACK);

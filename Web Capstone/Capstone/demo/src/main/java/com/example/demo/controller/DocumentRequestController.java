@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -37,33 +38,52 @@ public class DocumentRequestController {
         this.activityLogService = activityLogService;
     }
 
+    private static final Set<String> VIEW_ROLES   = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN", "TREASURER");
+    private static final Set<String> MANAGE_ROLES = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF");
+
+    private AdminUser getAuthorizedUser(Principal principal, Set<String> roles) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        return roles.contains(role) ? admin : null;
+    }
+
     @GetMapping
     public String documentRequestsPage(Model model, Principal principal) {
         if (principal != null) {
             AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
             if (admin != null) {
+                if ("Archived".equalsIgnoreCase(admin.getEmpstatus())) return "redirect:/logout";
                 model.addAttribute("currentUser", admin.getName());
                 model.addAttribute("currentrole", admin.getRole());
                 model.addAttribute("currentstatus", admin.getEmpstatus());
-                Set<String> allowed = Set.of("ADMIN", "SECRETARY", "BARANGAY-CAPTAIN", "TREASURER");
-                if (!allowed.contains(admin.getRole())) return "redirect:/home";
+                String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+                if (!VIEW_ROLES.contains(role)) return "redirect:/home";
             } else {
                 model.addAttribute("currentUser", principal.getName());
                 model.addAttribute("currentrole", "USER");
                 model.addAttribute("currentstatus", "Active");
             }
         } else {
-            model.addAttribute("currentUser", "Guest");
-            model.addAttribute("currentrole", "USER");
-            model.addAttribute("currentstatus", "Active");
+            return "redirect:/login";
         }
 
-        List<DocumentRequest> incoming = service.getByStatus("INCOMING");
-        List<DocumentRequest> processing = service.getByStatus("PROCESSING");
-        List<DocumentRequest> ready = service.getByStatus("READY");
-        List<DocumentRequest> archived = service.getByStatus("RESOLVED");
+        List<DocumentRequest> all = service.getByStatuses(List.of("INCOMING", "PROCESSING", "READY", "RESOLVED"));
+        List<DocumentRequest> incoming   = new ArrayList<>();
+        List<DocumentRequest> processing = new ArrayList<>();
+        List<DocumentRequest> ready      = new ArrayList<>();
+        List<DocumentRequest> archived   = new ArrayList<>();
 
-        // Sort by createdAt descending (newest first)
+        for (DocumentRequest r : all) {
+            String st = r.getStatus();
+            if ("INCOMING".equals(st)) incoming.add(r);
+            else if ("PROCESSING".equals(st)) processing.add(r);
+            else if ("READY".equals(st)) ready.add(r);
+            else if ("RESOLVED".equals(st)) archived.add(r);
+        }
+
+        // Preserve existing display ordering
         incoming = sortByDateDescending(incoming);
         processing = sortByDateDescending(processing);
         ready = sortByDateDescending(ready);
@@ -102,10 +122,9 @@ public class DocumentRequestController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-
-        if ("ARCHIVED".equalsIgnoreCase(admin.getEmpstatus())) {
-            return "redirect:/logout";
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) {
+            return "redirect:/requests-document";
         }
 
         DocumentRequest doc = service.getById(id);
@@ -130,7 +149,8 @@ public class DocumentRequestController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return "redirect:/requests-document";
 
         DocumentRequest doc = service.getById(id);
         String requesterName = doc != null ? doc.getFullName() : "#" + id;
@@ -157,7 +177,12 @@ public class DocumentRequestController {
 
         Map<String, Object> response = new HashMap<>();
         try {
-            AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+            AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+            if (admin == null) {
+                response.put("success", false);
+                response.put("message", "Insufficient permissions");
+                return ResponseEntity.status(403).body(response);
+            }
             DocumentRequest doc = service.getById(id);
 
             if (doc == null) {
@@ -223,7 +248,12 @@ public class DocumentRequestController {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+            AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+            if (admin == null) {
+                response.put("success", false);
+                response.put("message", "Insufficient permissions");
+                return ResponseEntity.status(403).body(response);
+            }
             DocumentRequest doc = service.getById(id);
             
             if (doc == null) {
@@ -264,7 +294,12 @@ public class DocumentRequestController {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+            AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+            if (admin == null) {
+                response.put("success", false);
+                response.put("message", "Insufficient permissions");
+                return ResponseEntity.status(403).body(response);
+            }
             DocumentRequest doc = service.getById(id);
             
             if (doc == null) {
@@ -302,7 +337,8 @@ public class DocumentRequestController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return "redirect:/requests-document";
 
         DocumentRequest doc = service.getById(id);
         String requesterName = doc != null ? doc.getFullName() : "#" + id;
@@ -321,19 +357,22 @@ public class DocumentRequestController {
 
     @GetMapping("/search")
     @ResponseBody
-    public List<DocumentRequest> search(@RequestParam String query) {
+    public ResponseEntity<List<DocumentRequest>> search(@RequestParam String query, Principal principal) {
+        if (getAuthorizedUser(principal, VIEW_ROLES) == null) return ResponseEntity.status(403).build();
         List<DocumentRequest> results = service.searchRequests(query);
-        return sortByDateDescending(results);
+        return ResponseEntity.ok(sortByDateDescending(results));
     }
 
     @GetMapping("/api/poll")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> pollRequests() {
+    public ResponseEntity<Map<String, Object>> pollRequests(Principal principal) {
+        if (getAuthorizedUser(principal, VIEW_ROLES) == null) return ResponseEntity.status(403).build();
+        Map<String, Integer> grouped = service.countAllByStatus();
         Map<String, Object> counts = new HashMap<>();
-        counts.put("incoming",   service.getByStatus("INCOMING").size());
-        counts.put("processing", service.getByStatus("PROCESSING").size());
-        counts.put("ready",      service.getByStatus("READY").size());
-        counts.put("archive",    service.getByStatus("RESOLVED").size());
+        counts.put("incoming",   grouped.getOrDefault("INCOMING", 0));
+        counts.put("processing", grouped.getOrDefault("PROCESSING", 0));
+        counts.put("ready",      grouped.getOrDefault("READY", 0));
+        counts.put("archive",    grouped.getOrDefault("RESOLVED", 0));
 
         Map<String, Object> response = new HashMap<>();
         response.put("counts", counts);

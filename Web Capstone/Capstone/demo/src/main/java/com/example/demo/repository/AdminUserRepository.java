@@ -34,6 +34,10 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
     @Query("SELECT a.phoneNumber FROM AdminUser a")
     List<String> findAllPhoneNumbers();
 
+    // Lightweight 3-column projection for uniqueness validation (avoids Base64 profilePicture transfer)
+    @Query("SELECT a.email, a.username, a.phoneNumber FROM AdminUser a")
+    List<Object[]> findAllUniquenessFields();
+
       @Query("SELECT new com.example.demo.dto.AdminUserDTO(" +
             "a.id, a.username, a.employeeId, a.firstName, a.lastName, a.gender, " +
             "a.birthDate, a.phoneNumber, a.role, a.empstatus, a.email, a.address, a.profilePicture) " +

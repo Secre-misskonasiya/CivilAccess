@@ -4,11 +4,11 @@ import com.example.demo.model.ContactHelpRequest;
 import com.example.demo.repository.ContactHelpRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Service
 public class ContactHelpService {
@@ -29,36 +29,28 @@ public class ContactHelpService {
     }
 
     public long countByStatus(String status) {
-        List<ContactHelpRequest> all = repository.findAll();
-        return all.stream()
-                .filter(r -> status.equals(r.getStatus()))
-                .count();
+        return repository.countByStatus(status);
+    }
+
+    public Map<String, Long> countAllByStatus() {
+        Map<String, Long> counts = new HashMap<>();
+        for (Object[] row : repository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).longValue());
+            }
+        }
+        return counts;
     }
 
     public Page<ContactHelpRequest> getRequestsByStatus(String status, Pageable pageable) {
-        List<ContactHelpRequest> all = repository.findAll();
-        
-        // Filter by status
-        List<ContactHelpRequest> filtered = all.stream()
-                .filter(r -> status.equals(r.getStatus()))
-                .collect(Collectors.toList());
-        
-        // Manual pagination
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), filtered.size());
-        
-        if (start > filtered.size()) {
-            return new PageImpl<>(List.of(), pageable, filtered.size());
-        }
-        
-        List<ContactHelpRequest> pageContent = filtered.subList(start, end);
-        return new PageImpl<>(pageContent, pageable, filtered.size());
+        return repository.findByStatus(status, pageable);
     }
 
-
     public List<ContactHelpRequest> getRequestsByStatus(String status) {
-    return repository.findByStatus(status);
-}
+        return repository.findByStatus(status);
+    }
 
-
+    public List<ContactHelpRequest> getRequestsByEmail(String email) {
+        return repository.findByEmailIgnoreCaseOrderByCreatedAtDesc(email);
+    }
 }

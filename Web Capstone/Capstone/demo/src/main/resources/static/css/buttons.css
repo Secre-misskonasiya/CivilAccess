@@ -1,0 +1,504 @@
+/* =========================================================================
+   CivilAccess — Unified Semantic Button Color System
+   Single source of truth for button colors across Admin, Resident, and Auth.
+   Preserves layout geometry while enforcing consistent semantic colors.
+   ========================================================================= */
+
+:root {
+    /* Core Brand & Legacy Variable Aliases (fixes undefined --green-* in modals) */
+    --green-900: #1a3330;
+    --green-800: #1f3631;
+    --green-700: #2d4a44;
+    --green-600: #3d6b64;
+
+    /* Semantic Button Palette */
+    --ca-primary:        #2d4a44;
+    --ca-primary-hover:  #1f3631;
+    --ca-primary-text:   #ffffff;
+
+    --ca-success:        #2ea05e;
+    --ca-success-hover:  #23864c;
+    --ca-success-text:   #ffffff;
+
+    --ca-info:           #2b7de9;
+    --ca-info-hover:     #1e64c8;
+    --ca-info-text:      #ffffff;
+
+    --ca-accent:         #FED734;
+    --ca-accent-hover:   #e8c220;
+    --ca-accent-text:    #1e322f;
+
+    --ca-danger:         #dc3545;
+    --ca-danger-hover:   #b92533;
+    --ca-danger-text:    #ffffff;
+
+    --ca-warning:        #e67e22;
+    --ca-warning-hover:  #cf6d17;
+    --ca-warning-text:   #ffffff;
+
+    --ca-neutral:        #e5e7eb;
+    --ca-neutral-hover:  #d1d5db;
+    --ca-neutral-text:   #1f2937;
+}
+
+/* ── 1. Bootstrap 5 Semantic Overrides ───────────────────────────────────── */
+.btn-primary {
+    --bs-btn-bg: var(--ca-primary);
+    --bs-btn-border-color: var(--ca-primary);
+    --bs-btn-color: var(--ca-primary-text);
+    --bs-btn-hover-bg: var(--ca-primary-hover);
+    --bs-btn-hover-border-color: var(--ca-primary-hover);
+    --bs-btn-hover-color: var(--ca-primary-text);
+    --bs-btn-active-bg: var(--ca-primary-hover);
+    --bs-btn-active-border-color: var(--ca-primary-hover);
+    background-color: var(--ca-primary);
+    border-color: var(--ca-primary);
+    color: var(--ca-primary-text);
+}
+.btn-primary:hover,
+.btn-primary:focus-visible {
+    background-color: var(--ca-primary-hover);
+    border-color: var(--ca-primary-hover);
+    color: var(--ca-primary-text);
+}
+
+.btn-success {
+    --bs-btn-bg: var(--ca-success);
+    --bs-btn-border-color: var(--ca-success);
+    --bs-btn-color: var(--ca-success-text);
+    --bs-btn-hover-bg: var(--ca-success-hover);
+    --bs-btn-hover-border-color: var(--ca-success-hover);
+    --bs-btn-hover-color: var(--ca-success-text);
+    background-color: var(--ca-success);
+    border-color: var(--ca-success);
+    color: var(--ca-success-text);
+}
+.btn-success:hover,
+.btn-success:focus-visible {
+    background-color: var(--ca-success-hover);
+    border-color: var(--ca-success-hover);
+    color: var(--ca-success-text);
+}
+
+.btn-info {
+    --bs-btn-bg: var(--ca-info);
+    --bs-btn-border-color: var(--ca-info);
+    --bs-btn-color: var(--ca-info-text);
+    --bs-btn-hover-bg: var(--ca-info-hover);
+    --bs-btn-hover-border-color: var(--ca-info-hover);
+    background-color: var(--ca-info);
+    border-color: var(--ca-info);
+    color: var(--ca-info-text);
+}
+.btn-info:hover,
+.btn-info:focus-visible {
+    background-color: var(--ca-info-hover);
+    border-color: var(--ca-info-hover);
+    color: var(--ca-info-text);
+}
+
+.btn-warning {
+    --bs-btn-bg: var(--ca-accent);
+    --bs-btn-border-color: var(--ca-accent);
+    --bs-btn-color: var(--ca-accent-text);
+    --bs-btn-hover-bg: var(--ca-accent-hover);
+    --bs-btn-hover-border-color: var(--ca-accent-hover);
+    background-color: var(--ca-accent);
+    border-color: var(--ca-accent);
+    color: var(--ca-accent-text);
+}
+.btn-warning:hover,
+.btn-warning:focus-visible {
+    background-color: var(--ca-accent-hover);
+    border-color: var(--ca-accent-hover);
+    color: var(--ca-accent-text);
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--ca-danger);
+    --bs-btn-border-color: var(--ca-danger);
+    --bs-btn-color: var(--ca-danger-text);
+    --bs-btn-hover-bg: var(--ca-danger-hover);
+    --bs-btn-hover-border-color: var(--ca-danger-hover);
+    background-color: var(--ca-danger);
+    border-color: var(--ca-danger);
+    color: var(--ca-danger-text);
+}
+.btn-danger:hover,
+.btn-danger:focus-visible {
+    background-color: var(--ca-danger-hover);
+    border-color: var(--ca-danger-hover);
+    color: var(--ca-danger-text);
+}
+
+.btn-secondary {
+    --bs-btn-bg: var(--ca-neutral);
+    --bs-btn-border-color: #d1d5db;
+    --bs-btn-color: var(--ca-neutral-text);
+    --bs-btn-hover-bg: var(--ca-neutral-hover);
+    --bs-btn-hover-border-color: #9ca3af;
+    --bs-btn-hover-color: var(--ca-neutral-text);
+    background-color: var(--ca-neutral);
+    border-color: #d1d5db;
+    color: var(--ca-neutral-text);
+}
+.btn-secondary:hover,
+.btn-secondary:focus-visible {
+    background-color: var(--ca-neutral-hover);
+    border-color: #9ca3af;
+    color: var(--ca-neutral-text);
+}
+
+/* ── 2. Primary Form Submit / Send / Confirm (Brand Pine Teal) ───────────── */
+.btn-save,
+.btn-submit,
+.btn-confirm,
+.btn-dark,
+.chat-send-btn,
+.custom-btn-primary,
+.force-modal-content button,
+.force-modal-btn,
+.regen-password-btn,
+.refresh-weather,
+.btn-print,
+.submit-btn,
+.modal-btn,
+.fp-modal-btn,
+.modal-button,
+.btn-done {
+    background-color: var(--ca-primary);
+    background-image: none;
+    color: var(--ca-primary-text);
+    border-color: transparent;
+}
+.btn-save:hover,
+.btn-submit:hover,
+.btn-confirm:hover,
+.btn-dark:hover,
+.chat-send-btn:hover,
+.custom-btn-primary:hover,
+.force-modal-content button:hover,
+.force-modal-btn:hover,
+.regen-password-btn:hover,
+.refresh-weather:hover,
+.btn-print:hover,
+.submit-btn:hover,
+.modal-btn:hover,
+.fp-modal-btn:hover,
+.modal-button:hover,
+.btn-done:hover {
+    background-color: var(--ca-primary-hover);
+    color: var(--ca-primary-text);
+}
+
+/* Fix unstyled force-password modal button in Requests-Blotter */
+.force-modal-content button {
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+
+/* ── 3. Create / Add / Positive / Approve / Return / Restore (Civic Emerald) */
+.new-account-btn,
+.create-announcement-btn,
+.create-btn,
+.add-btn,
+.add-blotter-btn,
+.proceed-btn,
+.btn-green,
+.chat-create-btn,
+.btn-submit-n,
+.btn-save-document,
+.hh-btn-add,
+.sys-btn-confirm,
+.custom-confirm-footer .btn-confirm,
+.approve-btn,
+.btn-approve,
+.btn-return,
+.restore-btn,
+.btn-export-csv,
+.verify-btn.docs-complete,
+.assistance-request-card .btn-success {
+    background-color: var(--ca-success);
+    color: var(--ca-success-text);
+    border-color: transparent;
+}
+.new-account-btn:hover,
+.create-announcement-btn:hover,
+.create-btn:hover,
+.add-btn:hover,
+.add-blotter-btn:hover,
+.proceed-btn:hover,
+.btn-green:hover,
+.chat-create-btn:hover,
+.btn-submit-n:hover,
+.btn-save-document:hover,
+.hh-btn-add:hover,
+.sys-btn-confirm:hover,
+.custom-confirm-footer .btn-confirm:hover,
+.approve-btn:hover,
+.btn-approve:hover,
+.btn-return:hover,
+.restore-btn:hover,
+.btn-export-csv:hover,
+.verify-btn.docs-complete:hover,
+.assistance-request-card .btn-success:hover {
+    background-color: var(--ca-success-hover);
+    color: var(--ca-success-text);
+}
+
+/* ── 4. View / Info / Process (Civic Blue) ───────────────────────────────── */
+.view-btn,
+.btn-view,
+.contact-btn,
+.btn-blue,
+.view-blue-btn,
+.process-btn,
+.verify-btn.verified {
+    background-color: var(--ca-info);
+    color: var(--ca-info-text);
+    border-color: transparent;
+}
+.view-btn:hover,
+.btn-view:hover,
+.contact-btn:hover,
+.btn-blue:hover,
+.view-blue-btn:hover,
+.process-btn:hover,
+.verify-btn.verified:hover {
+    background-color: var(--ca-info-hover);
+    color: var(--ca-info-text);
+}
+
+/* Keep Resident card ghost "View full / View details" buttons subtle and crisp */
+.card-foot .view-btn,
+.card .view-btn {
+    background-color: transparent;
+    color: var(--ca-primary);
+}
+.card-foot .view-btn:hover,
+.card .view-btn:hover {
+    background-color: #eef5f3;
+    color: var(--ca-primary-hover);
+}
+
+/* ── 5. Edit / Update / Ready / Resolve / Export / Dark-Surface CTA (Civic Gold) */
+.edit-btn,
+.update-btn,
+.update-yellow-btn,
+.btn-edit,
+.btn-pwd,
+.avatar-edit,
+.ready-btn,
+.resolve-btn,
+.export-btn,
+.btn-yellow,
+.btn-download,
+.btn-pdf,
+.btn-export-pdf,
+.btn-next,
+.btn-next-n,
+.save-bar button,
+.period-custom-range button,
+.login-button,
+.otp-verify-btn,
+.new-btn,
+.welcome-cta,
+.modal-ok,
+.btn-directions,
+.hero-content a:first-of-type,
+.contact-login-btn {
+    background-color: var(--ca-accent);
+    color: var(--ca-accent-text);
+    border-color: transparent;
+}
+.edit-btn:hover,
+.update-btn:hover,
+.update-yellow-btn:hover,
+.btn-edit:hover,
+.btn-pwd:hover,
+.avatar-edit:hover,
+.ready-btn:hover,
+.resolve-btn:hover,
+.export-btn:hover,
+.btn-yellow:hover,
+.btn-download:hover,
+.btn-pdf:hover,
+.btn-export-pdf:hover,
+.btn-next:hover,
+.btn-next-n:hover,
+.save-bar button:hover,
+.period-custom-range button:hover,
+.login-button:hover,
+.otp-verify-btn:hover,
+.new-btn:hover,
+.welcome-cta:hover,
+.modal-ok:hover,
+.btn-directions:hover,
+.hero-content a:first-of-type:hover,
+.contact-login-btn:hover {
+    background-color: var(--ca-accent-hover);
+    color: var(--ca-accent-text);
+}
+
+/* Resident Contact chat send button keeps gold icon on dark pine pill */
+.send-btn {
+    background-color: var(--ca-primary);
+    color: var(--ca-accent);
+}
+.send-btn:hover {
+    background-color: var(--ca-primary-hover);
+    color: var(--ca-accent);
+}
+
+/* Dark-surface Submit CTAs (Landing contact & ResidentRegister) stay Gold */
+.contact-form .btn-submit,
+.reg-card .btn-submit,
+.form-card .btn-submit,
+.new-ticket-form .submit-btn {
+    background-color: var(--ca-accent);
+    color: var(--ca-accent-text);
+}
+.contact-form .btn-submit:hover,
+.reg-card .btn-submit:hover,
+.form-card .btn-submit:hover,
+.new-ticket-form .submit-btn:hover {
+    background-color: var(--ca-accent-hover);
+    color: var(--ca-accent-text);
+}
+
+/* ── 6. Danger / Delete / Archive / Reject / Logout (Civic Crimson) ──────── */
+.archive-btn,
+.btn-archive,
+.delete-btn,
+.btn-red,
+.remove-red-btn,
+.remove-image-btn,
+.reject-btn,
+.custom-btn-danger,
+.confirm-ok,
+.confirm-yes,
+.deact-btn,
+.modal-btn.error-btn,
+.logout-modal .btn-confirm,
+.ca-logout-confirm {
+    background-color: var(--ca-danger);
+    color: var(--ca-danger-text);
+    border: 1px solid var(--ca-danger);
+}
+.archive-btn:hover,
+.btn-archive:hover,
+.delete-btn:hover,
+.btn-red:hover,
+.remove-red-btn:hover,
+.remove-image-btn:hover,
+.reject-btn:hover,
+.custom-btn-danger:hover,
+.confirm-ok:hover,
+.confirm-yes:hover,
+.deact-btn:hover,
+.modal-btn.error-btn:hover,
+.logout-modal .btn-confirm:hover,
+.ca-logout-confirm:hover {
+    background-color: var(--ca-danger-hover);
+    border-color: var(--ca-danger-hover);
+    color: var(--ca-danger-text);
+}
+
+/* Ensure semantic modal confirm buttons beat generic .confirm-ok crimson */
+.confirm-ok.btn-approve,
+.confirm-ok.approve-btn,
+.confirm-ok.btn-return {
+    background-color: var(--ca-success);
+    border-color: var(--ca-success);
+    color: var(--ca-success-text);
+}
+.confirm-ok.btn-approve:hover,
+.confirm-ok.approve-btn:hover,
+.confirm-ok.btn-return:hover {
+    background-color: var(--ca-success-hover);
+    border-color: var(--ca-success-hover);
+}
+.confirm-ok.process-btn {
+    background-color: var(--ca-info);
+    border-color: var(--ca-info);
+    color: var(--ca-info-text);
+}
+.confirm-ok.process-btn:hover {
+    background-color: var(--ca-info-hover);
+    border-color: var(--ca-info-hover);
+}
+.confirm-ok.resolve-btn {
+    background-color: var(--ca-accent);
+    border-color: var(--ca-accent);
+    color: var(--ca-accent-text);
+}
+.confirm-ok.resolve-btn:hover {
+    background-color: var(--ca-accent-hover);
+    border-color: var(--ca-accent-hover);
+}
+
+/* Warning / Caution Cancel action (SafetyReports cancel) */
+.confirm-yes.cancel {
+    background-color: var(--ca-warning);
+    border-color: var(--ca-warning);
+    color: var(--ca-warning-text);
+}
+.confirm-yes.cancel:hover {
+    background-color: var(--ca-warning-hover);
+    border-color: var(--ca-warning-hover);
+    color: var(--ca-warning-text);
+}
+
+/* ── 7. Neutral / Cancel / Close / Filter / Reset (Slate Neutral) ────────── */
+.btn-cancel,
+.sys-btn-cancel,
+.custom-btn-secondary,
+.confirm-cancel,
+.confirm-no,
+.btn-prev-n,
+.btn-gray,
+.btn-close-m,
+.ca-logout-cancel {
+    background-color: var(--ca-neutral);
+    color: var(--ca-neutral-text);
+    border: 1px solid #d1d5db;
+}
+.btn-cancel:hover,
+.sys-btn-cancel:hover,
+.custom-btn-secondary:hover,
+.confirm-cancel:hover,
+.confirm-no:hover,
+.btn-prev-n:hover,
+.btn-gray:hover,
+.btn-close-m:hover,
+.ca-logout-cancel:hover {
+    background-color: var(--ca-neutral-hover);
+    border-color: #9ca3af;
+    color: var(--ca-neutral-text);
+}
+
+/* Dark Resident Logout Modal cancel stays translucent on dark background */
+.logout-modal .btn-cancel {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.logout-modal .btn-cancel:hover {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+/* Toolbar Filter / Reset buttons stay crisp white with subtle border */
+.filter-btn {
+    background-color: #ffffff;
+    color: #374151;
+    border: 1px solid #d0d5dd;
+}
+.filter-btn:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111827;
+}

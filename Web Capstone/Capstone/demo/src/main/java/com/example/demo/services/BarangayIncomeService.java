@@ -73,14 +73,16 @@ public class BarangayIncomeService {
         existing.setRentalItem(incomeDetails.getRentalItem());
         existing.setRentalHours(incomeDetails.getRentalHours());
         existing.setAmount(incomeDetails.getAmount());
-        existing.setOrNumber(incomeDetails.getOrNumber());
+        if (incomeDetails.getOrNumber() != null && !incomeDetails.getOrNumber().isBlank()) {
+            existing.setOrNumber(incomeDetails.getOrNumber());
+        }
         existing.setCollectedBy(incomeDetails.getCollectedBy());
         existing.setRemarks(incomeDetails.getRemarks());
         BarangayIncome saved = barangayIncomeRepository.save(existing);
 
-        // ── Budget integration: reverse old, apply new ──
+        // ── Budget integration: reverse old, apply new (active records only) ──
         Double newAmount = saved.getAmount();
-        if (!oldAmount.equals(newAmount)) {
+        if (!Boolean.TRUE.equals(existing.getArchived()) && oldAmount != null && !oldAmount.equals(newAmount)) {
             programBudgetService.reverseIncomeFromBudget(oldAmount);
             programBudgetService.applyIncomeToBudget(newAmount);
         }
@@ -101,8 +103,10 @@ public class BarangayIncomeService {
 
         barangayIncomeRepository.deleteById(id);
 
-        // ── Budget integration: remove the deleted income from the budget pool ──
-        programBudgetService.reverseIncomeFromBudget(amount);
+        // ── Budget integration: only reverse if active (archived records were already reversed) ──
+        if (!Boolean.TRUE.equals(income.getArchived())) {
+            programBudgetService.reverseIncomeFromBudget(amount);
+        }
     }
 
     // Get income by date range

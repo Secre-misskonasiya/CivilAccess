@@ -1,2 +1,2 @@
-cd Capstone/demo
-.\mvnw.cmd "-o" spring-boot:run
+cd "c:\Users\USER\Desktop\School Stuff\Project Copy\CivilAccess\Web Capstone\Capstone\demo"
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.config.location=file:src/main/application.properties"

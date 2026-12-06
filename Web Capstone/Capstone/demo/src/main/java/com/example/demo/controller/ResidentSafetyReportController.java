@@ -41,14 +41,8 @@ public class ResidentSafetyReportController {
         }
 
         List<SafetyReportView> visibleReports =
-                safetyReportRepository.findAll()
+                safetyReportRepository.findVisibleToResident(currentResidentId)
                         .stream()
-                        .filter(report ->
-                                isVisibleToResident(report, currentResidentId))
-                        .sorted(Comparator.comparing(
-                                SafetyReports::getDateSubmitted,
-                                Comparator.nullsLast(
-                                        Comparator.reverseOrder())))
                         .map(report -> SafetyReportView.from(
                                 report,
                                 isOwner(report, currentResidentId)))
@@ -75,14 +69,8 @@ public class ResidentSafetyReportController {
                     "Please log in first.");
         }
 
-        return safetyReportRepository.findAll()
+        return safetyReportRepository.findVisibleToResident(currentResidentId)
                 .stream()
-                .filter(report ->
-                        isVisibleToResident(report, currentResidentId))
-                .sorted(Comparator.comparing(
-                        SafetyReports::getDateSubmitted,
-                        Comparator.nullsLast(
-                                Comparator.reverseOrder())))
                 .map(report -> SafetyReportView.from(
                         report,
                         isOwner(report, currentResidentId)))

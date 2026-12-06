@@ -244,6 +244,7 @@ if (!window.__notifManagerLoaded) {
         let snapshotInterval = null;
 
         function checkAndToast() {
+            if (document.hidden) return;
             fetch('/api/dashboard/notifications')
                 .then(r => r.json())
                 .then(notifs => {
@@ -301,7 +302,10 @@ if (!window.__notifManagerLoaded) {
         function init() {
             injectStyles();
             setTimeout(checkAndToast, 2000);
-            snapshotInterval = setInterval(checkAndToast, 10000);
+            snapshotInterval = setInterval(checkAndToast, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) checkAndToast();
+            });
             window.addEventListener('beforeunload', () => {
                 if (snapshotInterval) clearInterval(snapshotInterval);
             });

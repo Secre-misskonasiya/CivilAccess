@@ -7,6 +7,8 @@
 <title>Barangay Management System</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" th:href="@{/css/landing.css}" href="/css/landing.css">
+<link rel="stylesheet" th:href="@{/css/buttons.css}" href="/css/buttons.css">
+<script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 
 <body>
@@ -14,7 +16,7 @@
 <header class="navbar" id="navbar">
     <div class="navbar-brand">
         <div class="navbar-logo">
-            <img src="/images/seal.png" alt="Seal" onerror="this.parentElement.innerHTML='⚙️'">
+            <img src="/images/seal.png" alt="Seal" decoding="async" onerror="this.parentElement.innerHTML='⚙️'">
         </div>
         <h2>CivilAccess</h2>
     </div>
@@ -47,7 +49,7 @@
     <div class="about-grid">
 
         <div class="about-image-wrap">
-            <img src="/images/sansebastianHall.jpg" alt="Barangay San Sebastian Hall">
+            <img src="/images/sansebastianHall.jpg" alt="Barangay San Sebastian Hall" loading="lazy" decoding="async">
             <div class="about-badge">
                 <strong>24/7</strong>Online<br>Access
             </div>

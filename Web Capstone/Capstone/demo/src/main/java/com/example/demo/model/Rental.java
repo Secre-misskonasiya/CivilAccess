@@ -28,9 +28,13 @@ public class Rental {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
         updatedAt = LocalDateTime.now();
-        rentalDate = LocalDate.now();
+        if (rentalDate == null) {
+            rentalDate = LocalDate.now();
+        }
     }
 
     @PreUpdate
@@ -44,7 +48,8 @@ public class Rental {
 
     public void calculateTotalPrice() {
         double dailyRate = getDailyRate(equipmentType);
-        this.totalPrice = dailyRate * quantity;
+        int qty = (quantity != null && quantity > 0) ? quantity : 0;
+        this.totalPrice = dailyRate * qty;
     }
 
     private double getDailyRate(String type) {

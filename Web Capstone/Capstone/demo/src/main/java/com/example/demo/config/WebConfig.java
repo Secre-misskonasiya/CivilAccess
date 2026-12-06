@@ -6,8 +6,12 @@ import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactor
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -22,18 +26,29 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:uploads/")
+                .setCacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic());
+    }
+
+    @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(permissionInterceptor)
                 .addPathPatterns(
                     "/home",
+                    "/account", "/account/**",
                     "/accounts/**",
-                    "/blotter/**",
-                    "/documents/**",
-                    "/announcements/**",
-                    "/sos-monitoring/**",
-                    "/safety-reports/**",
-                    "/program-planner/**",
-                    "/system-settings/**"
+                    "/requests-blotter", "/requests-blotter/**",
+                    "/requests-document", "/requests-document/**",
+                    "/announcements", "/announcements/**",
+                    "/sos-monitoring", "/sos-monitoring/**",
+                    "/safety-reports", "/safety-reports/**",
+                    "/program-planner", "/program-planner/**",
+                    "/program-calendar", "/program-calendar/**",
+                    "/api/calendar/**",
+                    "/system-settings", "/system-settings/**",
+                    "/api/settings/**"
                 );
     }
 }

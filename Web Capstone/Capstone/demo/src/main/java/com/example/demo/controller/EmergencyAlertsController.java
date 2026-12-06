@@ -38,18 +38,32 @@ public class EmergencyAlertsController {
     @Autowired private AdminUserServices adminUserService;
     @Autowired private ActivityLogService activityLogService;
 
+    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN");
+    private static final Set<String> MANAGE_ROLES  = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF");
+
+    private AdminUser getAuthorizedUser(Principal principal, Set<String> roles) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        return roles.contains(role) ? admin : null;
+    }
+
     @GetMapping
     public String viewEmergencyAlerts(
             @RequestParam(defaultValue = "create") String tab,
             Principal principal,
             Model model) {
 
+        if (principal == null) return "redirect:/login";
         AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-                if ("Archived".equalsIgnoreCase(admin.getEmpstatus())) {
-                return "redirect:/logout";
-            }
-        Set<String> allowedRoles = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN");
-        Set<String> manageRoles = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF");
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
+            return "redirect:/logout";
+        }
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        if (!ALLOWED_ROLES.contains(role)) {
+            return "redirect:/home";
+        }
 
         model.addAttribute("newAdmin",     new AdminUser());
         model.addAttribute("currentUser",  admin.getName());
@@ -59,12 +73,14 @@ public class EmergencyAlertsController {
 
         model.addAttribute("currentAlerts", all.stream()
                 .filter(a -> !a.isArchived())
-                .sorted((a, b) -> b.getDateCreated().compareTo(a.getDateCreated()))
+                .sorted(java.util.Comparator.comparing(EmergencyAlerts::getDateCreated,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
                 .collect(Collectors.toList()));
 
         model.addAttribute("archivedAlerts", all.stream()
                 .filter(EmergencyAlerts::isArchived)
-                .sorted((a, b) -> b.getDateCreated().compareTo(a.getDateCreated()))
+                .sorted(java.util.Comparator.comparing(EmergencyAlerts::getDateCreated,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
                 .collect(Collectors.toList()));
 
         model.addAttribute("currentTab", tab);
@@ -72,16 +88,14 @@ public class EmergencyAlertsController {
     }
     @GetMapping("/api/poll")
     @ResponseBody
-    public ResponseEntity<Map<String, Long>> pollAlerts() {
-        Map<String, Long> counts = new HashMap<>();
-        List<EmergencyAlerts> all = emergencyAlertService.getAllAlerts();
-        counts.put("current", all.stream().filter(a -> !a.isArchived()).count());
-        counts.put("archived", all.stream().filter(EmergencyAlerts::isArchived).count());
-        return ResponseEntity.ok(counts);
+    public ResponseEntity<Map<String, Long>> pollAlerts(Principal principal) {
+        if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(emergencyAlertService.countByArchivedState());
     }
     @GetMapping("/{id}")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> getAlert(@PathVariable UUID id) {
+    public ResponseEntity<Map<String, Object>> getAlert(@PathVariable UUID id, Principal principal) {
+        if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
         EmergencyAlerts a = emergencyAlertService.getAlertById(id);
         if (a == null) return ResponseEntity.notFound().build();
 
@@ -110,7 +124,8 @@ public class EmergencyAlertsController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
 
         alert.setStatus("ACTIVE");
         alert.assignCreator(admin);
@@ -134,10 +149,11 @@ public class EmergencyAlertsController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         EmergencyAlerts a = emergencyAlertService.getAlertById(id);
         if (a == null) return ResponseEntity.notFound().build();
-
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
 
         a.setArchived(true);
         a.setStatus("ARCHIVED");
@@ -159,10 +175,11 @@ public class EmergencyAlertsController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         EmergencyAlerts a = emergencyAlertService.getAlertById(id);
         if (a == null) return ResponseEntity.notFound().build();
-
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
 
         activityLogService.log(
             admin.getName(), admin.getRole(), "DELETED", "Emergency Alerts",

@@ -21,6 +21,10 @@ public class ResidentUserService {
         return repository.findById(id).orElse(null);
     }
 
+    public long countUnverifiedActiveResidents() {
+        return repository.countUnverifiedActiveResidents();
+    }
+
     public ResidentUser saveResident(ResidentUser resident) {
         if (resident.getId() == null && (resident.getResidentId() == null ||
             resident.getResidentId().trim().isEmpty() ||
@@ -51,6 +55,25 @@ public class ResidentUserService {
         return prefix + "-" + String.format("%04d", nextSeq);
     }
 
+    /**
+     * Masks validId in admin UI/API responses whenever it stores a BCrypt hash or
+     * plaintext password instead of an uploaded ID document URL/filename.
+     */
+    public static String sanitizeValidIdForDisplay(String validId) {
+        if (validId == null || validId.isBlank()) return null;
+        String trimmed = validId.trim();
+        if (trimmed.startsWith("$2a$") || trimmed.startsWith("$2b$") || trimmed.startsWith("$2y$")) {
+            return null;
+        }
+        String lower = trimmed.toLowerCase();
+        if (lower.startsWith("http://") || lower.startsWith("https://")
+                || lower.startsWith("/") || lower.startsWith("data:image/")
+                || lower.matches(".*\\.(jpg|jpeg|png|gif|webp|bmp|pdf)$")) {
+            return trimmed;
+        }
+        return null;
+    }
+
     public List<ResidentDTO> getAllResidentsDTO() {
         return repository.findAllSortedByNewest().stream()
             .map(resident -> new ResidentDTO(
@@ -65,7 +88,7 @@ public class ResidentUserService {
                 resident.getAddress(),
                 resident.getStatus(),
                 resident.getSelfie(),
-                resident.getValidId(),
+                sanitizeValidIdForDisplay(resident.getValidId()),
                 resident.getBarangayIndigency(),
                 resident.getAccount_status(),
                 resident.getAvatarUrl(),

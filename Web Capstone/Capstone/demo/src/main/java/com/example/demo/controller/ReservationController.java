@@ -10,6 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -53,12 +54,13 @@ public class ReservationController {
         // Pass the current tab to the view for highlighting
         model.addAttribute("currentTab", tab);
         
-        // Pass counts for badges
-        model.addAttribute("incomingCount", reservationService.getIncomingReservations().size());
-        model.addAttribute("approvedCount", reservationService.getApprovedReservations().size());
-        model.addAttribute("inProgressCount", reservationService.getInProgressReservations().size());
-        model.addAttribute("resolvedCount", reservationService.getResolvedReservations().size());
-        model.addAttribute("archivedCount", reservationService.getArchivedReservations().size());
+        // Pass counts for badges using a single GROUP BY query
+        Map<String, Integer> grouped = reservationService.countAllByStatus();
+        model.addAttribute("incomingCount",   grouped.getOrDefault("INCOMING", 0));
+        model.addAttribute("approvedCount",   grouped.getOrDefault("APPROVED", 0));
+        model.addAttribute("inProgressCount", grouped.getOrDefault("IN_PROGRESS", 0));
+        model.addAttribute("resolvedCount",   grouped.getOrDefault("RESOLVED", 0));
+        model.addAttribute("archivedCount",   grouped.getOrDefault("ARCHIVED", 0));
         
         return "reservations";
     }
@@ -152,33 +154,50 @@ public class ReservationController {
     @GetMapping("/api/counts")
     @ResponseBody
     public ResponseEntity<Map<String, Integer>> getCounts() {
+        Map<String, Integer> grouped = reservationService.countAllByStatus();
         Map<String, Integer> counts = new HashMap<>();
-        counts.put("incoming", reservationService.getIncomingReservations().size());
-        counts.put("approved", reservationService.getApprovedReservations().size());
-        counts.put("inprogress", reservationService.getInProgressReservations().size());
-        counts.put("resolved", reservationService.getResolvedReservations().size());
-        counts.put("archive", reservationService.getArchivedReservations().size());
+        counts.put("incoming",   grouped.getOrDefault("INCOMING", 0));
+        counts.put("approved",   grouped.getOrDefault("APPROVED", 0));
+        counts.put("inprogress", grouped.getOrDefault("IN_PROGRESS", 0));
+        counts.put("resolved",   grouped.getOrDefault("RESOLVED", 0));
+        counts.put("archive",    grouped.getOrDefault("ARCHIVED", 0));
         return ResponseEntity.ok(counts);
     }
 
     @GetMapping("/api/poll")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> pollUpdates() {
+        List<Reservation> all = reservationService.getAllReservationsOrdered();
+        List<Reservation> incoming   = new ArrayList<>();
+        List<Reservation> approved   = new ArrayList<>();
+        List<Reservation> inprogress = new ArrayList<>();
+        List<Reservation> resolved   = new ArrayList<>();
+        List<Reservation> archive    = new ArrayList<>();
+
+        for (Reservation r : all) {
+            String st = r.getStatus();
+            if ("INCOMING".equals(st)) incoming.add(r);
+            else if ("APPROVED".equals(st)) approved.add(r);
+            else if ("IN_PROGRESS".equals(st)) inprogress.add(r);
+            else if ("RESOLVED".equals(st)) resolved.add(r);
+            else if ("ARCHIVED".equals(st)) archive.add(r);
+        }
+
         Map<String, Object> response = new HashMap<>();
-        response.put("incoming", sortByNewest(reservationService.getIncomingReservations()));
-        response.put("approved", sortByNewest(reservationService.getApprovedReservations()));
-        response.put("inprogress", sortByNewest(reservationService.getInProgressReservations()));
-        response.put("resolved", sortByNewest(reservationService.getResolvedReservations()));
-        response.put("archive", sortByNewest(reservationService.getArchivedReservations()));
-        
+        response.put("incoming",   incoming);
+        response.put("approved",   approved);
+        response.put("inprogress", inprogress);
+        response.put("resolved",   resolved);
+        response.put("archive",    archive);
+
         Map<String, Integer> counts = new HashMap<>();
-        counts.put("incoming", reservationService.getIncomingReservations().size());
-        counts.put("approved", reservationService.getApprovedReservations().size());
-        counts.put("inprogress", reservationService.getInProgressReservations().size());
-        counts.put("resolved", reservationService.getResolvedReservations().size());
-        counts.put("archive", reservationService.getArchivedReservations().size());
+        counts.put("incoming",   incoming.size());
+        counts.put("approved",   approved.size());
+        counts.put("inprogress", inprogress.size());
+        counts.put("resolved",   resolved.size());
+        counts.put("archive",    archive.size());
         response.put("counts", counts);
-        
+
         return ResponseEntity.ok(response);
     }
 

@@ -19,11 +19,18 @@ public class ActivityLogService {
         return activityLogRepository.findAll(Sort.by(Sort.Direction.DESC, "timestamp"));
     }
 
-    // NEW: fetches only N most recent logs at DB level — no full table scan
+    // Fetches only N most recent logs at DB level without an unnecessary COUNT(*) query for top-5
     public List<Activitylogs> getRecentLogs(int limit) {
+        if (limit == 5) {
+            return activityLogRepository.findTop5ByOrderByTimestampDesc();
+        }
         return activityLogRepository.findAll(
             PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "timestamp"))
         ).getContent();
+    }
+
+    public Activitylogs getLatestLog() {
+        return activityLogRepository.findTopByOrderByTimestampDesc().orElse(null);
     }
     public org.springframework.data.domain.Page<Activitylogs> getLogsPaginated(int page, int size) {
     return activityLogRepository.findAll(

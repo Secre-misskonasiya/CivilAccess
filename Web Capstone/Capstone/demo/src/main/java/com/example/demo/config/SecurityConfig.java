@@ -20,10 +20,10 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/landing-page", "/login", "/images/**", "/icons/**", "/css/**", "/js/**",
+                .requestMatchers("/", "/landing-page", "/login", "/images/**", "/icons/**", "/css/**", "/js/**", "/uploads/**",
+                "/media/announcement/**",
                 "/check-admin-email", "/send-otp", "/verify-otp",
                 "/api/forgot-password/**",
-                "/api/**", 
                 "/resident-login", "/resident-logout", "/resident-check-status",
                 "/resident-register", "/api/resident/**", "/resident/**").permitAll()
                 .anyRequest().authenticated()
@@ -50,7 +50,7 @@ public class SecurityConfig {
                 .referrerPolicy(ref -> ref
                     .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .permissionsPolicyHeader(p -> p
-                    .policy("camera=(), microphone=(), geolocation=()"))
+                    .policy("camera=(), microphone=(), geolocation=(self)"))
             );
 
         return http.build();

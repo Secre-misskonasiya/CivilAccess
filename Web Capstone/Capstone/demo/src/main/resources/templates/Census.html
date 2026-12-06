@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;overflow:hidden}
@@ -366,7 +366,6 @@ td{padding:12px 14px !important;vertical-align:middle !important}
 <body>
 
 <div class="toast-wrap" id="toastWrap"></div>
-<script src="/js/notif.js"></script>
 <div class="toast-container" id="toastContainer"></div>
 
 <div class="layout">
@@ -1188,7 +1187,7 @@ td{padding:12px 14px !important;vertical-align:middle !important}
     <div class="confirm-msg"   id="conf_msg">Are you sure?</div>
     <div style="display:flex;gap:10px;justify-content:center">
       <button class="btn-nav btn-prev-n" onclick="closeConfirmModal()">Cancel</button>
-      <button class="btn-nav" id="conf_ok" style="background:#e05c5c;color:white">Confirm</button>
+      <button class="btn-nav btn-confirm" id="conf_ok">Confirm</button>
     </div>
   </div>
 </div>
@@ -1564,9 +1563,12 @@ function applyHouseholdSuggestion(idx) {
   if (banner) {
     banner.style.background = '#d4edda';
     banner.style.borderColor = '#c3e6cb';
+    const safeEsc = typeof window.escapeHtml === 'function'
+      ? window.escapeHtml
+      : (s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'));
     banner.innerHTML = `<i class="bi bi-check-circle-fill me-1" style="color:#155724"></i>
-      <strong style="color:#155724">Joined household ${m.householdId}</strong>
-      <span style="color:#555;font-size:12px"> — ${m.name}'s household</span>
+      <strong style="color:#155724">Joined household ${safeEsc(m.householdId)}</strong>
+      <span style="color:#555;font-size:12px"> — ${safeEsc(m.name)}'s household</span>
       <button type="button" onclick="clearHouseholdSuggestion()"
         style="margin-left:12px;font-size:11px;color:#888;background:none;border:none;cursor:pointer">
         Undo
@@ -2542,19 +2544,45 @@ function setPinLocation(lat, lng, shouldCenter = true) {
     }
 }
 
+function setCensusMapLoading(message) {
+    const mapEl = document.getElementById('censusPinMap');
+    if (!mapEl) return;
+    let overlay = document.getElementById('censusPinMapLoadingOverlay');
+    if (!message) {
+        if (overlay) overlay.remove();
+        return;
+    }
+    if (getComputedStyle(mapEl).position === 'static') {
+        mapEl.style.position = 'relative';
+    }
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'censusPinMapLoadingOverlay';
+        overlay.style.cssText = 'position:absolute;inset:0;z-index:1000;background:rgba(255,255,255,0.85);display:flex;align-items:center;justify-content:center;font-size:14px;color:#2c3e50;';
+        mapEl.appendChild(overlay);
+    }
+    overlay.innerHTML = '';
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-hourglass-split';
+    icon.style.cssText = 'font-size:20px;margin-right:8px;';
+    overlay.appendChild(icon);
+    overlay.appendChild(document.createTextNode(message));
+}
+
 function useCurrentLocation() {
     if (!navigator.geolocation) {
         alert('Geolocation is not supported by your browser');
         return;
     }
     
-    document.getElementById('censusPinMap').innerHTML = 
-        '<div style="display:flex;align-items:center;justify-content:center;height:100%;">' +
-        '<i class="bi bi-hourglass-split" style="font-size:24px;margin-right:8px;"></i> Getting location…</div>';
+    if (!censusMapInitialized) {
+        initCensusPinMap();
+    }
+    setCensusMapLoading('Getting location…');
     
     navigator.geolocation.getCurrentPosition(
         function(position) {
-            // Re-initialize map if needed
+            setCensusMapLoading(null);
             if (!censusMapInitialized) {
                 initCensusPinMap();
             }
@@ -2564,6 +2592,7 @@ function useCurrentLocation() {
             setPinLocation(lat, lng);
         },
         function(error) {
+            setCensusMapLoading(null);
             alert('Unable to retrieve your location: ' + error.message);
             if (!censusMapInitialized) initCensusPinMap();
         },
@@ -2578,15 +2607,15 @@ function searchAddressOnMap() {
         return;
     }
     
+    if (!censusMapInitialized) initCensusPinMap();
     const searchQuery = address + ', Kawit, Cavite, Philippines';
-    document.getElementById('censusPinMap').innerHTML = 
-        '<div style="display:flex;align-items:center;justify-content:center;height:100%;">' +
-        '<i class="bi bi-hourglass-split" style="font-size:24px;margin-right:8px;"></i> Searching address…</div>';
+    setCensusMapLoading('Searching address…');
     
     // Use Nominatim (OpenStreetMap) geocoding
     fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1`)
         .then(r => r.json())
         .then(data => {
+            setCensusMapLoading(null);
             if (!censusMapInitialized) initCensusPinMap();
             
             if (data && data.length > 0) {
@@ -2600,6 +2629,7 @@ function searchAddressOnMap() {
             }
         })
         .catch(() => {
+            setCensusMapLoading(null);
             alert('Geocoding service unavailable. Please click on the map to place a pin manually.');
             if (!censusMapInitialized) initCensusPinMap();
         });

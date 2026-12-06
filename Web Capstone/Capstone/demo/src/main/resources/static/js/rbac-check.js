@@ -21,6 +21,7 @@ function applyRoleRestrictions(role) {
             applyTreasurerRestrictions();
             break;
         case 'SECRETARY':
+        case 'SECRETARIAT STAFF':
             applySecretaryRestrictions();
             break;
         case 'ADMIN':

@@ -19,8 +19,11 @@ public interface ProgramBudgetRepository extends JpaRepository<ProgramBudget, Lo
 
     List<ProgramBudget> findByProgramId(Long programId);
 
-    @Query("SELECT COALESCE(SUM(b.amount), 0) FROM ProgramBudget b")
+    @Query("SELECT COALESCE(SUM(b.amount), 0) FROM ProgramBudget b WHERE b.programId = 0 AND b.budgetItem = 'TOTAL_BUDGET'")
     Double getTotalBudget();
+
+    @Query("SELECT COALESCE(SUM(b.amount), 0) FROM ProgramBudget b WHERE b.programId <> 0")
+    Double getProgramItemsTotalBudget();
 
     // ========== EXISTING NEW METHODS (KEPT) ==========
 
@@ -59,13 +62,19 @@ public interface ProgramBudgetRepository extends JpaRepository<ProgramBudget, Lo
     void updateBudgetStatusForProgram(@Param("programId") Long programId);
 
     @Query("SELECT (pb.remainingBudget >= :requestedAmount) FROM ProgramBudget pb WHERE pb.id = :id")
-    boolean hasSufficientBudget(@Param("id") Long id, @Param("requestedAmount") Double requestedAmount);
+    Boolean hasSufficientBudget(@Param("id") Long id, @Param("requestedAmount") Double requestedAmount);
 
-    @Query("SELECT COALESCE(SUM(pb.remainingBudget), 0) FROM ProgramBudget pb")
+    @Query("SELECT COALESCE(SUM(pb.remainingBudget), 0) FROM ProgramBudget pb WHERE pb.programId = 0 AND pb.budgetItem = 'TOTAL_BUDGET'")
     Double getTotalRemainingBudget();
 
-    @Query("SELECT COALESCE(SUM(pb.actualSpent), 0) FROM ProgramBudget pb")
+    @Query("SELECT COALESCE(SUM(pb.remainingBudget), 0) FROM ProgramBudget pb WHERE pb.programId <> 0")
+    Double getProgramItemsTotalRemainingBudget();
+
+    @Query("SELECT COALESCE(SUM(pb.actualSpent), 0) FROM ProgramBudget pb WHERE pb.programId = 0 AND pb.budgetItem = 'TOTAL_BUDGET'")
     Double getTotalActualSpent();
+
+    @Query("SELECT COALESCE(SUM(pb.actualSpent), 0) FROM ProgramBudget pb WHERE pb.programId <> 0")
+    Double getProgramItemsTotalActualSpent();
 
     // ========== NEW: TOTAL_BUDGET RECORD LOOKUP ==========
 

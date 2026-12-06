@@ -1,6 +1,7 @@
 package com.example.demo.services;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -319,9 +320,13 @@ public class GeminiService {
         Matcher m = DATE_FIELD.matcher(content);
         java.util.LinkedHashSet<String> pastDates = new java.util.LinkedHashSet<>();
         while (m.find()) {
-            LocalDate eventDate = LocalDate.parse(m.group(1));
-            if (eventDate.isBefore(LocalDate.now())) {
-                pastDates.add(eventDate.toString());
+            try {
+                LocalDate eventDate = LocalDate.parse(m.group(1));
+                if (eventDate.isBefore(LocalDate.now())) {
+                    pastDates.add(eventDate.toString());
+                }
+            } catch (DateTimeParseException e) {
+                pastDates.add(m.group(1) + " (invalid date)");
             }
         }
         if (pastDates.isEmpty()) {

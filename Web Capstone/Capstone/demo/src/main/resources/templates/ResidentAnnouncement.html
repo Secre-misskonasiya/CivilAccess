@@ -409,9 +409,10 @@
         <!-- Image -->
         <img th:if="${a.image != null and not #strings.isEmpty(a.image)}"
              class="card-img"
-             th:src="@{https://wsrv.nl/(url=${a.image},w=800,q=70,output='webp')}"
+             th:src="${#strings.startsWith(a.image, 'http')} ? @{https://wsrv.nl/(url=${a.image},w=800,q=70,output='webp')} : ${a.image}"
              th:data-orig="${a.image}"
              th:attr="loading=${stat.first ? 'eager' : 'lazy'}"
+             decoding="async"
              alt="Announcement image"
              onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.dataset.orig;}else{this.style.display='none'}">
         <div th:if="${a.image == null or #strings.isEmpty(a.image)}" class="no-img">
