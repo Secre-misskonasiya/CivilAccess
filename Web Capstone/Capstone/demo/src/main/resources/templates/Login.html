@@ -348,106 +348,187 @@
 
   .fp-modal-box {
     background: #fff;
-    border-radius: 24px;
-    padding: 48px;
-    max-width: 540px;
-    width: 90%;
-    box-shadow: 0 28px 72px rgba(0,0,0,0.35);
-    animation: slideUp 0.3s ease;
+    border-radius: 10px;
+    padding: 0;
+    max-width: 430px;
+    width: 92%;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24);
+    border: 1px solid #d7e0dd;
+    overflow: hidden;
+    animation: fadeIn 0.16s ease;
     position: relative;
   }
 
+  .fp-modal-bar {
+    background: #2d4a44;
+    color: #fff;
+    padding: 16px 20px;
+    border-bottom: 3px solid #FED734;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .fp-modal-bar-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+    color: #fff;
+  }
+
+  .fp-modal-body {
+    padding: 22px 24px 24px;
+  }
+
+  .fp-step-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #2d4a44;
+    background: #edf4f2;
+    border: 1px solid #cfe0db;
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-bottom: 10px;
+  }
+
   .modal-close {
-    position: absolute; top: 22px; right: 24px;
-    background: none; border: none;
-    font-size: 30px; color: #7a9d94;
-    cursor: pointer; transition: color 0.2s;
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.15s, background-color 0.15s;
   }
 
-  .modal-close:hover { color: #2d5049; }
-
-  .modal-header { text-align: center; margin-bottom: 32px; }
-
-  .modal-icon {
-    width: 84px; height: 84px;
-    background: linear-gradient(135deg, #5ab5a0, #4a9d8c);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 22px;
-    font-size: 42px;
+  .modal-close:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
   }
 
-  .modal-title   { color: #2d5049; font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; }
-  .modal-subtitle { color: #5a7872; font-size: 1rem; }
+  .modal-header {
+    text-align: left;
+    margin-bottom: 18px;
+    display: block;
+    padding: 0;
+    border: none;
+  }
 
-  .modal-form-group { margin-bottom: 22px; }
+  .modal-title   { color: #1a2e2a; font-size: 1.18rem; font-weight: 700; margin-bottom: 4px; }
+  .modal-subtitle { color: #526762; font-size: 0.88rem; line-height: 1.5; margin: 0; }
+
+  .modal-form-group { margin-bottom: 16px; }
 
   .modal-form-group label {
-    color: #2d5049; font-size: 0.95rem; font-weight: 600; margin-bottom: 8px;
+    display: block;
+    color: #1f332f;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-bottom: 6px;
   }
 
   .modal-form-group input {
-    width: 100%; padding: 15px 18px;
-    background: #f5f5f5; border: 2px solid #e0e0e0;
-    border-radius: 12px; color: #2d5049; font-size: 1rem;
-    transition: all 0.2s;
+    width: 100%;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    color: #111827;
+    font-size: 0.93rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
 
   .modal-form-group input:focus {
-    outline: none; border-color: #5ab5a0; background: #fff;
+    outline: none;
+    border-color: #2d4a44;
+    box-shadow: 0 0 0 3px rgba(45, 74, 68, 0.12);
   }
 
   .modal-button {
-    width: 100%; padding: 15px;
-    background: #5ab5a0; color: #fff;
-    font-size: 1.05rem; font-weight: 700;
-    border: none; border-radius: 12px;
-    cursor: pointer; font-family: inherit;
-    transition: all 0.25s; margin-top: 10px;
+    width: 100%;
+    padding: 11px 16px;
+    background: #2d4a44;
+    color: #fff;
+    font-size: 0.94rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+    margin-top: 6px;
   }
 
   .modal-button:hover {
-    background: #4a9d8c;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(90,181,160,0.35);
+    background: #1f3631;
+    transform: none;
+    box-shadow: none;
   }
 
-  .modal-button:disabled { background: #b8d4cd; cursor: not-allowed; transform: none; }
+  .modal-button:disabled { background: #9fb3ae; cursor: not-allowed; }
 
   .resend-text {
-    text-align: center; margin-top: 18px;
-    color: #7a9d94; font-size: 0.9rem;
+    text-align: center;
+    margin-top: 14px;
+    color: #5a6f6a;
+    font-size: 0.85rem;
   }
 
-  .resend-link { color: #5ab5a0; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+  .resend-link { color: #2d4a44; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
   .resend-link:hover { text-decoration: underline; }
-  .resend-link.disabled { color: #b8d4cd; cursor: not-allowed; }
+  .resend-link.disabled { color: #9fb3ae; cursor: not-allowed; }
 
   .success-message, .modal-error-message {
-    text-align: center; padding: 12px;
-    border-radius: 10px; margin-bottom: 18px; display: none;
-    font-size: 0.95rem;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    display: none;
+    font-size: 0.85rem;
+    line-height: 1.45;
   }
 
-  .success-message       { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-  .modal-error-message   { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  .success-message       { background: #f0faf4; color: #1b4332; border: 1px solid #b7e4c7; border-left: 3px solid #2ea05e; }
+  .modal-error-message   { background: #fef2f2; color: #7f1d1d; border: 1px solid #fecaca; border-left: 3px solid #dc3545; }
   .success-message.show, .modal-error-message.show { display: block; }
 
   .step        { display: none; }
   .step.active { display: block; }
 
-  .done-icon {
-    width: 92px; height: 92px;
-    background: linear-gradient(135deg, #5ab5a0, #4a9d8c);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 22px; font-size: 48px;
+  .fp-done-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #f0faf4;
+    border: 1px solid #b7e4c7;
+    border-left: 4px solid #2ea05e;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 18px;
+    color: #1b4332;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .fp-done-banner i {
+    color: #2ea05e;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    margin-top: 2px;
   }
 
   /* OTP MODAL */
   #otpModal {
     display: none; position: fixed; inset: 0;
-    background: rgba(0,0,0,0.8);
+    background: rgba(0,0,0,0.72);
     z-index: 1000;
     justify-content: center; align-items: center;
   }
@@ -456,26 +537,34 @@
 
   .otp-modal-content {
     background: #fff;
-    padding: 48px;
-    border-radius: 24px;
+    padding: 28px 26px;
+    border-radius: 10px;
     text-align: center;
-    max-width: 440px; width: 90%;
-    animation: slideUp 0.3s ease;
-    box-shadow: 0 28px 72px rgba(0,0,0,0.35);
+    max-width: 400px; width: 92%;
+    border-top: 4px solid #2d4a44;
+    animation: fadeIn 0.16s ease;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24);
   }
 
-  .otp-modal-content h2 { color: #2d5049; margin-bottom: 10px; font-size: 1.7rem; }
-  .otp-modal-content p  { color: #5a7872; margin-bottom: 24px; font-size: 1rem; }
+  .otp-modal-content h2 { color: #1a2e2a; margin-bottom: 8px; font-size: 1.35rem; font-weight: 700; }
+  .otp-modal-content p  { color: #526762; margin-bottom: 20px; font-size: 0.92rem; }
 
   #otp-single-input {
-    width: 100%; padding: 16px;
-    border: 2px solid #a8d5c8; border-radius: 12px;
-    font-size: 1.6rem; text-align: center;
-    margin-bottom: 24px; color: #1a1a1a;
+    width: 100%; padding: 12px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 1.4rem; text-align: center;
+    margin-bottom: 20px; color: #111827;
     letter-spacing: 8px; font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
-  #forgotOtpInput { color: #1a1a1a !important; }
+  #otp-single-input:focus {
+    outline: none;
+    border-color: #2d4a44;
+    box-shadow: 0 0 0 3px rgba(45, 74, 68, 0.12);
+  }
+
+  #forgotOtpInput { color: #111827 !important; }
 
   .otp-verify-btn {
     width: 100%; padding: 16px;
@@ -774,54 +863,61 @@
 <!-- Forgot Password Modal -->
 <div class="modal-overlay" id="forgotPasswordModal">
   <div class="fp-modal-box">
-    <button class="modal-close" id="closeModal">&times;</button>
-
-    <div class="step active" id="step1">
-      <div class="modal-header">
-        <div class="modal-icon">&#x1F4E7;</div>
-        <h2 class="modal-title">Forgot Password?</h2>
-        <p class="modal-subtitle">Enter your email to receive a verification code</p>
-      </div>
-      <div class="success-message" id="emailSuccess"></div>
-      <div class="modal-error-message" id="emailError"></div>
-      <div class="modal-form-group">
-        <label for="resetEmail">Email Address</label>
-        <input type="email" id="resetEmail" placeholder="your.email@example.com">
-      </div>
-      <button class="modal-button" id="sendOtpBtn">Send Verification Code</button>
+    <div class="fp-modal-bar">
+      <h3 class="fp-modal-bar-title"><i class="bi bi-key"></i> Password Recovery</h3>
+      <button type="button" class="modal-close" id="closeModal" aria-label="Close">&times;</button>
     </div>
 
-    <div class="step" id="step2">
-      <div class="modal-header">
-        <div class="modal-icon">&#x1F510;</div>
-        <h2 class="modal-title">Enter Verification Code</h2>
-        <p class="modal-subtitle">We've sent a 6-digit code to <strong><span id="emailDisplay"></span></strong></p>
+    <div class="fp-modal-body">
+      <div class="step active" id="step1">
+        <div class="modal-header">
+          <span class="fp-step-tag">Step 1 of 3</span>
+          <h2 class="modal-title">Reset your password</h2>
+          <p class="modal-subtitle">Enter the email address associated with your staff account.</p>
+        </div>
+        <div class="success-message" id="emailSuccess"></div>
+        <div class="modal-error-message" id="emailError"></div>
+        <div class="modal-form-group">
+          <label for="resetEmail">Email Address</label>
+          <input type="email" id="resetEmail" placeholder="your.email@example.com">
+        </div>
+        <button class="modal-button" id="sendOtpBtn">Send Verification Code</button>
       </div>
-      <div class="success-message" id="otpSuccess"></div>
-      <div class="modal-error-message" id="otpError"></div>
-      <input type="text" id="forgotOtpInput"
-             placeholder="000000" maxlength="6" inputmode="numeric"
-             style="width:100%;padding:15px;border:2px solid #a8d5c8;border-radius:10px;
-                    font-size:1.4rem;text-align:center;margin:18px 0;color:#1a1a1a;letter-spacing:6px;font-weight:700;">
-      <button class="modal-button" id="verifyOtpBtn">Verify Code</button>
-      <div class="resend-text">
-        Didn't receive code?
-        <a class="resend-link" id="resendLink">Resend</a>
-        <span id="timerText" style="display:none;"> (Wait <span id="timer">60</span>s)</span>
-      </div>
-    </div>
 
-    <div class="step" id="step3">
-      <div class="modal-header">
-        <div class="done-icon">&#x2705;</div>
-        <h2 class="modal-title">Password Reset!</h2>
-        <p class="modal-subtitle">
-          A new temporary password has been sent to<br>
-          <strong><span id="doneEmailDisplay"></span></strong>.<br><br>
-          Please log in with the temporary password and change it immediately.
-        </p>
+      <div class="step" id="step2">
+        <div class="modal-header">
+          <span class="fp-step-tag">Step 2 of 3</span>
+          <h2 class="modal-title">Verify your email</h2>
+          <p class="modal-subtitle">Enter the 6-digit code sent to <strong><span id="emailDisplay"></span></strong>.</p>
+        </div>
+        <div class="success-message" id="otpSuccess"></div>
+        <div class="modal-error-message" id="otpError"></div>
+        <input type="text" id="forgotOtpInput"
+               placeholder="000000" maxlength="6" inputmode="numeric"
+               style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:6px;
+                      font-size:1.35rem;text-align:center;margin:14px 0 18px;color:#111827;letter-spacing:6px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">
+        <button class="modal-button" id="verifyOtpBtn">Verify Code</button>
+        <div class="resend-text">
+          Didn't receive code?
+          <a class="resend-link" id="resendLink">Resend</a>
+          <span id="timerText" style="display:none;"> (Wait <span id="timer">60</span>s)</span>
+        </div>
       </div>
-      <button class="modal-button" id="doneBtn">Back to Login</button>
+
+      <div class="step" id="step3">
+        <div class="modal-header">
+          <span class="fp-step-tag">Step 3 of 3</span>
+          <h2 class="modal-title">Temporary Password Sent</h2>
+        </div>
+        <div class="fp-done-banner">
+          <i class="bi bi-check-circle-fill"></i>
+          <div>
+            A new temporary password has been sent to <strong><span id="doneEmailDisplay"></span></strong>.<br>
+            Sign in with the temporary password and update it immediately.
+          </div>
+        </div>
+        <button class="modal-button" id="doneBtn">Back to Login</button>
+      </div>
     </div>
   </div>
 </div>
