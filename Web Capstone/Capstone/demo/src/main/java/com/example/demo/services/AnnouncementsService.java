@@ -3,11 +3,13 @@ package com.example.demo.services;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.model.Announcements;
@@ -32,6 +34,26 @@ public class AnnouncementsService {
         return repository.findAll();
     }
 
+    /**
+     * Lightweight summary list that omits the Base64 image column (loaded on demand via /{id} or /media/announcement/{id}).
+     */
+    public List<Announcements> getAllAnnouncementSummaries() {
+        List<Object[]> rows = repository.findAllSummariesWithoutImage();
+        List<Announcements> list = new ArrayList<>(rows.size());
+        for (Object[] r : rows) {
+            Announcements a = new Announcements();
+            a.setId((Long) r[0]);
+            a.setTitle((String) r[1]);
+            a.setContent((String) r[2]);
+            a.setCreatedBy((Long) r[3]);
+            a.setPriority((String) r[4]);
+            a.setStatus((String) r[5]);
+            a.setDatePosted((LocalDateTime) r[6]);
+            list.add(a);
+        }
+        return list;
+    }
+
     public Announcements getAnnouncementById(Long id) {
         return repository.findById(id).orElse(null);
     }
@@ -45,17 +67,13 @@ public class AnnouncementsService {
     }
 
     public Announcements getLatest() {
-        return repository.findAll().stream()
-            .filter(a -> !"ARCHIVED".equalsIgnoreCase(a.getStatus()))
-            .sorted(Comparator
-                .comparing(Announcements::getPriority, (p1, p2) -> {
-                    if ("HIGH".equals(p1) && !"HIGH".equals(p2)) return -1;
-                    if (!"HIGH".equals(p1) && "HIGH".equals(p2)) return 1;
-                    return 0;
-                })
-                .thenComparing(Announcements::getDatePosted, Comparator.nullsLast(Comparator.reverseOrder())))
-            .findFirst()
-            .orElse(null);
+        List<Announcements> top = repository.findTopActiveOrderByPriorityAndDate(PageRequest.of(0, 1));
+        return top.isEmpty() ? null : top.get(0);
+    }
+
+    public String getLatestActiveTitle() {
+        List<String> top = repository.findLatestActiveTitles(PageRequest.of(0, 1));
+        return top.isEmpty() ? null : top.get(0);
     }
 
     public long countActive() {

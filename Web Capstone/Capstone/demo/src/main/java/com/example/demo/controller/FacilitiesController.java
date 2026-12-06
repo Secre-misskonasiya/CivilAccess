@@ -70,9 +70,21 @@ public class FacilitiesController {
         return "Facilities";
     }
 
+    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SECRETARY", "BARANGAY-CAPTAIN", "SECRETARIAT STAFF");
+    private static final Set<String> MANAGE_ROLES  = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF");
+
+    private AdminUser getAuthorizedUser(Principal principal, Set<String> roles) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        return roles.contains(role) ? admin : null;
+    }
+
     @GetMapping("/{id}")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> getFacility(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getFacility(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
         Facilities facility = facilitiesService.getFacilityById(id);
         if (facility == null) {
             return ResponseEntity.notFound().build();
@@ -86,6 +98,8 @@ public class FacilitiesController {
         response.put("email",          facility.getEmail()          != null ? facility.getEmail()          : "N/A");
         response.put("address",        facility.getAddress()        != null ? facility.getAddress()        : "N/A");
         response.put("status",         facility.getStatus()         != null ? facility.getStatus()         : "N/A");
+        response.put("latitude",       facility.getLatitude());
+        response.put("longitude",      facility.getLongitude());
         response.put("createdAt",      facility.getCreatedAt()      != null ? facility.getCreatedAt().toString() : null);
         response.put("updatedAt",      facility.getUpdatedAt()      != null ? facility.getUpdatedAt().toString() : null);
 
@@ -99,12 +113,15 @@ public class FacilitiesController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("message", "Insufficient permissions"));
+
         Facilities saved = facilitiesService.saveFacility(facility);
+        String typeLabel = saved.getFacilityType() != null ? saved.getFacilityType().toLowerCase() : "general";
 
         activityLogService.log(
             admin.getName(), admin.getRole(), "CREATED", "Facilities",
-            "Added a new " + saved.getFacilityType().toLowerCase() + " facility: \"" + saved.getFacilityName() + "\"",
+            "Added a new " + typeLabel + " facility: \"" + saved.getFacilityName() + "\"",
             request.getRemoteAddr(), "Success"
         );
 
@@ -121,11 +138,13 @@ public class FacilitiesController {
             @RequestBody Facilities facility,
             Principal principal,
             HttpServletRequest request) {
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAuthorizedUser(principal, MANAGE_ROLES);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("message", "Insufficient permissions"));
+
         Facilities existing = facilitiesService.getFacilityById(id);
         if (existing == null) {
             activityLogService.log(
-                    admin.getName(), "ADMIN", "UPDATED", "Facilities",
+                    admin.getName(), admin.getRole(), "UPDATED", "Facilities",
                     "Tried to edit facility #" + id + " but it was not found",
                     request.getRemoteAddr(), "Failed"
                 );
@@ -137,9 +156,15 @@ public class FacilitiesController {
         existing.setContactNumber(facility.getContactNumber());
         existing.setEmail(facility.getEmail());
         existing.setAddress(facility.getAddress());
-        existing.setStatus(facility.getStatus());
-        existing.setLatitude(facility.getLatitude());
-        existing.setLongitude(facility.getLongitude());
+        if (facility.getStatus() != null && !facility.getStatus().isBlank()) {
+            existing.setStatus(facility.getStatus());
+        }
+        if (facility.getLatitude() != null) {
+            existing.setLatitude(facility.getLatitude());
+        }
+        if (facility.getLongitude() != null) {
+            existing.setLongitude(facility.getLongitude());
+        }
 
         facilitiesService.saveFacility(existing);
 
@@ -161,17 +186,15 @@ public class FacilitiesController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        
-        // Only ADMIN can delete facilities
-        if (!"ADMIN".equals(admin.getRole())) {
+        AdminUser admin = getAuthorizedUser(principal, Set.of("ADMIN"));
+        if (admin == null) {
             return ResponseEntity.status(403).body(Map.of("message", "Only Admin can delete facilities"));
         }
 
         Facilities existing = facilitiesService.getFacilityById(id);
         if (existing == null) {
             activityLogService.log(
-                    admin.getName(), "ADMIN", "DELETED", "Facilities",
+                    admin.getName(), admin.getRole(), "DELETED", "Facilities",
                     "Tried to delete facility #" + id + " but it was not found",
                     request.getRemoteAddr(), "Failed"
                 );
@@ -194,15 +217,14 @@ public class FacilitiesController {
 
     @GetMapping("/api/poll")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> pollFacilities() {
+    public ResponseEntity<Map<String, Object>> pollFacilities(Principal principal) {
+        if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
+        Map<String, Long> grouped = facilitiesService.countAllByFacilityType();
         Map<String, Object> response = new HashMap<>();
-        List<Facilities> all = facilitiesService.getAllFacilities();
-        
-        response.put("police",    all.stream().filter(f -> "POLICE".equals(f.getFacilityType())).count());
-        response.put("fire",      all.stream().filter(f -> "FIRE".equals(f.getFacilityType())).count());
-        response.put("hospital",  all.stream().filter(f -> "HOSPITAL".equals(f.getFacilityType())).count());
-        response.put("emergency", all.stream().filter(f -> "EMERGENCY".equals(f.getFacilityType())).count());
-        
+        response.put("police",    grouped.getOrDefault("POLICE", 0L));
+        response.put("fire",      grouped.getOrDefault("FIRE", 0L));
+        response.put("hospital",  grouped.getOrDefault("HOSPITAL", 0L));
+        response.put("emergency", grouped.getOrDefault("EMERGENCY", 0L));
         return ResponseEntity.ok(response);
     }
 }

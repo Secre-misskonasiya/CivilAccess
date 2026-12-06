@@ -1372,45 +1372,56 @@
 
     async function pollDashboard(forceUpdate = false) {
         try {
-            const response = await fetch('/api/dashboard/poll?t=' + Date.now());
-            if (!response.ok) return;
-            const data = await response.json();
-            const hasChanges = checkForChanges(data);
-            if (!hasChanges && !forceUpdate) return;
-
-            if (data.newNotifications) {
-                data.newNotifications.forEach(function(n) {
-                    if (typeof showToast === 'function') {
-                        showToast(n.title, n.description, n.link, '<i class="bi ' + n.icon + '"></i>');
-                    }
-                });
-            }
             if (isModalOpen && !forceUpdate) { pendingUpdates = true; return; }
 
-            updateStatCard('numResidents',   data.residents,           'statResidents',   currentStats.residents);
-            updateStatCard('numPendingDocs', data.pendingDocuments,     'statPendingDocs', currentStats.pendingDocs);
-            updateStatCard('numBudget',      data.budget,               'statBudget',      currentStats.budget);
-            updateStatCard('numSenior',      data.seniorPwdCount,       'statSenior',      currentStats.senior);
-            updateStatCard('numNewRequests', data.newRequestsThisMonth, 'statNewRequests', currentStats.newRequests);
-            updateStatCard('numSOS',         data.sosAlertsThisMonth,   'statSOS',         currentStats.sosAlerts);
-            updateStatCard('numIncidents',   data.allReports,           'statIncidents',   currentStats.incidents);
+            // Refresh live notifications and sidebar badge counts using existing endpoints
+            if (typeof loadNotifications === 'function') {
+                loadNotifications();
+            }
 
-            if (data.latestAnnouncement)        updateAnnouncement(data.latestAnnouncement);
-            if (data.recentLogs?.length > 0)    updateActivityLogs(data.recentLogs);
-            if (data.upcomingProgramsChanged)   loadUpcomingPrograms();
+            const countsRes = await fetch('/api/sidebar/counts?t=' + Date.now());
+            if (!countsRes.ok) return;
+            const counts = await countsRes.json();
 
-            const role = document.getElementById('dataCurrentRole').value;
-                if (role === 'ADMIN' || role === 'BARANGAY-CAPTAIN' || role === 'SECRETARY' || role === 'SECRETARIAT STAFF') {
-                    if (data.resolvedIncidents !== undefined || data.unresolvedIncidents !== undefined) {
-                        var blotter = parseInt(document.getElementById('dataBlotterPending').value) || 0;
-                        if (data.blotterPending !== undefined) blotter = data.blotterPending;
+            if (counts.documents !== undefined) {
+                updateStatCard('numPendingDocs', counts.documents, 'statPendingDocs', currentStats.pendingDocs);
+                currentStats.pendingDocs = String(counts.documents);
+            }
+            if (counts.safetyReports !== undefined) {
+                updateStatCard('numIncidents', counts.safetyReports, 'statIncidents', currentStats.incidents);
+                currentStats.incidents = String(counts.safetyReports);
+            }
+            if (counts.sos !== undefined) {
+                updateStatCard('numSOS', counts.sos, 'statSOS', currentStats.sosAlerts);
+                currentStats.sosAlerts = String(counts.sos);
+            }
+            if (document.getElementById('numSenior') && counts.seniorPwdCount !== undefined) {
+                updateStatCard('numSenior', counts.seniorPwdCount, 'statSenior', currentStats.senior);
+                currentStats.senior = String(counts.seniorPwdCount);
+            }
 
-                        updateCharts(data.resolvedIncidents || 0, data.unresolvedIncidents || 0,
-                                    data.pendingDocuments || 0, data.allReports || 0, blotter);
-                    }
+            if (Array.isArray(counts.newNotifications) && window.NotifManager && typeof window.NotifManager.showToast === 'function') {
+                counts.newNotifications.forEach(function(n) {
+                    window.NotifManager.showToast(n.title, n.description, n.link, n.icon || 'bi-bell');
+                });
+            }
+
+            const roleEl = document.getElementById('dataCurrentRole');
+            const role = roleEl ? roleEl.value : '';
+            if (role === 'ADMIN' || role === 'BARANGAY-CAPTAIN' || role === 'SECRETARY' || role === 'SECRETARIAT STAFF') {
+                const resolvedEl = document.getElementById('dataResolved');
+                const unresolvedEl = document.getElementById('dataUnresolved');
+                const blotterEl = document.getElementById('dataBlotterPending');
+                if (counts.resolvedIncidents !== undefined && resolvedEl) resolvedEl.value = counts.resolvedIncidents;
+                if (counts.unresolvedIncidents !== undefined && unresolvedEl) unresolvedEl.value = counts.unresolvedIncidents;
+                if (counts.resolvedIncidents !== undefined || counts.unresolvedIncidents !== undefined) {
+                    const blotter = counts.blotterPending !== undefined
+                        ? counts.blotterPending
+                        : (parseInt(blotterEl?.value) || 0);
+                    updateCharts(counts.resolvedIncidents || 0, counts.unresolvedIncidents || 0,
+                                counts.documents || 0, counts.safetyReports || 0, blotter);
                 }
-            if (data.resolvedIncidents !== undefined)   document.getElementById('dataResolved').value   = data.resolvedIncidents;
-            if (data.unresolvedIncidents !== undefined) document.getElementById('dataUnresolved').value = data.unresolvedIncidents;
+            }
         } catch (error) { console.error("Polling error:", error); }
     }
 

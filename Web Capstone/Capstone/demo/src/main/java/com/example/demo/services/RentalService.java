@@ -9,11 +9,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.Principal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class RentalService {
+
+    private static final long OVERDUE_SYNC_INTERVAL_MS = 60_000L;
+    private final AtomicLong lastOverdueSyncMs = new AtomicLong(0L);
 
     @Autowired
     private RentalRepository rentalRepository;
@@ -21,17 +27,37 @@ public class RentalService {
     @Autowired
     private AdminUserServices adminUserService;
 
+    public List<Rental> getAllRentalsOrdered() {
+        return rentalRepository.findAllByOrderByRentalDateDesc();
+    }
+
+    public Map<String, Integer> countAllByStatus() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (Object[] row : rentalRepository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).intValue());
+            }
+        }
+        return counts;
+    }
+
+    public long countOverdueOrPastDue() {
+        return rentalRepository.countOverdueOrPastDue();
+    }
+
+    public long countActiveDueSoon(LocalDate dueDate) {
+        return rentalRepository.countActiveDueSoon(dueDate);
+    }
+
     public List<Rental> getIncomingRentals() {
         return rentalRepository.findByStatusOrderByRentalDateDesc("INCOMING");
     }
 
     public List<Rental> getActiveRentals() {
-        updateOverdueStatus();
         return rentalRepository.findByStatusOrderByRentalDateDesc("ACTIVE");
     }
     
     public List<Rental> getOverdueRentals() {
-        updateOverdueStatus();
         return rentalRepository.findByStatusOrderByRentalDateDesc("OVERDUE");
     }
 
@@ -50,12 +76,24 @@ public class RentalService {
     @Transactional
     public void updateOverdueStatus() {
         rentalRepository.updateOverdueStatus();
+        lastOverdueSyncMs.set(System.currentTimeMillis());
+    }
+
+    @Transactional
+    public void updateOverdueStatusIfStale() {
+        long now = System.currentTimeMillis();
+        long prev = lastOverdueSyncMs.get();
+        if (now - prev >= OVERDUE_SYNC_INTERVAL_MS && lastOverdueSyncMs.compareAndSet(prev, now)) {
+            rentalRepository.updateOverdueStatus();
+        }
     }
 
     @Transactional
     public Rental createRental(Rental rental) {
         if (rental.getRenterName() == null || rental.getRenterName().trim().isEmpty())
             throw new IllegalArgumentException("Renter name is required");
+        if (rental.getQuantity() == null || rental.getQuantity() <= 0)
+            throw new IllegalArgumentException("Quantity must be greater than 0");
         if (rental.getExpectedReturnDate() == null)
             throw new IllegalArgumentException("Expected return date is required");
         if (rental.getExpectedReturnDate().isBefore(LocalDate.now()))

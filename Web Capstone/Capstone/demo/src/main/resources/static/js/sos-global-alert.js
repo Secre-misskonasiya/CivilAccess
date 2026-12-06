@@ -1,4 +1,8 @@
 (function () {
+    if (window.__sosGlobalAlertInitialized) return;
+    window.__sosGlobalAlertInitialized = true;
+    // SoS.html already polls /sos-monitoring/api/incoming directly — avoid duplicate polling there
+    if (window.location.pathname.startsWith('/sos-monitoring')) return;
     const _actx = new (window.AudioContext || window.webkitAudioContext)();
 
     // Visible prompt so staff know alert sound isn't armed yet — browsers
@@ -183,11 +187,16 @@
         } catch (_) {}
     }
 
-    // Start polling after DOM is ready
+    // Start polling after DOM is ready (staggered 1s so primary page assets finish loading first)
+    function startSosPolling() {
+        setTimeout(() => {
+            poll();
+            setInterval(poll, 5000);
+        }, 1000);
+    }
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => { poll(); setInterval(poll, 5000); });
+        document.addEventListener('DOMContentLoaded', startSosPolling);
     } else {
-        poll();
-        setInterval(poll, 5000);
+        startSosPolling();
     }
 })();

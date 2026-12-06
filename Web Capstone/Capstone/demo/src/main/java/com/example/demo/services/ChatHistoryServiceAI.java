@@ -4,6 +4,7 @@ import com.example.demo.model.ChatHistoryAI;
 import com.example.demo.repository.ChatHistoryRepositoryAI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,6 +33,7 @@ public class ChatHistoryServiceAI {
         }
     }
 
+    @Transactional
     public void clearHistory(String username) {
         try {
             repository.deleteByUsername(username);

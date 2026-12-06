@@ -21,30 +21,38 @@ public class ResidentAnnouncementsController {
     @Autowired
     private AnnouncementsRepository announcementsRepository;
 
+    private List<Announcements> loadActiveAnnouncementsLightweight() {
+        List<Object[]> rows = announcementsRepository.findActiveForResidentFeed();
+        List<Announcements> list = new java.util.ArrayList<>(rows.size());
+        for (Object[] r : rows) {
+            Announcements a = new Announcements();
+            Long id = (Long) r[0];
+            a.setId(id);
+            a.setTitle((String) r[1]);
+            a.setContent((String) r[2]);
+            a.setCreatedBy((Long) r[3]);
+            a.setPriority((String) r[4]);
+            a.setStatus((String) r[5]);
+            a.setDatePosted((java.time.LocalDateTime) r[6]);
+            String imgToken = (String) r[7];
+            if ("MEDIA".equals(imgToken) && id != null) {
+                a.setImage("/media/announcement/" + id);
+            } else {
+                a.setImage(imgToken);
+            }
+            list.add(a);
+        }
+        return list;
+    }
+
     /**
      * Main page — shows ALL announcements EXCEPT archived ones.
      * HIGH priority items sorted to top, then newest first within each group.
+     * Base64 images are served via cached /media/announcement/{id} URLs instead of inline data URIs.
      */
     @GetMapping
     public String residentAnnouncements(Model model) {
-        List<Announcements> visible = announcementsRepository.findAll()
-                .stream()
-                // exclude ARCHIVED only — everything else is shown
-                .filter(a -> a.getStatus() == null || !a.getStatus().equalsIgnoreCase("ARCHIVED"))
-                .sorted(Comparator
-                        .<Announcements, Integer>comparing(
-                                a -> "HIGH".equalsIgnoreCase(a.getPriority()) ? 0 : 1
-                        )
-                        .thenComparing(
-                                Comparator.comparing(
-                                        Announcements::getDatePosted,
-                                        Comparator.nullsLast(Comparator.reverseOrder())
-                                )
-                        )
-                )
-                .collect(Collectors.toList());
-
-        model.addAttribute("announcements", visible);
+        model.addAttribute("announcements", loadActiveAnnouncementsLightweight());
         return "ResidentAnnouncement";
     }
 
@@ -54,21 +62,7 @@ public class ResidentAnnouncementsController {
     @GetMapping("/api/feed")
     @ResponseBody
     public List<Announcements> feedApi() {
-        return announcementsRepository.findAll()
-                .stream()
-                .filter(a -> a.getStatus() == null || !a.getStatus().equalsIgnoreCase("ARCHIVED"))
-                .sorted(Comparator
-                        .<Announcements, Integer>comparing(
-                                a -> "HIGH".equalsIgnoreCase(a.getPriority()) ? 0 : 1
-                        )
-                        .thenComparing(
-                                Comparator.comparing(
-                                        Announcements::getDatePosted,
-                                        Comparator.nullsLast(Comparator.reverseOrder())
-                                )
-                        )
-                )
-                .collect(Collectors.toList());
+        return loadActiveAnnouncementsLightweight();
     }
 
     /**

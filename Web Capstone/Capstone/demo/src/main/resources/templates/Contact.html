@@ -420,13 +420,10 @@
 <meta name="description" content="Brgy. San Sebastian Chat Assistance : Manage Chat Assistance requests from Residents">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" th:href="@{/css/sidebar.css}">   
-<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+<link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <title>Contact Help</title>
 </head>
 <body>
-    <script src="/js/notif.js"></script>
 <div class="toast-container" id="toastContainer"></div>
 <div class="layout">
 
@@ -1138,7 +1135,7 @@
     function handleChatKeyPress(event) { if (event.key === 'Enter' && !event.shiftKey && !isChatDisabled) { event.preventDefault(); sendMessage(); } }
     function scrollChatToBottom() { const msgsDiv = document.getElementById('chatMessages'); msgsDiv.scrollTop = msgsDiv.scrollHeight; }
     function escapeHtml(text) { if (text == null) return ''; const d = document.createElement('div'); d.textContent = String(text); return d.innerHTML; }
-    function redirectToPassword() { window.location.href = '/change-password'; }
+    function redirectToPassword() { window.location.href = '/user-profile'; }
 
     document.getElementById('contact-search').addEventListener('keyup', function() {
         const searchValue = this.value.toLowerCase();
@@ -1190,37 +1187,54 @@
     }
 
     function initMessageInfo() {
-        const promises = [];
         document.querySelectorAll('.contact-row').forEach(row => {
             const requestId = row.getAttribute('data-request-id');
-            if (!requestId) return;
-            knownRequestIds.add(requestId);
-            const promise = fetch('/contact-help/' + requestId + '/unread-status').then(r => r.json()).then(status => {
-                const badge = row.querySelector('.new-msg-badge');
-                lastMessageInfo[requestId] = { hasUnread: status.hasUnread };
-                if (badge) badge.style.display = status.hasUnread ? 'inline-block' : 'none';
-            }).catch(err => console.error('Error getting unread status:', err));
-            promises.push(promise);
+            if (requestId) knownRequestIds.add(requestId);
         });
-        Promise.all(promises).then(() => { reorderCards(); isInitialLoad = false; });
+        fetch('/contact-help/api/unread-summary?t=' + Date.now())
+            .then(r => r.ok ? r.json() : null)
+            .then(summary => {
+                if (!summary) return;
+                const unreadSet = new Set((summary.unreadIds || []).map(String));
+                document.querySelectorAll('.contact-row').forEach(row => {
+                    const requestId = row.getAttribute('data-request-id');
+                    if (!requestId) return;
+                    const hasUnread = unreadSet.has(String(requestId));
+                    const badge = row.querySelector('.new-msg-badge');
+                    lastMessageInfo[requestId] = { hasUnread };
+                    if (badge) badge.style.display = hasUnread ? 'inline-block' : 'none';
+                });
+                reorderCards();
+            })
+            .catch(err => console.error('Error getting unread summary:', err))
+            .finally(() => { isInitialLoad = false; });
     }
 
     function checkNewMessages() {
-        if (isInitialLoad) return;
-        document.querySelectorAll('.contact-row').forEach(row => {
-            const requestId = row.getAttribute('data-request-id');
-            if (!requestId) return;
-            fetch('/contact-help/' + requestId + '/check-new-messages').then(r => r.json()).then(data => {
-                if (data.hasNewResidentMessage && lastMessageInfo[requestId] && !lastMessageInfo[requestId].hasUnread) {
-                    lastMessageInfo[requestId].hasUnread = true;
+        if (isInitialLoad || document.hidden) return;
+        fetch('/contact-help/api/unread-summary?t=' + Date.now())
+            .then(r => r.ok ? r.json() : null)
+            .then(summary => {
+                if (!summary) return;
+                const newMsgSet = new Set((summary.newMessageIds || []).map(String));
+                let changed = false;
+                document.querySelectorAll('.contact-row').forEach(row => {
+                    const requestId = row.getAttribute('data-request-id');
+                    if (!requestId) return;
+                    if (newMsgSet.has(String(requestId)) && lastMessageInfo[requestId] && !lastMessageInfo[requestId].hasUnread) {
+                        lastMessageInfo[requestId].hasUnread = true;
+                        changed = true;
+                    }
+                });
+                if (changed) {
                     syncBadges();
                     reorderCards();
                 }
-            }).catch(err => console.error('Error checking new messages:', err));
-        });
+            })
+            .catch(err => console.error('Error checking new messages:', err));
     }
 
-    setInterval(checkForNewRequests, 3000);
+    setInterval(() => { if (!document.hidden) checkForNewRequests(); }, 5000);
     setInterval(checkNewMessages, 5000);
     document.addEventListener('DOMContentLoaded', function() { initMessageInfo(); });
     window.onload = function() {
@@ -1250,7 +1264,7 @@
     }
     
     function poll() {
-        if (isModalOpen()) return;
+        if (isModalOpen() || document.hidden) return;
         
         var xhr = new XMLHttpRequest();
         xhr.open('GET', '/contact-help/api/counts?t=' + Date.now(), true);

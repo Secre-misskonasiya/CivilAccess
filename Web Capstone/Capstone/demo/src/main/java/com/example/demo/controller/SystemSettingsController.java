@@ -1,8 +1,9 @@
 package com.example.demo.controller;
 
-import java.io.File;
-import java.io.FileWriter;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -12,12 +13,14 @@ import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,46 +44,60 @@ import jakarta.servlet.http.HttpServletRequest;
 @Controller
 public class SystemSettingsController {
 
+    private static final Pattern ALLOWED_NOTIF_KEY = Pattern.compile("^notif\\.[A-Za-z0-9_.-]{1,64}$");
+    private static final Pattern ALLOWED_PERM_KEY = Pattern.compile(
+        "^perm\\.(SECRETARY|SECRETARIAT-STAFF|TREASURER|BARANGAY-CAPTAIN)\\.[A-Za-z0-9_]{1,64}$"
+    );
+
     @Autowired private SystemSettingsService settingsService;
     @Autowired private EmailService emailService;
     @Autowired private AdminUserServices adminUserService;
     @Autowired private AdminUserRepository adminUserRepository;
     @Autowired private ActivityLogService activityLogService;
 
+    private AdminUser requireActiveAdmin(Principal principal) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) return null;
+        return admin;
+    }
+
     @GetMapping("/system-settings")
     public String settingsPage(Principal principal, Model model) {
+        if (principal == null) return "redirect:/login";
         AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        if (admin != null) {
-            // 🔴 Check if user is archived - redirect to home
-            if ("Archived".equalsIgnoreCase(admin.getEmpstatus())) {
-                return "redirect:/logout";
-            }
-
-            // Role temporarily deactivated when Dashboard permission is off
-            String roleKey = admin.getRole().toUpperCase().replace(" ", "-");
-            if ("false".equals(settingsService.get("perm." + roleKey + ".Dashboard", "true"))) {
-                return "redirect:/logout";
-            }
-            
-            model.addAttribute("currentUser",    admin.getName());
-            model.addAttribute("currentrole",    admin.getRole());
-            model.addAttribute("currentstatus",  admin.getEmpstatus());
-            model.addAttribute("currentusername", admin.getUsername());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
+            return "redirect:/logout";
+        }
+        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+            return "redirect:/home";
         }
 
-        String[] roles    = {"SECRETARY", "TREASURER", "BARANGAY-CAPTAIN"};
+        model.addAttribute("currentUser",     admin.getName());
+        model.addAttribute("currentrole",     admin.getRole());
+        model.addAttribute("currentstatus",   admin.getEmpstatus());
+        model.addAttribute("currentusername", admin.getUsername());
+
+        Map<String, String> currentSettings = settingsService.getAllAsMap();
+        Map<String, String> missingDefaults = new LinkedHashMap<>();
+        String[] roles    = {"SECRETARY", "SECRETARIAT-STAFF", "TREASURER", "BARANGAY-CAPTAIN"};
         String[] sections = {"Dashboard","Accounts","Blotter","Documents","Announcements",
                              "SoS_Monitoring","Safety_Reports","Program_Planner","System_Settings"};
         for (String role : roles) {
             for (String section : sections) {
                 String key = "perm." + role + "." + section;
-                if (settingsService.get(key, null) == null) {
-                    settingsService.set(key, "true");
+                if (!currentSettings.containsKey(key)) {
+                    missingDefaults.put(key, "true");
+                    currentSettings.put(key, "true");
                 }
             }
         }
+        if (!missingDefaults.isEmpty()) {
+            settingsService.saveAll(missingDefaults);
+        }
 
-        model.addAttribute("settings", settingsService.getAllAsMap());
+        model.addAttribute("settings", currentSettings);
         return "System-Settings";
     }
 
@@ -91,12 +108,23 @@ public class SystemSettingsController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
-            return ResponseEntity.status(403).body("Account archived");
+        AdminUser admin = requireActiveAdmin(principal);
+        if (admin == null) {
+            return ResponseEntity.status(403).body("Forbidden: Admin access required");
         }
-        
-        settingsService.saveAll(body);
+
+        Map<String, String> filtered = new LinkedHashMap<>();
+        if (body != null) {
+            for (Map.Entry<String, String> entry : body.entrySet()) {
+                String key = entry.getKey();
+                String val = entry.getValue();
+                if (key != null && ALLOWED_NOTIF_KEY.matcher(key).matches()
+                        && ("true".equalsIgnoreCase(val) || "false".equalsIgnoreCase(val))) {
+                    filtered.put(key, val.toLowerCase());
+                }
+            }
+        }
+        settingsService.saveAll(filtered);
 
         activityLogService.log(
             admin.getName(), admin.getRole(), "UPDATED", "System Settings",
@@ -114,12 +142,23 @@ public class SystemSettingsController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
-            return ResponseEntity.status(403).body("Account archived");
+        AdminUser admin = requireActiveAdmin(principal);
+        if (admin == null) {
+            return ResponseEntity.status(403).body("Forbidden: Admin access required");
         }
-        
-        settingsService.saveAll(body);
+
+        Map<String, String> filtered = new LinkedHashMap<>();
+        if (body != null) {
+            for (Map.Entry<String, String> entry : body.entrySet()) {
+                String key = entry.getKey();
+                String val = entry.getValue();
+                if (key != null && ALLOWED_PERM_KEY.matcher(key).matches()
+                        && ("true".equalsIgnoreCase(val) || "false".equalsIgnoreCase(val))) {
+                    filtered.put(key, val.toLowerCase());
+                }
+            }
+        }
+        settingsService.saveAll(filtered);
 
         activityLogService.log(
             admin.getName(), admin.getRole(), "UPDATED", "System Settings",
@@ -136,9 +175,9 @@ public class SystemSettingsController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
-            return ResponseEntity.status(403).body("Account archived");
+        AdminUser admin = requireActiveAdmin(principal);
+        if (admin == null) {
+            return ResponseEntity.status(403).body("Forbidden: Admin access required");
         }
         
         List<AdminUser> admins = adminUserRepository.findAll();
@@ -171,56 +210,59 @@ public class SystemSettingsController {
             Principal principal,
             HttpServletRequest request) {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) {
+        AdminUser admin = requireActiveAdmin(principal);
+        if (admin == null) {
             return ResponseEntity.status(403).build();
         }
 
         try {
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String filename  = "barangay-backup-" + timestamp + ".sql";
-            File backupFile  = File.createTempFile("backup_", ".sql");
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
             try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-                 PrintWriter pw  = new PrintWriter(new FileWriter(backupFile))) {
+                 PrintWriter pw  = new PrintWriter(new OutputStreamWriter(baos, StandardCharsets.UTF_8))) {
 
                 pw.println("-- Barangay Database Backup (Supabase/PostgreSQL)");
                 pw.println("-- Generated: " + LocalDateTime.now());
                 pw.println();
 
-                DatabaseMetaData meta   = conn.getMetaData();
-                ResultSet tables        = meta.getTables(null, "public", "%", new String[]{"TABLE"});
+                DatabaseMetaData meta = conn.getMetaData();
+                try (ResultSet tables = meta.getTables(null, "public", "%", new String[]{"TABLE"})) {
+                    while (tables.next()) {
+                        String tableName = tables.getString("TABLE_NAME");
+                        pw.println("\n-- Table: " + tableName);
 
-                while (tables.next()) {
-                    String tableName = tables.getString("TABLE_NAME");
-                    pw.println("\n-- Table: " + tableName);
+                        try (Statement stmt = conn.createStatement();
+                             ResultSet rows = stmt.executeQuery("SELECT * FROM \"" + tableName.replace("\"", "\"\"") + "\"")) {
 
-                    Statement stmt = conn.createStatement();
-                    ResultSet rows = stmt.executeQuery("SELECT * FROM \"" + tableName + "\"");
-                    ResultSetMetaData rsMeta = rows.getMetaData();
-                    int colCount = rsMeta.getColumnCount();
+                            ResultSetMetaData rsMeta = rows.getMetaData();
+                            int colCount = rsMeta.getColumnCount();
 
-                    StringBuilder cols = new StringBuilder();
-                    for (int i = 1; i <= colCount; i++) {
-                        cols.append("\"").append(rsMeta.getColumnName(i)).append("\"");
-                        if (i < colCount) cols.append(", ");
-                    }
+                            StringBuilder cols = new StringBuilder();
+                            for (int i = 1; i <= colCount; i++) {
+                                cols.append("\"").append(rsMeta.getColumnName(i).replace("\"", "\"\"")).append("\"");
+                                if (i < colCount) cols.append(", ");
+                            }
 
-                    while (rows.next()) {
-                        StringBuilder insert = new StringBuilder(
-                            "INSERT INTO \"" + tableName + "\" (" + cols + ") VALUES ("
-                        );
-                        for (int i = 1; i <= colCount; i++) {
-                            String val = rows.getString(i);
-                            if (val == null) insert.append("NULL");
-                            else insert.append("'").append(val.replace("'", "''")).append("'");
-                            if (i < colCount) insert.append(", ");
+                            while (rows.next()) {
+                                StringBuilder insert = new StringBuilder(
+                                    "INSERT INTO \"" + tableName.replace("\"", "\"\"") + "\" (" + cols + ") VALUES ("
+                                );
+                                for (int i = 1; i <= colCount; i++) {
+                                    String val = rows.getString(i);
+                                    if (val == null) insert.append("NULL");
+                                    else insert.append("'").append(val.replace("'", "''")).append("'");
+                                    if (i < colCount) insert.append(", ");
+                                }
+                                insert.append(") ON CONFLICT DO NOTHING;");
+                                pw.println(insert);
+                            }
+                            pw.println();
                         }
-                        insert.append(") ON CONFLICT DO NOTHING;");
-                        pw.println(insert);
                     }
-                    pw.println();
                 }
+                pw.flush();
             }
 
             activityLogService.log(
@@ -229,7 +271,7 @@ public class SystemSettingsController {
                 request.getRemoteAddr(), "Success"
             );
 
-            Resource resource = new FileSystemResource(backupFile);
+            Resource resource = new ByteArrayResource(baos.toByteArray());
             return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
                 .contentType(MediaType.parseMediaType("application/octet-stream"))
@@ -239,8 +281,8 @@ public class SystemSettingsController {
             e.printStackTrace();
 
             activityLogService.log(
-                admin != null ? admin.getName() : principal.getName(),
-                admin != null ? admin.getRole() : "ADMIN",
+                admin.getName(),
+                admin.getRole(),
                 "CREATED", "System Settings",
                 "Database backup failed: " + e.getMessage(),
                 request.getRemoteAddr(), "Failed"

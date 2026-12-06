@@ -19,8 +19,15 @@ public interface ResidentUserRepository extends JpaRepository<ResidentUser, UUID
 
     Optional<ResidentUser> findByEmail(String email);
 
+    Optional<ResidentUser> findByEmailIgnoreCase(String email);
+
     @Query("SELECT COUNT(r) FROM ResidentUser r WHERE r.status IS NULL OR r.status != 'DEACTIVATED'")
     long countActiveResidents();
+
+    @Query("SELECT COUNT(r) FROM ResidentUser r " +
+           "WHERE UPPER(COALESCE(r.account_status, '')) = 'UNVERIFIED' " +
+           "AND UPPER(COALESCE(r.status, '')) <> 'ARCHIVED'")
+    long countUnverifiedActiveResidents();
 
     @Query("SELECT r FROM ResidentUser r ORDER BY r.residentId DESC")
     List<ResidentUser> findAllSortedByNewest();

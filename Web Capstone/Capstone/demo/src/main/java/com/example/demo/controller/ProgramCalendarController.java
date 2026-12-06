@@ -85,10 +85,10 @@ public class ProgramCalendarController {
 
     @GetMapping("/poll")
     public ResponseEntity<Map<String, Object>> pollCalendar() {
+        long[] summary = calendarService.getPollSummary();
         Map<String, Object> response = new HashMap<>();
-        List<ProgramCalendar> allEvents = calendarService.getAllEvents();
-        response.put("eventCount", allEvents.size());
-        response.put("lastEventId", allEvents.isEmpty() ? 0 : allEvents.stream().mapToLong(ProgramCalendar::getId).max().orElse(0));
+        response.put("eventCount", (int) summary[0]);
+        response.put("lastEventId", summary[1]);
         return ResponseEntity.ok(response);
     }
 
@@ -96,6 +96,17 @@ public class ProgramCalendarController {
     public ResponseEntity<?> addManualBudget(
             @RequestBody ProgramBudget budget,
             HttpServletRequest request) {
+
+        if (budget == null || budget.getAmount() == null || budget.getAmount() <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Amount must be greater than 0"));
+        }
+        if (budget.getAmount() > ProgramBudgetService.MAX_BUDGET_AMOUNT) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Budget cannot exceed ₱"
+                    + String.format("%,.2f", ProgramBudgetService.MAX_BUDGET_AMOUNT) + "."));
+        }
+        if (budget.getProgramId() == null || budget.getProgramId() < 0) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Valid programId is required"));
+        }
 
         ProgramBudget saved = budgetService.saveManualEntry(budget);
         Double total = budgetService.getTotalBudget();
@@ -123,8 +134,13 @@ public class ProgramCalendarController {
         if (amount == null || amount < 0) {
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid amount"));
         }
+        if (amount > ProgramBudgetService.MAX_BUDGET_AMOUNT) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Budget cannot exceed ₱"
+                    + String.format("%,.2f", ProgramBudgetService.MAX_BUDGET_AMOUNT) + "."));
+        }
 
         ProgramBudget updated = budgetService.updateFirstEntry(amount);
+        Double remaining = updated.getRemainingBudget() != null ? updated.getRemainingBudget() : updated.getAmount();
 
         activityLogService.log(
             getCurrentUsername(), "ADMIN", "UPDATED", "Program Planner",
@@ -136,7 +152,7 @@ public class ProgramCalendarController {
             "id",          updated.getId(),
             "budgetItem",  updated.getBudgetItem(),
             "amount",      updated.getAmount(),
-            "totalBudget", updated.getAmount()
+            "totalBudget", remaining
         ));
     }
 
@@ -152,10 +168,8 @@ public class ProgramCalendarController {
                 ? today.plusDays(days)
                 : today.withDayOfMonth(today.lengthOfMonth()); // default: end of current month
 
-        List<Map<String, Object>> upcoming = calendarService.getAllEvents()
+        List<Map<String, Object>> upcoming = calendarService.getEventsBetween(today, untilDate)
             .stream()
-            .filter(e -> e.getEventDate() != null)
-            .filter(e -> !e.getEventDate().isBefore(today) && !e.getEventDate().isAfter(untilDate))
             .filter(e -> {
                 if (e.getEventDate().isEqual(today)) {
                     return e.getStartTime() == null || !e.getStartTime().isBefore(LocalTime.now());
@@ -163,8 +177,6 @@ public class ProgramCalendarController {
                 return true;
             })
             .filter(e -> lastId == null || e.getId() > lastId)
-            .sorted(Comparator.comparing(ProgramCalendar::getEventDate)
-                    .thenComparing(ProgramCalendar::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())))
             .map(e -> {
                 Map<String, Object> item = new HashMap<>();
                 item.put("id",         e.getId());
@@ -184,11 +196,11 @@ public class ProgramCalendarController {
             @RequestParam int year,
             @RequestParam int month) {
 
-        List<Map<String, Object>> events = calendarService.getAllEvents()
+        LocalDate firstDay = LocalDate.of(year, month, 1);
+        LocalDate lastDay = firstDay.withDayOfMonth(firstDay.lengthOfMonth());
+
+        List<Map<String, Object>> events = calendarService.getEventsBetween(firstDay, lastDay)
             .stream()
-            .filter(e -> e.getEventDate() != null
-                      && e.getEventDate().getYear() == year
-                      && e.getEventDate().getMonthValue() == month)
             .map(e -> {
                 Map<String, Object> item = new HashMap<>();
                 item.put("id",        e.getId());
@@ -248,12 +260,14 @@ public class ProgramCalendarController {
             mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
             // ── Detect JSON array (multi-program / annual plan) ────────────────
-            int arrayStart = cleaned.lastIndexOf("[");
-            int arrayEnd   = cleaned.lastIndexOf("]");
+            int[] arrayBounds = findOuterJsonBounds(cleaned, '[', ']');
 
-            if (arrayStart != -1 && arrayEnd != -1 && arrayEnd > arrayStart) {
-                String arrayPart          = cleaned.substring(arrayStart, arrayEnd + 1);
-                String conversationalText = cleaned.substring(0, arrayStart).trim();
+            if (arrayBounds != null) {
+                String arrayPart          = cleaned.substring(arrayBounds[0], arrayBounds[1] + 1);
+                String beforeText         = cleaned.substring(0, arrayBounds[0]).trim();
+                String afterText          = cleaned.substring(arrayBounds[1] + 1).trim();
+                String conversationalText = afterText.isEmpty() ? beforeText
+                    : (beforeText.isEmpty() ? afterText : beforeText + "\n\n" + afterText);
 
                 try {
                     List<ProgramCalendar> parsedEvents = mapper.readValue(
@@ -290,12 +304,14 @@ public class ProgramCalendarController {
             }
 
             // ── Detect JSON object (single program) ───────────────────────────
-            int jsonStart = cleaned.lastIndexOf("{");
-            int jsonEnd   = cleaned.lastIndexOf("}");
+            int[] jsonBounds = findOuterJsonBounds(cleaned, '{', '}');
 
-            if (jsonStart != -1 && jsonEnd != -1 && jsonEnd > jsonStart) {
-                String jsonPart           = cleaned.substring(jsonStart, jsonEnd + 1);
-                String conversationalText = cleaned.substring(0, jsonStart).trim();
+            if (jsonBounds != null) {
+                String jsonPart           = cleaned.substring(jsonBounds[0], jsonBounds[1] + 1);
+                String beforeText         = cleaned.substring(0, jsonBounds[0]).trim();
+                String afterText          = cleaned.substring(jsonBounds[1] + 1).trim();
+                String conversationalText = afterText.isEmpty() ? beforeText
+                    : (beforeText.isEmpty() ? afterText : beforeText + "\n\n" + afterText);
 
                 try {
                     if (jsonPart.contains("eventDate")) {
@@ -339,6 +355,41 @@ public class ProgramCalendarController {
     }
 
     // ── Suggested Programs ────────────────────────────────────────────────────
+
+    /**
+     * Locates the outermost matching JSON delimiter pair ending at the last
+     * occurrence of {@code close}, skipping brackets inside JSON string literals.
+     */
+    private int[] findOuterJsonBounds(String text, char open, char close) {
+        if (text == null || text.isEmpty()) return null;
+        int end = text.lastIndexOf(close);
+        if (end == -1) return null;
+
+        int depth = 0;
+        boolean inString = false;
+        for (int i = end; i >= 0; i--) {
+            char c = text.charAt(i);
+            if (c == '"') {
+                int backslashes = 0;
+                for (int b = i - 1; b >= 0 && text.charAt(b) == '\\'; b--) {
+                    backslashes++;
+                }
+                if (backslashes % 2 == 0) {
+                    inString = !inString;
+                }
+            } else if (!inString) {
+                if (c == close) {
+                    depth++;
+                } else if (c == open) {
+                    depth--;
+                    if (depth == 0) {
+                        return new int[]{i, end};
+                    }
+                }
+            }
+        }
+        return null;
+    }
 
     @GetMapping("/suggested")
     public List<SuggestedProgram> getSuggestedPrograms() {

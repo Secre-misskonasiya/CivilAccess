@@ -155,4 +155,11 @@ public interface CensusRecordRepository extends JpaRepository<CensusRecord, Long
         AND (c.isSeniorCitizen = true OR c.isPwd = true)
         """)
     long countSeniorAndPwd();
+
+    @Query("""
+        SELECT c.householdId, c.dateOfBirth, c.gender, c.isPwd, c.isSeniorCitizen
+        FROM CensusRecord c
+        WHERE c.censusStatus IS NULL OR UPPER(c.censusStatus) <> 'ARCHIVED'
+        """)
+    List<Object[]> findActiveDemographicsFields();
 }

@@ -716,14 +716,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" th:href="@{/css/sidebar.css}">   
-<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <title>Announcements</title>
 </head>
 <body>
 
-  <script src="/js/notif.js"></script>
 <div class="toast-container" id="toastContainer"></div>
 <div class="layout">
 
@@ -1126,8 +1123,7 @@
     attributeFilter: ['class']
   });
 
-  // Safety net — runs periodically even if no mutation fires.
-  setInterval(cleanupOrphanBackdrops, 500);
+  // MutationObserver + hidden.bs.modal already handle orphan backdrops without a 500ms polling timer.
 
   // ============================================
   // TRACK MODAL STATE
@@ -1754,23 +1750,26 @@
         const priority = data.priority || 'NORMAL';
         const isHigh = priority === 'HIGH';
         const dateStr = data.datePosted ? new Date(data.datePosted).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'N/A';
-        const imageHtml = data.image ? `<img src="${data.image}" class="view-post-image" alt="Announcement image" onerror="this.style.display='none'">` : '';
+        const safeAnnImg = (data.image && /^(https?:\/\/|\/|data:image\/)/i.test(String(data.image).trim()))
+          ? escapeHtml(String(data.image).trim())
+          : '';
+        const imageHtml = safeAnnImg ? `<img src="${safeAnnImg}" class="view-post-image" alt="Announcement image" onerror="this.style.display='none'">` : '';
         const modalBody = document.getElementById('viewModalBody');
         modalBody.innerHTML = `
           <div class="view-post-header">
             <div class="view-post-avatar"><i class="bi bi-megaphone-fill"></i></div>
             <div class="view-post-meta">
               <div class="view-post-author">Barangay San Sebastian</div>
-              <div class="view-post-date">${dateStr}</div>
+              <div class="view-post-date">${escapeHtml(dateStr)}</div>
             </div>
-            <span class="view-post-badge ${isHigh ? 'high' : ''}">${priority}</span>
+            <span class="view-post-badge ${isHigh ? 'high' : ''}">${escapeHtml(priority)}</span>
           </div>
           <div class="view-post-title">${escapeHtml(data.title || 'N/A')}</div>
           <div class="view-post-content">${escapeHtml(data.content || 'N/A')}</div>
           ${imageHtml}
           <hr class="view-post-divider">
           <div class="view-post-footer">
-            <i class="bi bi-info-circle"></i> Status: ${data.status || 'N/A'}
+            <i class="bi bi-info-circle"></i> Status: ${escapeHtml(data.status || 'N/A')}
           </div>
         `;
         new bootstrap.Modal(document.getElementById('viewAnnouncementModal')).show();

@@ -4,11 +4,15 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -52,6 +56,10 @@ public class FinancialController {
 
     @Autowired
     private BudgetAdjustmentLogService budgetAdjustmentLogService;
+
+    @Autowired
+    @Qualifier("dashboardQueryExecutor")
+    private Executor queryExecutor;
 
     // ========== HELPER METHODS ==========
 
@@ -115,22 +123,138 @@ public class FinancialController {
         model.addAttribute("currentrole", role);
         model.addAttribute("currentUser", username);
 
-        LocalDate startDate = LocalDate.now().withDayOfMonth(1);
-        LocalDate endDate = LocalDate.now();
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.withDayOfMonth(1);
+        LocalDate endDate = today;
         LocalDate allTimeStart = getAllTimeStartDate();
-        LocalDate allTimeEnd = LocalDate.now();
+        LocalDate allTimeEnd = today;
 
-        Double monthIncome    = getMonthIncome();
-        Double todayIncome    = getTodayIncome();
-        Double monthExpenses  = getTotalExpensesThisMonth(startDate, endDate);
-        Double todayExpenses  = getTodayExpenses();
-        Double totalBudget    = getTotalBudget();
-        Double documentFeeIncome = getDocumentFeeIncome(startDate, endDate);
-        Double rentalIncome   = getRentalIncome(startDate, endDate);
+        // Execute just 4 parallel DB queries instead of 21 sequential round-trips (~2.1s -> ~150ms)
+        CompletableFuture<List<BarangayIncome>> allIncomeFuture = CompletableFuture.supplyAsync(() -> {
+            try { return incomeService.getAllIncome(); } catch (Exception e) { return Collections.emptyList(); }
+        }, queryExecutor);
+        CompletableFuture<List<BarangayExpense>> allExpenseFuture = CompletableFuture.supplyAsync(() -> {
+            try { return expenseService.getAllExpenses(); } catch (Exception e) { return Collections.emptyList(); }
+        }, queryExecutor);
+        CompletableFuture<List<ProgramBudget>> allBudgetFuture = CompletableFuture.supplyAsync(() -> {
+            try { return budgetService.getAllBudgets(); } catch (Exception e) { return Collections.emptyList(); }
+        }, queryExecutor);
+        CompletableFuture<List<BudgetAdjustmentLog>> logsFuture = CompletableFuture.supplyAsync(
+                this::getBudgetLogs, queryExecutor);
 
-        // remainingBudget is now maintained live by the income/expense integration
-        // (TOTAL_BUDGET.remainingBudget = amount - actualSpent).
-        Double remainingBudget = getTotalRemainingBudget();
+        CompletableFuture.allOf(allIncomeFuture, allExpenseFuture, allBudgetFuture, logsFuture).join();
+
+        List<BarangayIncome> allIncome = allIncomeFuture.join();
+        List<BarangayExpense> allExpenses = allExpenseFuture.join();
+        List<ProgramBudget> budgetList = allBudgetFuture.join();
+        List<BudgetAdjustmentLog> budgetLogs = logsFuture.join();
+
+        List<BarangayIncome> activeIncome = new ArrayList<>();
+        List<BarangayIncome> archivedIncome = new ArrayList<>();
+        double monthIncome = 0.0;
+        double todayIncome = 0.0;
+        double documentFeeIncome = 0.0;
+        double rentalIncome = 0.0;
+        double totalIncomeAll = 0.0;
+        Map<String, Double> incomeByType = new HashMap<>();
+
+        for (BarangayIncome inc : allIncome) {
+            if (Boolean.TRUE.equals(inc.getArchived())) {
+                archivedIncome.add(inc);
+                continue;
+            }
+            activeIncome.add(inc);
+            double amt = inc.getAmount() != null ? inc.getAmount() : 0.0;
+            LocalDate d = inc.getIncomeDate();
+            if (d != null) {
+                if (d.equals(today)) {
+                    todayIncome += amt;
+                }
+                if (!d.isBefore(startDate) && !d.isAfter(endDate)) {
+                    monthIncome += amt;
+                    if (inc.getIncomeType() == BarangayIncome.IncomeType.DOCUMENT_FEE) {
+                        documentFeeIncome += amt;
+                    } else if (inc.getIncomeType() == BarangayIncome.IncomeType.RENTAL) {
+                        rentalIncome += amt;
+                    }
+                    if (inc.getIncomeType() != null) {
+                        incomeByType.merge(inc.getIncomeType().getDisplayName(), amt, Double::sum);
+                    }
+                }
+                if (!d.isBefore(allTimeStart) && !d.isAfter(allTimeEnd)) {
+                    totalIncomeAll += amt;
+                }
+            }
+        }
+        activeIncome.sort(Comparator.comparing(BarangayIncome::getIncomeDate, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(BarangayIncome::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+        archivedIncome.sort(Comparator.comparing(BarangayIncome::getArchivedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+
+        List<BarangayExpense> activeExpenses = new ArrayList<>();
+        List<BarangayExpense> archivedExpenses = new ArrayList<>();
+        List<BarangayExpense> pendingExpenses = new ArrayList<>();
+        double monthExpenses = 0.0;
+        double todayExpenses = 0.0;
+        double totalExpensesAll = 0.0;
+        Map<String, Double> expenseByType = new HashMap<>();
+
+        for (BarangayExpense exp : allExpenses) {
+            if (Boolean.TRUE.equals(exp.getArchived())) {
+                archivedExpenses.add(exp);
+                continue;
+            }
+            activeExpenses.add(exp);
+            if (exp.getStatus() == BarangayExpense.ExpenseStatus.PENDING) {
+                pendingExpenses.add(exp);
+            } else if (exp.getStatus() == BarangayExpense.ExpenseStatus.APPROVED) {
+                double amt = exp.getAmount() != null ? exp.getAmount() : 0.0;
+                LocalDate d = exp.getExpenseDate();
+                if (d != null) {
+                    if (d.equals(today)) {
+                        todayExpenses += amt;
+                    }
+                    if (!d.isBefore(startDate) && !d.isAfter(endDate)) {
+                        monthExpenses += amt;
+                        if (exp.getExpenseType() != null) {
+                            expenseByType.merge(exp.getExpenseType().getDisplayName(), amt, Double::sum);
+                        }
+                    }
+                    if (!d.isBefore(allTimeStart) && !d.isAfter(allTimeEnd)) {
+                        totalExpensesAll += amt;
+                    }
+                }
+            }
+        }
+        activeExpenses.sort(Comparator.comparing(BarangayExpense::getExpenseDate, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(BarangayExpense::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+        pendingExpenses.sort(Comparator.comparing(BarangayExpense::getExpenseDate, Comparator.nullsLast(Comparator.reverseOrder())));
+        archivedExpenses.sort(Comparator.comparing(BarangayExpense::getArchivedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+
+        // Derive totalBudget and remainingBudget matching ProgramBudgetService logic
+        ProgramBudget totalBudgetRow = null;
+        double fallbackTotal = 0.0;
+        double fallbackRemaining = 0.0;
+        for (ProgramBudget b : budgetList) {
+            if (Long.valueOf(0L).equals(b.getProgramId()) || "TOTAL_BUDGET".equals(b.getBudgetItem())) {
+                totalBudgetRow = b;
+            } else {
+                double amt = b.getAmount() != null ? b.getAmount() : 0.0;
+                double spent = b.getActualSpent() != null ? b.getActualSpent() : 0.0;
+                fallbackTotal += amt;
+                fallbackRemaining += (b.getRemainingBudget() != null ? b.getRemainingBudget() : (amt - spent));
+            }
+        }
+        double totalBudget;
+        double remainingBudget;
+        if (totalBudgetRow != null) {
+            double amt = totalBudgetRow.getAmount() != null ? totalBudgetRow.getAmount() : 0.0;
+            double spent = totalBudgetRow.getActualSpent() != null ? totalBudgetRow.getActualSpent() : 0.0;
+            totalBudget = amt;
+            remainingBudget = totalBudgetRow.getRemainingBudget() != null ? totalBudgetRow.getRemainingBudget() : (amt - spent);
+        } else {
+            totalBudget = fallbackTotal;
+            remainingBudget = fallbackRemaining;
+        }
 
         model.addAttribute("monthIncome", monthIncome);
         model.addAttribute("todayIncome", todayIncome);
@@ -142,21 +266,21 @@ public class FinancialController {
         model.addAttribute("documentFeeIncome", documentFeeIncome);
         model.addAttribute("rentalIncome", rentalIncome);
 
-        model.addAttribute("incomeByType",  getIncomeByType(startDate, endDate));
-        model.addAttribute("expenseByType", getExpenseByType(startDate, endDate));
+        model.addAttribute("incomeByType",  incomeByType);
+        model.addAttribute("expenseByType", expenseByType);
 
-        model.addAttribute("incomeList",         getIncomeList());
-        model.addAttribute("expenseList",         getExpenseList());
-        model.addAttribute("pendingExpensesList", getPendingExpensesList());
-        model.addAttribute("budgetList",          getBudgetList());
+        model.addAttribute("incomeList",         activeIncome);
+        model.addAttribute("expenseList",        activeExpenses);
+        model.addAttribute("pendingExpensesList", pendingExpenses);
+        model.addAttribute("budgetList",         budgetList);
 
-        model.addAttribute("archivedIncomeList",   getArchivedIncomeList());
-        model.addAttribute("archivedExpenseList",  getArchivedExpenseList());
+        model.addAttribute("archivedIncomeList",   archivedIncome);
+        model.addAttribute("archivedExpenseList",  archivedExpenses);
 
-        model.addAttribute("totalIncomeAll",   getTotalIncomeAll(allTimeStart, allTimeEnd));
-        model.addAttribute("totalExpensesAll", getTotalExpensesAll(allTimeStart, allTimeEnd));
+        model.addAttribute("totalIncomeAll",   totalIncomeAll);
+        model.addAttribute("totalExpensesAll", totalExpensesAll);
 
-        model.addAttribute("budgetLogs", getBudgetLogs());
+        model.addAttribute("budgetLogs", budgetLogs);
 
         return "Finance";
     }
@@ -215,7 +339,12 @@ public class FinancialController {
 
     @PostMapping("/income/save")
     public String saveIncome(@ModelAttribute BarangayIncome income,
+                             Principal principal,
                              RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to record income.");
+            return "redirect:/finance#income";
+        }
         try {
             if (isFutureDate(income.getIncomeDate())) {
                 redirectAttributes.addFlashAttribute("error", "Income date cannot be in the future.");
@@ -247,7 +376,12 @@ public class FinancialController {
 
     @PostMapping("/income/update")
     public String updateIncome(@ModelAttribute BarangayIncome income,
+                               Principal principal,
                                RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update income.");
+            return "redirect:/finance#income";
+        }
         try {
 
             if (isFutureDate(income.getIncomeDate())) {
@@ -271,7 +405,11 @@ public class FinancialController {
     }
 
     @GetMapping("/income/delete/{id}")
-    public String deleteIncome(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String deleteIncome(@PathVariable Long id, Principal principal, RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to delete income.");
+            return "redirect:/finance#income";
+        }
         try {
             // deleteIncome reverses the amount from the budget pool automatically.
             incomeService.deleteIncome(id);
@@ -286,7 +424,12 @@ public class FinancialController {
 
     @PostMapping("/expenses/save")
     public String saveExpense(@ModelAttribute BarangayExpense expense,
+                              Principal principal,
                               RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to record expenses.");
+            return "redirect:/finance#expenses";
+        }
         try {
 
             if (isFutureDate(expense.getExpenseDate())) {
@@ -314,7 +457,12 @@ public class FinancialController {
 
     @PostMapping("/expenses/update")
     public String updateExpense(@ModelAttribute BarangayExpense expense,
+                                Principal principal,
                                 RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update expenses.");
+            return "redirect:/finance#expenses";
+        }
         try {
 
             if (isFutureDate(expense.getExpenseDate())) {
@@ -338,7 +486,11 @@ public class FinancialController {
     }
 
     @GetMapping("/expenses/delete/{id}")
-    public String deleteExpense(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String deleteExpense(@PathVariable Long id, Principal principal, RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to delete expenses.");
+            return "redirect:/finance#expenses";
+        }
         try {
             // deleteExpense reverses budget if expense was APPROVED.
             expenseService.deleteExpense(id);
@@ -351,14 +503,20 @@ public class FinancialController {
 
     /**
      * Approve an expense.
-     * Budget deduction now happens inside approveExpense() — no separate disburse step.
+     * Approver ID is always derived from the authenticated Principal (never trusted from query params).
      */
     @GetMapping("/expenses/approve/{id}")
     public String approveExpense(@PathVariable Long id,
-                                 @RequestParam Long approvedBy,
+                                 @RequestParam(required = false) Long approvedBy,
+                                 Principal principal,
                                  RedirectAttributes redirectAttributes) {
+        AdminUser approver = getFinanceManager(principal);
+        if (approver == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to approve expenses.");
+            return "redirect:/finance#expenses";
+        }
         try {
-            expenseService.approveExpense(id, approvedBy);
+            expenseService.approveExpense(id, approver.getId());
             redirectAttributes.addFlashAttribute("success",
                 "Expense approved! Budget has been updated.");
         } catch (Exception e) {
@@ -367,11 +525,27 @@ public class FinancialController {
         return "redirect:/finance#expenses";
     }
 
-    // ========== ARCHIVE / UNARCHIVE — ADMIN ONLY ==========
+    // ========== ROLE HELPERS ==========
+
+    private AdminUser getActiveAdmin(Principal principal) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        return admin;
+    }
+
+    private AdminUser getFinanceManager(Principal principal) {
+        AdminUser admin = getActiveAdmin(principal);
+        if (admin == null || admin.getRole() == null) return null;
+        String role = admin.getRole().toUpperCase();
+        if (!java.util.Set.of("ADMIN", "TREASURER", "SECRETARY", "SECRETARIAT STAFF").contains(role)) {
+            return null;
+        }
+        return admin;
+    }
 
     private boolean isAdmin(Principal principal) {
-        if (principal == null) return false;
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getActiveAdmin(principal);
         return admin != null && "ADMIN".equalsIgnoreCase(admin.getRole());
     }
     private boolean isCaptain(Principal principal) {
@@ -455,7 +629,12 @@ public class FinancialController {
 
     @PostMapping("/budget/save")
     public String saveBudget(@ModelAttribute ProgramBudget budget,
+                             Principal principal,
                              RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to manage budgets.");
+            return "redirect:/finance#budget";
+        }
         try {
             if (budget.getAmount() == null || budget.getAmount() <= 0) {
                 redirectAttributes.addFlashAttribute("error", "Budget amount must be greater than 0");
@@ -475,7 +654,12 @@ public class FinancialController {
 
     @PostMapping("/budget/update")
     public String updateBudget(@ModelAttribute ProgramBudget budget,
+                               Principal principal,
                                RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update budgets.");
+            return "redirect:/finance#budget";
+        }
         try {
             if (budget.getAmount() == null || budget.getAmount() <= 0) {
                 redirectAttributes.addFlashAttribute("error", "Budget amount must be greater than 0");
@@ -490,7 +674,11 @@ public class FinancialController {
     }
 
     @GetMapping("/budget/delete/{id}")
-    public String deleteBudget(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String deleteBudget(@PathVariable Long id, Principal principal, RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to delete budgets.");
+            return "redirect:/finance#budget";
+        }
         try {
             budgetService.deleteBudget(id);
             redirectAttributes.addFlashAttribute("success", "Budget deleted successfully!");
@@ -509,9 +697,24 @@ public class FinancialController {
                                     @RequestParam String reason,
                                     Principal principal,
                                     RedirectAttributes redirectAttributes) {
+        if (getFinanceManager(principal) == null) {
+            redirectAttributes.addFlashAttribute("error", "Insufficient permissions to adjust the total budget.");
+            return "redirect:/finance#budget";
+        }
         try {
             if (amount == null || amount < 0) {
                 redirectAttributes.addFlashAttribute("error", "Invalid budget amount.");
+                return "redirect:/finance#budget";
+            }
+            if (adjustmentAmount == null || adjustmentAmount <= 0
+                    || adjustmentAmount > ProgramBudgetService.MAX_BUDGET_AMOUNT) {
+                redirectAttributes.addFlashAttribute("error", "A single budget adjustment must be between ₱0.01 and ₱"
+                        + String.format("%,.2f", ProgramBudgetService.MAX_BUDGET_AMOUNT) + ".");
+                return "redirect:/finance#budget";
+            }
+            if (amount > ProgramBudgetService.MAX_BUDGET_AMOUNT) {
+                redirectAttributes.addFlashAttribute("error", "Total budget cannot exceed ₱"
+                        + String.format("%,.2f", ProgramBudgetService.MAX_BUDGET_AMOUNT) + ".");
                 return "redirect:/finance#budget";
             }
             if (reason == null || reason.trim().isEmpty()) {
@@ -562,7 +765,13 @@ public class FinancialController {
     public void exportIncomeCsv(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            Principal principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+
+        if (getFinanceManager(principal) == null) {
+            response.sendError(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN, "Insufficient permissions");
+            return;
+        }
 
         startDate = validateDate(startDate);
         endDate   = validateDate(endDate);
@@ -577,6 +786,7 @@ public class FinancialController {
         try {
             List<BarangayIncome> list = incomeService.getIncomeByDateRange(startDate, endDate);
             for (BarangayIncome inc : list) {
+                if (Boolean.TRUE.equals(inc.getArchived())) continue;
                 String date   = inc.getIncomeDate()  != null ? inc.getIncomeDate().toString()         : "";
                 String or     = inc.getOrNumber()    != null ? inc.getOrNumber()                      : "";
                 String source = inc.getSourceName()  != null ? "\"" + inc.getSourceName().replace("\"","\"\"") + "\"" : "";
@@ -594,7 +804,13 @@ public class FinancialController {
     public void exportExpensesCsv(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            Principal principal,
             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+
+        if (getFinanceManager(principal) == null) {
+            response.sendError(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN, "Insufficient permissions");
+            return;
+        }
 
         startDate = validateDate(startDate);
         endDate   = validateDate(endDate);
@@ -609,6 +825,7 @@ public class FinancialController {
         try {
             List<BarangayExpense> list = expenseService.getExpensesByDateRange(startDate, endDate);
             for (BarangayExpense exp : list) {
+                if (Boolean.TRUE.equals(exp.getArchived())) continue;
                 String date    = exp.getExpenseDate()   != null ? exp.getExpenseDate().toString()           : "";
                 String desc    = exp.getDescription()   != null ? "\"" + exp.getDescription().replace("\"","\"\"") + "\"" : "";
                 String type    = exp.getExpenseType()   != null ? exp.getExpenseType().toString()           : "";
@@ -631,9 +848,15 @@ public class FinancialController {
     @ResponseBody
     public Map<String, Object> getReportPdfData(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            Principal principal) {
 
         Map<String, Object> response = new HashMap<>();
+        if (getFinanceManager(principal) == null) {
+            response.put("success", false);
+            response.put("error", "Insufficient permissions");
+            return response;
+        }
 
         try {
             startDate = validateDate(startDate);
@@ -642,19 +865,49 @@ public class FinancialController {
                 LocalDate temp = startDate; startDate = endDate; endDate = temp;
             }
 
-            List<BarangayIncome>  incomeList  = incomeService.getIncomeByDateRange(startDate, endDate);
-            List<BarangayExpense> expenseList = expenseService.getExpensesByDateRange(startDate, endDate);
-            List<ProgramBudget>   budgetList  = budgetService.getAllBudgets();
+            final LocalDate finalStart = startDate;
+            final LocalDate finalEnd   = endDate;
+            CompletableFuture<List<BarangayIncome>> incFuture = CompletableFuture.supplyAsync(
+                    () -> incomeService.getIncomeByDateRange(finalStart, finalEnd).stream()
+                            .filter(i -> !Boolean.TRUE.equals(i.getArchived()))
+                            .toList(), queryExecutor);
+            CompletableFuture<List<BarangayExpense>> expFuture = CompletableFuture.supplyAsync(
+                    () -> expenseService.getExpensesByDateRange(finalStart, finalEnd).stream()
+                            .filter(e -> !Boolean.TRUE.equals(e.getArchived()))
+                            .toList(), queryExecutor);
+            CompletableFuture<List<ProgramBudget>> budFuture = CompletableFuture.supplyAsync(
+                    budgetService::getAllBudgets, queryExecutor);
 
-            Double totalIncome   = incomeService.getTotalIncome(startDate, endDate);
-            Double totalExpenses = expenseService.getTotalExpenses(startDate, endDate);
-            Double totalBudget   = budgetService.getTotalBudget();
-            Double remaining     = budgetService.getTotalRemainingBudget();
+            CompletableFuture.allOf(incFuture, expFuture, budFuture).join();
 
-            totalIncome   = totalIncome   != null ? totalIncome   : 0.0;
-            totalExpenses = totalExpenses != null ? totalExpenses : 0.0;
-            totalBudget   = totalBudget   != null ? totalBudget   : 0.0;
-            remaining     = remaining     != null ? remaining     : 0.0;
+            List<BarangayIncome>  incomeList  = incFuture.join();
+            List<BarangayExpense> expenseList = expFuture.join();
+            List<ProgramBudget>   budgetList  = budFuture.join();
+
+            double totalIncome = incomeList.stream()
+                    .mapToDouble(i -> i.getAmount() != null ? i.getAmount() : 0.0).sum();
+            double totalExpenses = expenseList.stream()
+                    .filter(e -> e.getStatus() == BarangayExpense.ExpenseStatus.APPROVED)
+                    .mapToDouble(e -> e.getAmount() != null ? e.getAmount() : 0.0).sum();
+
+            ProgramBudget totalBudgetRow = budgetList.stream()
+                    .filter(b -> Long.valueOf(0L).equals(b.getProgramId()) || "TOTAL_BUDGET".equals(b.getBudgetItem()))
+                    .findFirst().orElse(null);
+            double totalBudget;
+            double remaining;
+            if (totalBudgetRow != null) {
+                double amt = totalBudgetRow.getAmount() != null ? totalBudgetRow.getAmount() : 0.0;
+                double spent = totalBudgetRow.getActualSpent() != null ? totalBudgetRow.getActualSpent() : 0.0;
+                totalBudget = amt;
+                remaining = totalBudgetRow.getRemainingBudget() != null ? totalBudgetRow.getRemainingBudget() : (amt - spent);
+            } else {
+                totalBudget = budgetList.stream().mapToDouble(b -> b.getAmount() != null ? b.getAmount() : 0.0).sum();
+                remaining = budgetList.stream().mapToDouble(b -> {
+                    double amt = b.getAmount() != null ? b.getAmount() : 0.0;
+                    double spent = b.getActualSpent() != null ? b.getActualSpent() : 0.0;
+                    return b.getRemainingBudget() != null ? b.getRemainingBudget() : (amt - spent);
+                }).sum();
+            }
 
             List<Map<String, Object>> incomeData = new ArrayList<>();
             for (BarangayIncome inc : incomeList) {

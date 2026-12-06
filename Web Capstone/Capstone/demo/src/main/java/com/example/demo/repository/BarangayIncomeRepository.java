@@ -34,49 +34,58 @@ public interface BarangayIncomeRepository extends JpaRepository<BarangayIncome, 
     // Find by collected by
     List<BarangayIncome> findByCollectedBy(Long collectedBy);
     
-    // Get total income by date range
-    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi WHERE bi.incomeDate BETWEEN :startDate AND :endDate")
+    // Get total income by date range (non-archived only)
+    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
+           "WHERE bi.incomeDate BETWEEN :startDate AND :endDate AND (bi.archived = false OR bi.archived IS NULL)")
     Double getTotalIncomeByDateRange(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
     
-    // Get total income grouped by type
+    // Get total income grouped by type (non-archived only)
     @Query("SELECT bi.incomeType, COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
-           "WHERE bi.incomeDate BETWEEN :startDate AND :endDate GROUP BY bi.incomeType")
+           "WHERE bi.incomeDate BETWEEN :startDate AND :endDate AND (bi.archived = false OR bi.archived IS NULL) " +
+           "GROUP BY bi.incomeType")
     List<Object[]> getIncomeSummaryByType(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
     
-    // Get monthly income for chart
-    @Query("SELECT FUNCTION('DATE_FORMAT', bi.incomeDate, '%Y-%m') as month, COALESCE(SUM(bi.amount), 0) " +
+    // Get monthly income for chart (non-archived only, PostgreSQL to_char)
+    @Query("SELECT FUNCTION('to_char', bi.incomeDate, 'YYYY-MM') as month, COALESCE(SUM(bi.amount), 0) " +
            "FROM BarangayIncome bi WHERE bi.incomeDate BETWEEN :startDate AND :endDate " +
-           "GROUP BY FUNCTION('DATE_FORMAT', bi.incomeDate, '%Y-%m') ORDER BY month")
+           "AND (bi.archived = false OR bi.archived IS NULL) " +
+           "GROUP BY FUNCTION('to_char', bi.incomeDate, 'YYYY-MM') ORDER BY month")
     List<Object[]> getMonthlyIncome(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
     
-    // Get total rental income only
+    // Get total rental income only (non-archived only)
     @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
-           "WHERE bi.incomeType = 'RENTAL' AND bi.incomeDate BETWEEN :startDate AND :endDate")
+           "WHERE bi.incomeType = 'RENTAL' AND bi.incomeDate BETWEEN :startDate AND :endDate " +
+           "AND (bi.archived = false OR bi.archived IS NULL)")
     Double getTotalRentalIncome(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
     
-    // Get total document fee income only
+    // Get total document fee income only (non-archived only)
     @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
-           "WHERE bi.incomeType = 'DOCUMENT_FEE' AND bi.incomeDate BETWEEN :startDate AND :endDate")
+           "WHERE bi.incomeType = 'DOCUMENT_FEE' AND bi.incomeDate BETWEEN :startDate AND :endDate " +
+           "AND (bi.archived = false OR bi.archived IS NULL)")
     Double getTotalDocumentFeeIncome(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
     
-    // Get income by specific document type
+    // Get income by specific document type (non-archived only)
     @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
-           "WHERE bi.documentType = :documentType AND bi.incomeDate BETWEEN :startDate AND :endDate")
+           "WHERE bi.documentType = :documentType AND bi.incomeDate BETWEEN :startDate AND :endDate " +
+           "AND (bi.archived = false OR bi.archived IS NULL)")
     Double getIncomeByDocumentType(@Param("documentType") DocumentType documentType,
                                    @Param("startDate") LocalDate startDate,
                                    @Param("endDate") LocalDate endDate);
     
-    // Get today's total income
-    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi WHERE bi.incomeDate = CURRENT_DATE")
+    // Get today's total income (non-archived only)
+    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
+           "WHERE bi.incomeDate = CURRENT_DATE AND (bi.archived = false OR bi.archived IS NULL)")
     Double getTodayTotalIncome();
     
-    // Get current month income
+    // Get current month income (non-archived only)
     @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
-           "WHERE YEAR(bi.incomeDate) = YEAR(CURRENT_DATE) AND MONTH(bi.incomeDate) = MONTH(CURRENT_DATE)")
+           "WHERE YEAR(bi.incomeDate) = YEAR(CURRENT_DATE) AND MONTH(bi.incomeDate) = MONTH(CURRENT_DATE) " +
+           "AND (bi.archived = false OR bi.archived IS NULL)")
     Double getCurrentMonthIncome();
     
-    // Get current year income
-    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi WHERE YEAR(bi.incomeDate) = YEAR(CURRENT_DATE)")
+    // Get current year income (non-archived only)
+    @Query("SELECT COALESCE(SUM(bi.amount), 0) FROM BarangayIncome bi " +
+           "WHERE YEAR(bi.incomeDate) = YEAR(CURRENT_DATE) AND (bi.archived = false OR bi.archived IS NULL)")
     Double getCurrentYearIncome();
 
     // ── Archive queries ──────────────────────────────────────────────────────

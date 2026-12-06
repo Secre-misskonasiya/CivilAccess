@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="sidebar" class="sidebar">
+    <link rel="stylesheet" th:href="@{/css/buttons.css}">
 
     <div class="header">
         <div class="header-title">
@@ -182,6 +183,7 @@
     <script th:src="@{/js/sidebar.js}" defer></script>
     <script th:src="@{/js/notif.js}" defer></script>
     <script th:src="@{/js/sos-global-alert.js}" defer></script>
+    <script th:src="@{/js/modal-guard.js}" defer></script>
 
 </div>
 </body>

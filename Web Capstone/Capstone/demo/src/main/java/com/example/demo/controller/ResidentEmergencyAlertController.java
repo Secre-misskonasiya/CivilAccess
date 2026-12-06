@@ -22,11 +22,7 @@ public class ResidentEmergencyAlertController {
 
     @GetMapping
     public String residentEmergencyAlerts(Model model) {
-        List<EmergencyAlerts> visibleAlerts = emergencyAlertRepository.findAll()
-                .stream()
-                .filter(alert -> !alert.isArchived())
-                .sorted(Comparator.comparing(EmergencyAlerts::getDateCreated, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        List<EmergencyAlerts> visibleAlerts = emergencyAlertRepository.findByArchivedFalseOrderByDateCreatedDesc();
 
         model.addAttribute("alerts", visibleAlerts);
         return "ResidentEmergencyAlert";
@@ -35,10 +31,6 @@ public class ResidentEmergencyAlertController {
     @GetMapping("/api/feed")
     @ResponseBody
     public List<EmergencyAlerts> feedApi() {
-        return emergencyAlertRepository.findAll()
-                .stream()
-                .filter(alert -> !alert.isArchived())
-                .sorted(Comparator.comparing(EmergencyAlerts::getDateCreated, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        return emergencyAlertRepository.findByArchivedFalseOrderByDateCreatedDesc();
     }
 }

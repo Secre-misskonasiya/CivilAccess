@@ -8,8 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
 <style>
   *, *::before, *::after {
@@ -583,6 +582,8 @@
     .fp-otp-box { width: 40px; height: 48px; font-size: 18px; }
   }
 </style>
+<link rel="stylesheet" th:href="@{/css/buttons.css}" href="/css/buttons.css">
+<script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 <body>
 
@@ -736,7 +737,7 @@
     <div class="footer-links">
       <p>Don't have an account? <a href="/resident/register">Sign Up</a></p>
       <div class="divider"></div>
-      <p class="staff-link-text">Are you Barangay Staff? <a href="/staff-login">Login here</a></p>
+      <p class="staff-link-text">Are you Barangay Staff? <a href="/login">Login here</a></p>
     </div>
   </div>
 </div>
@@ -993,10 +994,6 @@
           var { error } = await supabase.auth.updateUser({ password: newPw });
           if (error) throw error;
           
-          try {
-            await supabase.from('residents').update({ valid_id: newPw }).eq('email', fpCurrentEmail);
-          } catch (e) {}
-          
           document.getElementById('fp3Success').textContent = 'Password reset successfully!';
           document.getElementById('fp3Success').classList.add('show');
           
@@ -1079,22 +1076,27 @@
     var emailInput = document.getElementById('email');
     var loginButton = document.getElementById('loginButton');
 
-    if (loginButton) {
-      loginButton.disabled = true;
-      loginButton.style.opacity = '0.55';
+    function syncResidentLoginButton() {
+      if (!emailInput || !loginButton) return;
+      var val = emailInput.value.trim();
+      var valid = emailRegex.test(val);
+      emailInput.classList.toggle('valid', valid);
+      emailInput.classList.toggle('invalid', !valid && val !== '');
+      loginButton.disabled = !valid;
+      loginButton.style.opacity = valid ? '1' : '0.55';
     }
 
     if (emailInput) {
-      emailInput.addEventListener('input', function() {
-        var valid = emailRegex.test(this.value.trim());
-        this.classList.toggle('valid', valid);
-        this.classList.toggle('invalid', !valid && this.value.trim() !== '');
-        if (loginButton) {
-          loginButton.disabled = !valid;
-          loginButton.style.opacity = valid ? '1' : '0.55';
-        }
-      });
+      emailInput.addEventListener('input', syncResidentLoginButton);
+      emailInput.addEventListener('change', syncResidentLoginButton);
     }
+    if (passwordInput) {
+      passwordInput.addEventListener('input', syncResidentLoginButton);
+      passwordInput.addEventListener('change', syncResidentLoginButton);
+    }
+    syncResidentLoginButton();
+    setTimeout(syncResidentLoginButton, 300);
+    setTimeout(syncResidentLoginButton, 1000);
 
     // Clear existing session
     (async function() {
@@ -1117,7 +1119,11 @@
         loginButton.disabled = true;
         
         try {
-          var checkRes = await fetch('/resident-check-status?email=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(password));
+          var checkRes = await fetch('/resident-check-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password })
+          });
           if (!checkRes.ok) {
             document.getElementById('loginErrorMsg').textContent = await checkRes.text();
             document.getElementById('loginErrorMsg').classList.add('show');
@@ -1160,11 +1166,24 @@
           
           var sessionRes = await fetch('/resident-login', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: formData });
           
-          if (sessionRes.redirected) {
-            window.location.href = '/resident/announcements';
-          } else {
-            window.location.href = '/resident/announcements';
+          if (!sessionRes.ok) {
+            document.getElementById('loginErrorMsg').textContent = 'Login failed. Please try again.';
+            document.getElementById('loginErrorMsg').classList.add('show');
+            resetLoginButton();
+            return;
           }
+          if (sessionRes.redirected && sessionRes.url && sessionRes.url.includes('deactivated')) {
+            document.getElementById('deactivatedOverlay').classList.add('show');
+            resetLoginButton();
+            return;
+          }
+          if (sessionRes.redirected && sessionRes.url && sessionRes.url.includes('/resident-login')) {
+            document.getElementById('loginErrorMsg').textContent = 'Invalid email or password.';
+            document.getElementById('loginErrorMsg').classList.add('show');
+            resetLoginButton();
+            return;
+          }
+          window.location.href = (sessionRes.redirected && sessionRes.url) ? sessionRes.url : '/resident/announcements';
         } catch (err) {
           document.getElementById('loginErrorMsg').textContent = 'A connection error occurred.';
           document.getElementById('loginErrorMsg').classList.add('show');

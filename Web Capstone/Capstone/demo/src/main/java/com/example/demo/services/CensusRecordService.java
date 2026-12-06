@@ -2,6 +2,7 @@ package com.example.demo.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +103,121 @@ public class CensusRecordService {
     // CensusRecordService.save() — generate it before saving
     @Transactional
     public CensusRecord save(@NonNull CensusRecord record) {
-        if (record.getId() == null) {                        // new record only
+        if (record.getId() != null) {
+            CensusRecord existing = censusRepo.findById(record.getId()).orElse(null);
+            if (existing != null) {
+                // Merge submitted form fields onto the existing entity so omitted columns
+                // (governmentIdUrl, selfieWithIdUrl, birthCertificate, lastMenstrualPeriod,
+                // familyPlanningMethod, disability flags, recordId, etc.) are never wiped.
+                existing.setFirstName(record.getFirstName());
+                existing.setMiddleName(record.getMiddleName());
+                existing.setLastName(record.getLastName());
+                existing.setSuffix(record.getSuffix());
+                existing.setDateOfBirth(record.getDateOfBirth());
+                existing.setNationality(record.getNationality());
+                existing.setPlaceOfBirth(record.getPlaceOfBirth());
+                existing.setGender(record.getGender());
+                existing.setCivilStatus(record.getCivilStatus());
+                existing.setReligion(record.getReligion());
+                existing.setBloodType(record.getBloodType());
+                existing.setMobile(record.getMobile());
+                existing.setAddress(record.getAddress());
+                existing.setIdType(record.getIdType());
+
+                if (record.getAccountStatus() != null && !record.getAccountStatus().isBlank()) {
+                    existing.setAccountStatus(record.getAccountStatus());
+                }
+                if (record.getCensusStatus() != null && !record.getCensusStatus().isBlank()) {
+                    existing.setCensusStatus(record.getCensusStatus());
+                }
+                if (record.getHouseholdId() != null && !record.getHouseholdId().isBlank()) {
+                    existing.setHouseholdId(record.getHouseholdId());
+                } else if (existing.getHouseholdId() == null || existing.getHouseholdId().isBlank()) {
+                    existing.setHouseholdId(generateNewHouseholdId());
+                }
+
+                existing.setHouseholdRelation(record.getHouseholdRelation());
+                existing.setHomeOwnership(record.getHomeOwnership());
+                existing.setHoaMembership(record.getHoaMembership());
+                existing.setDwellingType(record.getDwellingType());
+                if (record.getHouseholdMemberCount() != null) {
+                    existing.setHouseholdMemberCount(record.getHouseholdMemberCount());
+                }
+                if (record.getHouseholdMemberNames() != null) {
+                    existing.setHouseholdMemberNames(record.getHouseholdMemberNames());
+                }
+
+                existing.setEducationalAttainment(record.getEducationalAttainment());
+                existing.setOccupation(record.getOccupation());
+                existing.setEmploymentStatus(record.getEmploymentStatus());
+                existing.setMonthlyIncomeRange(record.getMonthlyIncomeRange());
+
+                existing.setSeniorCitizen(Boolean.TRUE.equals(record.isSeniorCitizen()));
+                existing.setPwd(Boolean.TRUE.equals(record.isPwd()));
+                existing.setSoloParent(Boolean.TRUE.equals(record.isSoloParent()));
+                existing.setIndigenousPeople(Boolean.TRUE.equals(record.isIndigenousPeople()));
+                existing.setRegisteredVoter(Boolean.TRUE.equals(record.isRegisteredVoter()));
+                existing.set4psBeneficiary(Boolean.TRUE.equals(record.is4psBeneficiary()));
+                existing.setPrecinctNumber(record.getPrecinctNumber());
+
+                existing.setMedicalHistory(record.getMedicalHistory());
+                existing.setPhilhealthId(record.getPhilhealthId());
+                existing.setPhilhealthCategory(record.getPhilhealthCategory());
+                existing.setBloodPressureHistory(record.getBloodPressureHistory());
+                existing.setEvacuationPriority(record.getEvacuationPriority());
+                existing.setVaccCovid19(record.getVaccCovid19());
+                existing.setVaccInfluenza(record.getVaccInfluenza());
+                existing.setVaccHpv(record.getVaccHpv());
+
+                if (record.getLatitude() != null) {
+                    existing.setLatitude(record.getLatitude());
+                }
+                if (record.getLongitude() != null) {
+                    existing.setLongitude(record.getLongitude());
+                }
+
+                existing.setEmergencyContactName(record.getEmergencyContactName());
+                existing.setEmergencyContactNumber(record.getEmergencyContactNumber());
+                existing.setEmergencyContactRelation(record.getEmergencyContactRelation());
+
+                // Only overwrite omitted proof/health/disability fields if explicitly provided
+                if (record.getGovernmentIdUrl() != null && !record.getGovernmentIdUrl().isBlank()) {
+                    existing.setGovernmentIdUrl(record.getGovernmentIdUrl());
+                }
+                if (record.getSelfieWithIdUrl() != null && !record.getSelfieWithIdUrl().isBlank()) {
+                    existing.setSelfieWithIdUrl(record.getSelfieWithIdUrl());
+                }
+                if (record.getBirthCertificate() != null && !record.getBirthCertificate().isBlank()) {
+                    existing.setBirthCertificate(record.getBirthCertificate());
+                }
+                if (record.getLastMenstrualPeriod() != null) {
+                    existing.setLastMenstrualPeriod(record.getLastMenstrualPeriod());
+                }
+                if (record.getFamilyPlanningMethod() != null && !record.getFamilyPlanningMethod().isBlank()) {
+                    existing.setFamilyPlanningMethod(record.getFamilyPlanningMethod());
+                }
+                if (Boolean.TRUE.equals(record.isDisabilityVisual())) {
+                    existing.setDisabilityVisual(true);
+                }
+                if (Boolean.TRUE.equals(record.isDisabilityHearing())) {
+                    existing.setDisabilityHearing(true);
+                }
+                if (Boolean.TRUE.equals(record.isDisabilityPsychosocial())) {
+                    existing.setDisabilityPsychosocial(true);
+                }
+                if (Boolean.TRUE.equals(record.isDisabilityOrthopedic())) {
+                    existing.setDisabilityOrthopedic(true);
+                }
+                if (Boolean.TRUE.equals(record.isDisabilityIntellectual())) {
+                    existing.setDisabilityIntellectual(true);
+                }
+
+                existing.setCensusStatus(deriveStatus(existing));
+                return censusRepo.save(existing);
+            }
+        }
+
+        if (record.getRecordId() == null || record.getRecordId().isBlank()) {
             record.setRecordId("2026-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         }
         if (record.getHouseholdId() == null || record.getHouseholdId().isBlank()) {
@@ -240,15 +355,15 @@ public class CensusRecordService {
                 return stats;
             }
             
-            stats.put("male", all.stream().filter(r -> "Male".equalsIgnoreCase(r.getGender())).count());
-            stats.put("female", all.stream().filter(r -> "Female".equalsIgnoreCase(r.getGender())).count());
-            stats.put("seniors", all.stream().filter(CensusRecord::isSeniorCitizen).count());
-            stats.put("pwd", all.stream().filter(CensusRecord::isPwd).count());
-            stats.put("soloParents", all.stream().filter(CensusRecord::isSoloParent).count());
-            stats.put("students", all.stream().filter(r -> r.getOccupation() != null && r.getOccupation().toLowerCase().contains("student")).count());
-            stats.put("unemployed", all.stream().filter(r -> "Unemployed".equalsIgnoreCase(r.getEmploymentStatus())).count());
-            stats.put("fourPs", all.stream().filter(CensusRecord::is4psBeneficiary).count());
-            stats.put("withMedicalHistory", all.stream().filter(r -> r.getMedicalHistory() != null && !r.getMedicalHistory().isEmpty()).count());
+            stats.put("male", all.stream().filter(r -> r != null && "Male".equalsIgnoreCase(r.getGender())).count());
+            stats.put("female", all.stream().filter(r -> r != null && "Female".equalsIgnoreCase(r.getGender())).count());
+            stats.put("seniors", all.stream().filter(r -> r != null && Boolean.TRUE.equals(r.isSeniorCitizen())).count());
+            stats.put("pwd", all.stream().filter(r -> r != null && Boolean.TRUE.equals(r.isPwd())).count());
+            stats.put("soloParents", all.stream().filter(r -> r != null && Boolean.TRUE.equals(r.isSoloParent())).count());
+            stats.put("students", all.stream().filter(r -> r != null && r.getOccupation() != null && r.getOccupation().toLowerCase().contains("student")).count());
+            stats.put("unemployed", all.stream().filter(r -> r != null && "Unemployed".equalsIgnoreCase(r.getEmploymentStatus())).count());
+            stats.put("fourPs", all.stream().filter(r -> r != null && Boolean.TRUE.equals(r.is4psBeneficiary())).count());
+            stats.put("withMedicalHistory", all.stream().filter(r -> r != null && r.getMedicalHistory() != null && !r.getMedicalHistory().isEmpty()).count());
             
             return stats;
         }
@@ -259,82 +374,65 @@ public class CensusRecordService {
          */
         public Map<String, Object> getDetailedDemographics() {
             Map<String, Object> stats = new LinkedHashMap<>();
-            
-            // Get all active census records (not archived)
-            List<CensusRecord> allRecords = censusRepo.findAll().stream()
-                .filter(r -> !"ARCHIVED".equalsIgnoreCase(r.getCensusStatus()))
-                .collect(Collectors.toList());
-            
-            // Count unique households
-            Set<String> uniqueHouseholds = allRecords.stream()
-                .map(CensusRecord::getHouseholdId)
-                .filter(hhId -> hhId != null && !hhId.isBlank())
-                .collect(Collectors.toSet());
-            long householdCount = uniqueHouseholds.size();
-            
-            // Count by classification (mutually exclusive)
+
+            // Fetch only the 5 columns needed for demographics (instead of all 50+ entity columns)
+            List<Object[]> rows = censusRepo.findActiveDemographicsFields();
+
+            Set<String> uniqueHouseholds = new HashSet<>();
+
             long childrenCount = 0;        // Age 0-17
             long adultMalesCount = 0;      // Age 18-59, Male
             long adultFemalesCount = 0;    // Age 18-59, Female
             long seniorsCount = 0;         // Age 60+, regardless of gender
-            
-            // PWD breakdown by category
+
             long pwdChildren = 0;
             long pwdAdultMales = 0;
             long pwdAdultFemales = 0;
             long pwdSeniors = 0;
-            
-            // Senior gender breakdown
+
             long seniorMaleCount = 0;
             long seniorFemaleCount = 0;
-            
-            // Total PWDs (any age)
             long totalPWDs = 0;
-            
-            // Get current date for age calculation
+
             java.time.LocalDate today = java.time.LocalDate.now();
-            
-            for (CensusRecord record : allRecords) {
-                LocalDate birthDate = record.getDateOfBirth();
+
+            for (Object[] row : rows) {
+                String hhId = (String) row[0];
+                if (hhId != null && !hhId.isBlank()) {
+                    uniqueHouseholds.add(hhId);
+                }
+                LocalDate birthDate = (LocalDate) row[1];
                 if (birthDate == null) continue;
-                
-                // Calculate age
+
                 int age = java.time.Period.between(birthDate, today).getYears();
-                String gender = record.getGender();
-                boolean isPWD = record.isPwd() != null && record.isPwd();
-                boolean isSenior = record.isSeniorCitizen() != null && record.isSeniorCitizen();
-                
-                // Count by primary classification (mutually exclusive)
+                String gender = (String) row[2];
+                boolean isPWD = Boolean.TRUE.equals(row[3]);
+                boolean isSenior = Boolean.TRUE.equals(row[4]);
+
                 if (age < 18) {
                     childrenCount++;
                 } else if (isSenior || age >= 60) {
                     seniorsCount++;
-                    // Track senior gender for breakdown
                     if ("Male".equalsIgnoreCase(gender)) {
                         seniorMaleCount++;
                     } else if ("Female".equalsIgnoreCase(gender)) {
                         seniorFemaleCount++;
                     }
                 } else {
-                    // Adult (18-59)
                     if ("Male".equalsIgnoreCase(gender)) {
                         adultMalesCount++;
                     } else if ("Female".equalsIgnoreCase(gender)) {
                         adultFemalesCount++;
                     }
                 }
-                
-                // Count PWDs (overlay - can be any age/gender)
+
                 if (isPWD) {
                     totalPWDs++;
-                    
-                    // Track which category this PWD belongs to
                     if (age < 18) {
                         pwdChildren++;
                     } else if (isSenior || age >= 60) {
                         pwdSeniors++;
                     } else {
-                        // Adult (18-59)
                         if ("Male".equalsIgnoreCase(gender)) {
                             pwdAdultMales++;
                         } else if ("Female".equalsIgnoreCase(gender)) {
@@ -343,8 +441,8 @@ public class CensusRecordService {
                     }
                 }
             }
-            
-            // Calculate total residents (sum of first 4 categories)
+
+            long householdCount = uniqueHouseholds.size();
             long totalResidents = childrenCount + adultMalesCount + adultFemalesCount + seniorsCount;
             
             stats.put("householdCount", householdCount);

@@ -168,6 +168,16 @@ const RealtimeManager = (() => {
         document.body.appendChild(spinner);
     }
 
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function showToast({ title, message, type = 'default', duration = TOAST_DURATION }) {
         injectStyles();
 
@@ -179,17 +189,18 @@ const RealtimeManager = (() => {
         activeToasts++;
 
         const icons = { default: '🔔', info: 'ℹ️', success: '✅', warning: '⚠️', danger: '🚨' };
+        const safeType = Object.prototype.hasOwnProperty.call(icons, type) ? type : 'default';
 
         const toast = document.createElement('div');
-        toast.className = `rt-toast ${type}`;
+        toast.className = `rt-toast ${safeType}`;
         toast.innerHTML = `
-            <div class="rt-toast-icon">${icons[type] || icons.default}</div>
+            <div class="rt-toast-icon">${icons[safeType]}</div>
             <div class="rt-toast-body">
-                <div class="rt-toast-title">${title}</div>
-                <div class="rt-toast-msg">${message}</div>
+                <div class="rt-toast-title">${escapeHtml(title)}</div>
+                <div class="rt-toast-msg">${escapeHtml(message)}</div>
             </div>
             <button class="rt-toast-close" title="Close">&times;</button>
-            <div class="rt-toast-progress" style="animation-duration:${duration}ms;"></div>
+            <div class="rt-toast-progress" style="animation-duration:${Number(duration) || TOAST_DURATION}ms;"></div>
         `;
 
         document.getElementById('realtime-toast-container').appendChild(toast);
@@ -316,9 +327,17 @@ const RealtimeManager = (() => {
 
             // 3. New records → toast then discreet refresh
             if (data.newRecords && data.newRecords.length > 0) {
-                // Advance lastSeenId so next poll doesn't re-trigger
-                const maxNew = Math.max(...data.newRecords.map(r => r.id || 0));
-                if (maxNew > 0) lastSeenId = maxNew;
+                // Advance lastSeenId safely (supports timestamp cursors and avoids NaN on UUIDs)
+                if (config.useTimestamp) {
+                    lastSeenId = Date.now();
+                } else {
+                    const numericIds = data.newRecords
+                        .map(r => (typeof r.id === 'number' || /^\d+$/.test(String(r.id || ''))) ? Number(r.id) : NaN)
+                        .filter(n => Number.isFinite(n) && n > 0);
+                    if (numericIds.length > 0) {
+                        lastSeenId = Math.max(lastSeenId, ...numericIds);
+                    }
+                }
 
                 const count = data.newRecords.length;
                 showToast({
@@ -392,10 +411,16 @@ const RealtimeManager = (() => {
             shouldSkipPoll:  null,
         }, options);
 
-        document.addEventListener('DOMContentLoaded', () => {
+        const boot = () => {
             injectStyles();
             start();
-        });
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
 
         window.addEventListener('beforeunload', stop);
     }

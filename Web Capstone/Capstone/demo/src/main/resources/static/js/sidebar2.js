@@ -1,4 +1,15 @@
 // sidebar2.js - Resident Sidebar Functionality
+if (typeof window.escapeHtml !== 'function') {
+    window.escapeHtml = function (str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    };
+}
 
 function openLogoutModal() {
   const modal = document.getElementById('logoutModal');
@@ -19,10 +30,10 @@ function toggleMobileMenu() {
     if (sidebar) sidebar.classList.toggle('mobile-open');
 }
 
-window.onclick = function(event) {
+window.addEventListener('click', function(event) {
     const modal = document.getElementById('logoutModal');
-    if (event.target === modal) closeLogoutModal();
-};
+    if (modal && event.target === modal) closeLogoutModal();
+});
 
 document.addEventListener('DOMContentLoaded', function () {
     const path = window.location.pathname;

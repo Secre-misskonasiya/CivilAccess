@@ -24,24 +24,28 @@ public class UserProfileController {
     @GetMapping("/user-profile")
     public String UserProfilePage(Principal principal, Model model) {
         AdminUser currentAdmin = adminUserService.getAdminByEmail(principal.getName());
-        
-        List<AdminUserDTO> allAdmins = adminUserService.getAllAdminsForTable();
+        if (currentAdmin == null || "Archived".equalsIgnoreCase(currentAdmin.getEmpstatus())) {
+            return "redirect:/logout";
+        }
+
+        // Fetch only email/username/phone columns (no Base64 profile pictures)
+        List<Object[]> uniquenessRows = adminUserService.getAllUniquenessFields();
 
         List<String> emails = new java.util.ArrayList<>();
         List<String> usernames = new java.util.ArrayList<>();
         List<String> phones = new java.util.ArrayList<>();
-        if ("Archived".equalsIgnoreCase(currentAdmin.getEmpstatus())) {
-                return "redirect:/logout";
+        for (Object[] row : uniquenessRows) {
+            String rowEmail = row[0] != null ? row[0].toString() : null;
+            String rowUsername = row[1] != null ? row[1].toString() : null;
+            String rowPhone = row[2] != null ? row[2].toString() : null;
+            if (rowEmail != null && !rowEmail.equalsIgnoreCase(currentAdmin.getEmail())) {
+                emails.add(rowEmail);
             }
-        for (AdminUserDTO a : allAdmins) {
-            if (a.email() != null && !a.email().equalsIgnoreCase(currentAdmin.getEmail())) {
-                emails.add(a.email());
+            if (rowUsername != null && !rowUsername.equalsIgnoreCase(currentAdmin.getUsername())) {
+                usernames.add(rowUsername);
             }
-            if (a.username() != null && !a.username().equalsIgnoreCase(currentAdmin.getUsername())) {
-                usernames.add(a.username());
-            }
-            if (a.phoneNumber() != null && !a.phoneNumber().equals(currentAdmin.getPhoneNumber())) {
-                phones.add(a.phoneNumber());
+            if (rowPhone != null && !rowPhone.equals(currentAdmin.getPhoneNumber())) {
+                phones.add(rowPhone);
             }
         }
 
@@ -61,7 +65,6 @@ public class UserProfileController {
         model.addAttribute("usernameList", usernames);
         model.addAttribute("phoneList", phones);
         model.addAttribute("newAdmin", new AdminUser());
-        model.addAttribute("admins", allAdmins);
         model.addAttribute("currentrole", currentAdmin.getRole());
         
         model.addAttribute("currentUser", fullname);

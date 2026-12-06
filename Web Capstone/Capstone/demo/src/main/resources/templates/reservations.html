@@ -595,7 +595,7 @@
         <p>Are you sure you want to approve this reservation?</p>
         <div class="confirm-modal-buttons">
             <button class="confirm-cancel" onclick="closeApproveConfirm()">Cancel</button>
-            <button class="confirm-ok" id="confirmApproveBtn" style="background-color: #44C375;">Approve</button>
+            <button class="confirm-ok approve-btn" id="confirmApproveBtn">Approve</button>
         </div>
     </div>
 </div>
@@ -606,7 +606,7 @@
         <p>Are you sure you want to move this reservation to In Progress?</p>
         <div class="confirm-modal-buttons">
             <button class="confirm-cancel" onclick="closeProcessConfirm()">Cancel</button>
-            <button class="confirm-ok" id="confirmProcessBtn" style="background-color: #2196f3;">Process</button>
+            <button class="confirm-ok process-btn" id="confirmProcessBtn">Process</button>
         </div>
     </div>
 </div>
@@ -617,7 +617,7 @@
         <p>Are you sure you want to mark this reservation as resolved?</p>
         <div class="confirm-modal-buttons">
             <button class="confirm-cancel" onclick="closeResolveConfirm()">Cancel</button>
-            <button class="confirm-ok" id="confirmResolveBtn" style="background-color: #FED734; color: #1E322F;">Resolve</button>
+            <button class="confirm-ok resolve-btn" id="confirmResolveBtn">Resolve</button>
         </div>
     </div>
 </div>
@@ -756,20 +756,14 @@
     function handleLogoutClick(e) {
         e.preventDefault();
         e.stopPropagation();
-        const modalElement = document.getElementById('logoutModal');
-        if (modalElement) {
-            const modal = new bootstrap.Modal(modalElement);
-            modal.show();
-        } else {
-            // Fallback: direct logout with confirm
-            if (confirm('Are you sure you want to logout?')) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '/logout';
-                document.body.appendChild(form);
-                form.submit();
-            }
+        if (typeof openLogoutModal === 'function') {
+            openLogoutModal();
+            return;
         }
+        window.caConfirm('Are you sure you want to logout?', { title: 'Confirm Logout', danger: true })
+            .then(function (ok) {
+                if (ok) window.location.href = '/logout';
+            });
     }
 
     // ------------------------------------------------------------
@@ -1295,8 +1289,8 @@
                 .catch(error => console.error('Poll error:', error));
         };
 
-        pollOnce();                              // ← run immediately instead of waiting 5s
-        pollingInterval = setInterval(pollOnce, 5000);
+        // Initial load already invokes loadReservations() + updateAllCounts(); start polling on interval only
+        pollingInterval = setInterval(() => { if (!document.hidden) pollOnce(); }, 5000);
     }
 
     window.addEventListener('beforeunload', function() {

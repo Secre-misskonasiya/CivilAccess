@@ -29,15 +29,10 @@ public class ResidentContactController {
     //  Helpers
     // ─────────────────────────────────────────────────────────────────────
 
-    /** All requests belonging to this resident's email, newest first.
-     *  Uses findAll() since ContactHelpRepository has no findByEmail* method. */
+    /** All requests belonging to this resident's email, newest first. */
     private List<ContactHelpRequest> getRequestsByEmail(String email) {
-        return contactHelpRepository.findAll()
-                .stream()
-                .filter(r -> email.equals(r.getEmail()))
-                .sorted(Comparator.comparing(ContactHelpRequest::getCreatedAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        if (email == null || email.isBlank()) return Collections.emptyList();
+        return contactHelpRepository.findByEmailIgnoreCaseOrderByCreatedAtDesc(email);
     }
 
     /** Serialise a request for the frontend, normalising ARCHIVED → RESOLVED. */

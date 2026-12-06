@@ -7,6 +7,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpClientErrorException;
@@ -23,6 +24,9 @@ public class ResidentRegisterController {
 
     @Autowired
     private ResidentUserService residentUserService;
+
+    @Autowired
+    private BCryptPasswordEncoder passwordEncoder;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -111,13 +115,15 @@ public class ResidentRegisterController {
             resident.setAddress(address.trim());
             resident.setEmail(normalizedEmail);
             resident.setMobileNumber(mobileNumber.trim());
-            resident.setValidId(password);
+            resident.setValidId(passwordEncoder.encode(password));
 
+            resident.setPwd(isPwd);
             if (isPwd && !pwdIdUri.trim().isEmpty()) {
-                resident.setSelfie("PWD:" + pwdIdUri.trim());
+                resident.setPwdImage(pwdIdUri.trim());
             }
+            resident.setSenior(isSenior);
             if (isSenior && !seniorIdUri.trim().isEmpty()) {
-                resident.setImageType("SENIOR:" + seniorIdUri.trim());
+                resident.setSeniorImage(seniorIdUri.trim());
             }
 
             resident.setStatus("PENDING");

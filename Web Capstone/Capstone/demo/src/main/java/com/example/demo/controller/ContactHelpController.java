@@ -71,18 +71,33 @@ public class ContactHelpController {
         Set<String> allowedRoles = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN");
         if (!allowedRoles.contains(role)) return "redirect:/home";
 
-        model.addAttribute("incomingCount", service.countByStatus("INCOMING"));
-        model.addAttribute("resolvedCount", service.countByStatus("RESOLVED"));
-        model.addAttribute("archivedCount", service.countByStatus("ARCHIVED"));
+        // Fetch all requests once and partition in memory instead of 6 separate DB scans
+        List<ContactHelpRequest> allRequests = service.getAllRequests();
+        List<ContactHelpRequest> allIncoming = new ArrayList<>();
+        List<ContactHelpRequest> allResolved = new ArrayList<>();
+        List<ContactHelpRequest> allArchived = new ArrayList<>();
+        for (ContactHelpRequest r : allRequests) {
+            String st = r.getStatus();
+            if ("INCOMING".equals(st)) allIncoming.add(r);
+            else if ("RESOLVED".equals(st)) allResolved.add(r);
+            else if ("ARCHIVED".equals(st)) allArchived.add(r);
+        }
 
-        List<ContactHelpRequest> allIncoming = service.getRequestsByStatus("INCOMING");
-        List<ContactHelpRequest> allResolved = service.getRequestsByStatus("RESOLVED");
-        List<ContactHelpRequest> allArchived = service.getRequestsByStatus("ARCHIVED");
+        model.addAttribute("incomingCount", (long) allIncoming.size());
+        model.addAttribute("resolvedCount", (long) allResolved.size());
+        model.addAttribute("archivedCount", (long) allArchived.size());
+
+        // Single batch query for latest resident message times instead of N+1 queries
+        List<Long> viewedIncomingIds = allIncoming.stream()
+                .filter(r -> r.getAdminLastViewedAt() != null)
+                .map(ContactHelpRequest::getId)
+                .toList();
+        Map<Long, LocalDateTime> latestResidentMsgMap = messageService.getLatestResidentMessageTimes(viewedIncomingIds);
 
         Map<Long, Boolean> unreadStatusMap = new HashMap<>();
 
         for (ContactHelpRequest req : allIncoming) {
-            unreadStatusMap.put(req.getId(), hasUnreadMessages(req));
+            unreadStatusMap.put(req.getId(), hasUnreadMessages(req, latestResidentMsgMap));
         }
         for (ContactHelpRequest req : allResolved) {
             unreadStatusMap.put(req.getId(), false);
@@ -144,7 +159,8 @@ public class ContactHelpController {
 
     @GetMapping("/{id}")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> getRequest(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getRequest(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         ContactHelpRequest request = service.getRequestById(id);
         if (request == null) return ResponseEntity.notFound().build();
 
@@ -164,108 +180,98 @@ public class ContactHelpController {
     }
     @GetMapping("/api/counts")
     @ResponseBody
-    public ResponseEntity<Map<String, Long>> getCounts() {
+    public ResponseEntity<Map<String, Long>> getCounts(Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
+        Map<String, Long> grouped = service.countAllByStatus();
         Map<String, Long> counts = new HashMap<>();
-        counts.put("incoming", service.countByStatus("INCOMING"));
-        counts.put("resolved", service.countByStatus("RESOLVED"));
-        counts.put("archived", service.countByStatus("ARCHIVED"));
+        counts.put("incoming", grouped.getOrDefault("INCOMING", 0L));
+        counts.put("resolved", grouped.getOrDefault("RESOLVED", 0L));
+        counts.put("archived", grouped.getOrDefault("ARCHIVED", 0L));
         return ResponseEntity.ok(counts);
+    }
+
+    @GetMapping("/api/unread-summary")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> getUnreadSummary(Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
+        List<ContactHelpRequest> incoming = service.getRequestsByStatus("INCOMING");
+        List<Long> viewedIds = incoming.stream()
+                .filter(r -> r.getAdminLastViewedAt() != null)
+                .map(ContactHelpRequest::getId)
+                .toList();
+        Map<Long, LocalDateTime> latestMap = messageService.getLatestResidentMessageTimes(viewedIds);
+
+        List<Long> unreadIds = new ArrayList<>();
+        List<Long> newMessageIds = new ArrayList<>();
+        for (ContactHelpRequest req : incoming) {
+            if (hasUnreadMessages(req, latestMap)) {
+                unreadIds.add(req.getId());
+            }
+            LocalDateTime lastViewed = req.getAdminLastViewedAt();
+            if (lastViewed != null) {
+                LocalDateTime latestMsg = latestMap.get(req.getId());
+                if (latestMsg != null && latestMsg.isAfter(lastViewed)) {
+                    newMessageIds.add(req.getId());
+                }
+            }
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("unreadIds", unreadIds);
+        result.put("newMessageIds", newMessageIds);
+        return ResponseEntity.ok(result);
     }
     // ── GET: resident avatar ───────────────────────────────────────────────────
 
     @GetMapping("/{id}/resident-avatar")
     @ResponseBody
-    public ResponseEntity<Map<String, String>> getResidentAvatar(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> getResidentAvatar(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         Map<String, String> response = new HashMap<>();
 
         try {
             ContactHelpRequest request = service.getRequestById(id);
             if (request == null) {
-                System.out.println("getResidentAvatar: No request found for id: " + id);
                 response.put("avatar_url", "");
                 response.put("error", "Request not found");
                 return ResponseEntity.ok(response);
             }
 
             String email = request.getEmail();
-            System.out.println("getResidentAvatar: Looking for avatar with email: " + email);
-
             if (email == null || email.isEmpty()) {
-                System.out.println("getResidentAvatar: No email found in contact request");
                 response.put("avatar_url", "");
                 response.put("error", "No email");
                 return ResponseEntity.ok(response);
             }
 
-            // Try different column names that might contain the avatar
-            String[] possibleColumns = {"avatar_url", "profile_picture", "avatar", "profile_pic", "image_url"};
-            String avatarUrl = null;
+            List<?> results = entityManager.createQuery(
+                    "SELECT r.avatarUrl FROM ResidentUser r WHERE LOWER(r.email) = LOWER(:email)")
+                    .setParameter("email", email)
+                    .setMaxResults(1)
+                    .getResultList();
 
-            for (String column : possibleColumns) {
-                try {
-                    String sql = "SELECT " + column + " FROM residents WHERE email = :email";
-                    Query query = entityManager.createNativeQuery(sql);
-                    query.setParameter("email", email);
-                    Object result = query.getSingleResult();
-                    if (result != null && !result.toString().isEmpty()) {
-                        avatarUrl = result.toString();
-                        System.out.println("getResidentAvatar: Found avatar in column '" + column + "': " + avatarUrl);
-                        break;
-                    }
-                } catch (Exception e) {
-                    System.out.println("getResidentAvatar: Column '" + column + "' not found or no value");
-                }
-            }
+            String avatarUrl = (!results.isEmpty() && results.get(0) != null)
+                    ? results.get(0).toString()
+                    : "";
 
-            if (avatarUrl != null && !avatarUrl.isEmpty()) {
-                response.put("avatar_url", avatarUrl);
-                return ResponseEntity.ok(response);
-            } else {
-                System.out.println("getResidentAvatar: No avatar found for email: " + email);
-                response.put("avatar_url", "");
+            response.put("avatar_url", avatarUrl);
+            if (avatarUrl.isEmpty()) {
                 response.put("error", "No avatar found");
-                return ResponseEntity.ok(response);
             }
+            return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            System.err.println("getResidentAvatar: Error - " + e.getMessage());
-            e.printStackTrace();
             response.put("avatar_url", "");
             response.put("error", e.getMessage());
             return ResponseEntity.ok(response);
         }
     }
 
-    // ── GET: debug residents table ─────────────────────────────────────────────
-
-    @GetMapping("/debug/residents-table")
-    @ResponseBody
-    public ResponseEntity<Map<String, Object>> debugResidentsTable() {
-        Map<String, Object> debug = new HashMap<>();
-
-        try {
-            String sql = "SELECT column_name FROM information_schema.columns WHERE table_name = 'residents'";
-            Query query = entityManager.createNativeQuery(sql);
-            List<String> columns = query.getResultList();
-            debug.put("columns", columns);
-
-            String sampleSql = "SELECT * FROM residents LIMIT 5";
-            Query sampleQuery = entityManager.createNativeQuery(sampleSql);
-            List<Object[]> sampleData = sampleQuery.getResultList();
-            debug.put("sample_data", sampleData);
-
-        } catch (Exception e) {
-            debug.put("error", e.getMessage());
-        }
-
-        return ResponseEntity.ok(debug);
-    }
-
     // ── POST: mark as read ─────────────────────────────────────────────────────
 
     @PostMapping("/{id}/mark-read")
     @ResponseBody
-    public ResponseEntity<?> markAsRead(@PathVariable Long id) {
+    public ResponseEntity<?> markAsRead(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         ContactHelpRequest request = service.getRequestById(id);
         if (request == null) return ResponseEntity.notFound().build();
 
@@ -285,26 +291,32 @@ public class ContactHelpController {
             Principal principal,
             HttpServletRequest request) {
 
-        ContactHelpRequest req = service.getRequestById(id);
-        if (req == null) return ResponseEntity.notFound().build();
+        AdminUser admin = getAuthorizedManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body("Insufficient permissions");
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
-                
-        if ("ARCHIVED".equals(status) && !"ADMIN".equals(admin.getRole())) {
+        String normalizedStatus = status != null ? status.trim().toUpperCase() : "";
+        if (!java.util.Set.of("INCOMING", "RESOLVED", "ARCHIVED").contains(normalizedStatus)) {
+            return ResponseEntity.badRequest().body("Invalid status");
+        }
+
+        if ("ARCHIVED".equalsIgnoreCase(normalizedStatus) && !"ADMIN".equalsIgnoreCase(admin.getRole())) {
             return ResponseEntity.status(403).body("Only Admin can archive requests");
         }
 
-        req.setStatus(status);
-        if ("RESOLVED".equals(status) && req.getResolvedAt() == null) {
+        ContactHelpRequest req = service.getRequestById(id);
+        if (req == null) return ResponseEntity.notFound().build();
+
+        req.setStatus(normalizedStatus);
+        if ("RESOLVED".equals(normalizedStatus) && req.getResolvedAt() == null) {
             req.setResolvedAt(LocalDateTime.now());
             req.setResolvedBy(admin.getName());
         }
         service.saveRequest(req);
         
-        String action = "RESOLVED".equals(status) ? "RESOLVED" : "UPDATED";
-            String description = "RESOLVED".equals(status)
+        String action = "RESOLVED".equals(normalizedStatus) ? "RESOLVED" : "UPDATED";
+            String description = "RESOLVED".equals(normalizedStatus)
                 ? truncate("Marked the contact request from " + nvl(req.getName(), "Unknown") + " as resolved")
-                : truncate("Updated the contact request from " + nvl(req.getName(), "Unknown") + " to " + status);
+                : truncate("Updated the contact request from " + nvl(req.getName(), "Unknown") + " to " + normalizedStatus);
 
             activityLogService.log(
                 admin.getName(), admin.getRole(), action, "Contact Help",
@@ -324,13 +336,15 @@ public class ContactHelpController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAuthorizedManager(principal);
+        if (admin == null) return ResponseEntity.status(403).build();
+
         ContactHelpRequest req = service.getRequestById(id);
         if (req == null) return ResponseEntity.notFound().build();
 
         String messageText = payload.get("message");
         if (messageText == null || messageText.isBlank()) return ResponseEntity.badRequest().build();
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
         ContactMessage saved = messageService.saveMessage(id, messageText, "ADMIN", admin.getName());
 
         activityLogService.log(
@@ -346,7 +360,8 @@ public class ContactHelpController {
 
     @GetMapping("/{id}/messages")
     @ResponseBody
-    public ResponseEntity<List<Map<String, Object>>> getMessages(@PathVariable Long id) {
+    public ResponseEntity<List<Map<String, Object>>> getMessages(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         ContactHelpRequest request = service.getRequestById(id);
         if (request == null) return ResponseEntity.notFound().build();
 
@@ -363,7 +378,8 @@ public class ContactHelpController {
 
     @GetMapping("/api/count")
     @ResponseBody
-    public ResponseEntity<Map<String, Long>> getCount(@RequestParam String tab) {
+    public ResponseEntity<Map<String, Long>> getCount(@RequestParam String tab, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         long count = switch (tab) {
             case "incoming" -> service.countByStatus("INCOMING");
             case "resolved" -> service.countByStatus("RESOLVED");
@@ -377,7 +393,8 @@ public class ContactHelpController {
 
     @GetMapping("/api/incoming-requests")
     @ResponseBody
-    public ResponseEntity<List<Map<String, Object>>> getIncomingRequests() {
+    public ResponseEntity<List<Map<String, Object>>> getIncomingRequests(Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         List<ContactHelpRequest> incoming = service.getRequestsByStatus("INCOMING");
 
         List<Map<String, Object>> result = incoming.stream().map(req -> {
@@ -400,7 +417,8 @@ public class ContactHelpController {
 
     @GetMapping("/{id}/unread-status")
     @ResponseBody
-    public ResponseEntity<Map<String, Boolean>> getUnreadStatus(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Boolean>> getUnreadStatus(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         ContactHelpRequest request = service.getRequestById(id);
         if (request == null) return ResponseEntity.notFound().build();
 
@@ -411,7 +429,8 @@ public class ContactHelpController {
 
     @GetMapping("/{id}/check-new-messages")
     @ResponseBody
-    public ResponseEntity<Map<String, Boolean>> checkNewMessages(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Boolean>> checkNewMessages(@PathVariable Long id, Principal principal) {
+        if (getAuthorizedStaff(principal) == null) return ResponseEntity.status(403).build();
         ContactHelpRequest request = service.getRequestById(id);
         if (request == null) return ResponseEntity.notFound().build();
 
@@ -421,71 +440,42 @@ public class ContactHelpController {
             return ResponseEntity.ok(Map.of("hasNewResidentMessage", false));
         }
 
-        List<ContactMessage> messages = messageService.getMessagesByRequestId(id);
-
-        boolean hasNewResidentMessage = false;
-        if (messages != null && !messages.isEmpty()) {
-            for (ContactMessage msg : messages) {
-                if ("RESIDENT".equals(msg.getSenderType()) &&
-                    msg.getCreatedAt() != null &&
-                    msg.getCreatedAt().isAfter(lastViewed)) {
-                    hasNewResidentMessage = true;
-                    break;
-                }
-            }
-        }
-
+        boolean hasNewResidentMessage = messageService.hasResidentMessageAfter(id, lastViewed);
         return ResponseEntity.ok(Map.of("hasNewResidentMessage", hasNewResidentMessage));
-    }
-
-    // ── GET: debug unread ──────────────────────────────────────────────────────
-
-    @GetMapping("/{id}/debug")
-    @ResponseBody
-    public ResponseEntity<Map<String, Object>> debugUnread(@PathVariable Long id) {
-        ContactHelpRequest request = service.getRequestById(id);
-        if (request == null) return ResponseEntity.notFound().build();
-
-        Map<String, Object> debug = new HashMap<>();
-        debug.put("adminLastViewedAt",  request.getAdminLastViewedAt());
-        debug.put("createdAt",          request.getCreatedAt());
-        debug.put("hasUnreadMessages",  hasUnreadMessages(request));
-        debug.put("status",             request.getStatus());
-
-        List<ContactMessage> messages = messageService.getMessagesByRequestId(id);
-        debug.put("messageCount", messages != null ? messages.size() : 0);
-
-        if (messages != null && !messages.isEmpty()) {
-            List<Map<String, Object>> msgList = new ArrayList<>();
-            for (ContactMessage msg : messages) {
-                Map<String, Object> msgMap = new HashMap<>();
-                msgMap.put("id",         msg.getId());
-                msgMap.put("senderType", msg.getSenderType());
-                msgMap.put("createdAt",  msg.getCreatedAt());
-                msgList.add(msgMap);
-            }
-            debug.put("messages", msgList);
-        }
-
-        return ResponseEntity.ok(debug);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
 
+    private AdminUser getAuthorizedStaff(Principal principal) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        if (!java.util.Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN").contains(role)) {
+            return null;
+        }
+        return admin;
+    }
+
+    private AdminUser getAuthorizedManager(Principal principal) {
+        AdminUser admin = getAuthorizedStaff(principal);
+        if (admin == null) return null;
+        if ("BARANGAY-CAPTAIN".equalsIgnoreCase(admin.getRole())) return null;
+        return admin;
+    }
+
     private boolean hasUnreadMessages(ContactHelpRequest req) {
         LocalDateTime lastViewed = req.getAdminLastViewedAt();
         if (lastViewed == null) return true;
+        if (messageService.hasResidentMessageAfter(req.getId(), lastViewed)) return true;
+        return req.getCreatedAt() != null && req.getCreatedAt().isAfter(lastViewed);
+    }
 
-        List<ContactMessage> messages = messageService.getMessagesByRequestId(req.getId());
-        LocalDateTime latest = null;
-        if (messages != null) {
-            for (ContactMessage msg : messages) {
-                if ("RESIDENT".equals(msg.getSenderType()) && msg.getCreatedAt() != null) {
-                    if (latest == null || msg.getCreatedAt().isAfter(latest)) latest = msg.getCreatedAt();
-                }
-            }
-        }
-        if (latest == null && req.getCreatedAt() != null) latest = req.getCreatedAt();
+    private boolean hasUnreadMessages(ContactHelpRequest req, Map<Long, LocalDateTime> latestResidentMsgMap) {
+        LocalDateTime lastViewed = req.getAdminLastViewedAt();
+        if (lastViewed == null) return true;
+        LocalDateTime latest = latestResidentMsgMap.get(req.getId());
+        if (latest == null) latest = req.getCreatedAt();
         return latest != null && latest.isAfter(lastViewed);
     }
 

@@ -1,3 +1,16 @@
+// ─── Shared HTML Escaping Helper ──────────────────────────────────────────────
+if (typeof window.escapeHtml !== 'function') {
+    window.escapeHtml = function (str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    };
+}
+
 // ─── Section & submenu toggles ────────────────────────────────────────────────
 
 function toggleSection(btn, sectionId) {
@@ -18,11 +31,13 @@ function toggleSubMenu(li, subMenuId) {
 // ─── Logout ───────────────────────────────────────────────────────────────────
 
 function openLogoutModal() {
-    document.getElementById('logoutModal').style.display = 'block';
+    const modal = document.getElementById('logoutModal');
+    if (modal) modal.style.display = 'block';
 }
 
 function closeLogoutModal() {
-    document.getElementById('logoutModal').style.display = 'none';
+    const modal = document.getElementById('logoutModal');
+    if (modal) modal.style.display = 'none';
 }
 
 function confirmLogout() {
@@ -30,10 +45,10 @@ function confirmLogout() {
     window.location.href = '/logout';
 }
 
-window.onclick = function (event) {
+window.addEventListener('click', function (event) {
     const logoutModal = document.getElementById('logoutModal');
-    if (event.target === logoutModal) closeLogoutModal();
-};
+    if (logoutModal && event.target === logoutModal) closeLogoutModal();
+});
 
 // ─── Active section & submenu on page load ────────────────────────────────────
 
@@ -78,11 +93,32 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Start sidebar notification badge polling immediately, then every 15 s
-    pollSidebarCounts();
-    pollAssistanceDot();     
-    setInterval(pollSidebarCounts, 15000);
-    setInterval(pollAssistanceDot, 15000);
+    // Paint cached sidebar badges immediately for zero-flicker navigation; refresh only if stale
+    let usedFreshCache = false;
+    try {
+        const cachedRaw = sessionStorage.getItem('__sidebarCountsCache');
+        if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && cached.data) {
+                updateSidebarBadges(cached.data);
+                if (Date.now() - (cached.ts || 0) < 10000) {
+                    usedFreshCache = true;
+                }
+            }
+        }
+    } catch (_) {}
+
+    if (!usedFreshCache) {
+        pollSidebarCounts();
+    }
+    setTimeout(pollAssistanceDot, 800);
+    setInterval(() => { if (!document.hidden) pollSidebarCounts(); }, 15000);
+    setInterval(() => { if (!document.hidden) pollAssistanceDot(); }, 15000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            pollSidebarCounts();
+        }
+    });
 });
 
 // ─── Sidebar notification badges ──────────────────────────────────────────────
@@ -151,11 +187,15 @@ function updateSidebarBadges(counts) {
 }
 
 async function pollSidebarCounts() {
+    if (document.hidden) return;
     try {
         const res = await fetch('/api/sidebar/counts?t=' + Date.now());
         if (!res.ok) return;
         const data = await res.json();
         updateSidebarBadges(data);
+        try {
+            sessionStorage.setItem('__sidebarCountsCache', JSON.stringify({ ts: Date.now(), data }));
+        } catch (_) {}
     } catch (e) {
         // Non-critical — fail silently
     }
@@ -211,11 +251,17 @@ window.SidebarBadges = {
         return toast;
     }
 
-    const toast = ensureToastElement();
     let toastTimer = null;
+    let chimeAudioCtx = null;
 
     function showToast(message) {
-        toast.innerHTML = `📅 <span>${message}</span>`;
+        const toast = ensureToastElement();
+        if (!toast) return;
+        toast.innerHTML = '';
+        toast.appendChild(document.createTextNode('📅 '));
+        const span = document.createElement('span');
+        span.textContent = message;
+        toast.appendChild(span);
         toast.style.display = 'block';
         toast.style.animation = 'none';
         void toast.offsetWidth; // restart animation
@@ -227,10 +273,18 @@ window.SidebarBadges = {
         }, 6000);
     }
 
-    // ---- Optional gentle sound ----
+    // ---- Optional gentle sound (reuses a single AudioContext) ----
     function playChime() {
         try {
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!chimeAudioCtx || chimeAudioCtx.state === 'closed') {
+                chimeAudioCtx = new AudioCtx();
+            }
+            if (chimeAudioCtx.state === 'suspended') {
+                chimeAudioCtx.resume().catch(() => {});
+            }
+            const audioCtx = chimeAudioCtx;
             const now = audioCtx.currentTime;
 
             const playBeep = (freq, start, duration) => {
@@ -278,20 +332,22 @@ window.SidebarBadges = {
     }
 
     async function pollUpcomingPrograms() {
+        if (document.hidden) return;
         try {
             const lastId = getLastSeenId();
-            const response = await fetch(`/api/calendar/upcoming?minutes=10080&lastId=${lastId}&t=${Date.now()}`);
+            const response = await fetch(`/api/calendar/upcoming?days=7&lastId=${lastId}&t=${Date.now()}`);
             if (!response.ok) return;
 
             const events = await response.json();
             if (events && events.length > 0) {
                 // Update last seen ID
-                const maxId = Math.max(...events.map(e => e.id));
-                setLastSeenId(maxId);
+                const maxId = Math.max(...events.map(e => Number(e.id) || 0));
+                if (maxId > 0) setLastSeenId(maxId);
 
                 // Show toast for each new event (or combine)
                 events.forEach(event => {
-                    const message = `${event.programName || 'Community Program'} starts at ${formatTime(event.startTime)} on ${event.eventDate}`;
+                    const eventName = event.notes || event.programName || 'Community Program';
+                    const message = `${eventName} starts at ${formatTime(event.startTime)} on ${event.eventDate || ''}`;
                     showToast(message);
                     showBrowserNotification(message);
                 });
@@ -306,21 +362,26 @@ window.SidebarBadges = {
 
     // Helper to format time (HH:MM -> 12-hour)
     function formatTime(timeStr) {
-        if (!timeStr) return 'N/A';
-        const [hrs, mins] = timeStr.split(':');
+        if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return 'N/A';
+        const parts = timeStr.split(':');
+        const hrs = parts[0];
+        const mins = parts[1] || '00';
         let h = parseInt(hrs, 10);
+        if (isNaN(h)) return 'N/A';
         const ampm = h >= 12 ? 'PM' : 'AM';
         h = h % 12 || 12;
-        return `${h}:${mins.padStart(2, '0')} ${ampm}`;
+        return `${h}:${String(mins).padStart(2, '0')} ${ampm}`;
     }
 
 
 
-    // ---- Start on page load ----
+    // ---- Start on page load (staggered slightly so primary page render completes first) ----
     window.addEventListener('DOMContentLoaded', () => {
         requestBrowserNotification();
-        pollUpcomingPrograms(); // immediate first poll
-        setInterval(pollUpcomingPrograms, POLL_INTERVAL);
+        setTimeout(() => {
+            pollUpcomingPrograms();
+            setInterval(pollUpcomingPrograms, POLL_INTERVAL);
+        }, 1500);
     });
 })();
 
@@ -328,15 +389,16 @@ window.SidebarBadges = {
 
 function openAssistanceModal() {
     var modalEl = document.getElementById('assistanceModal');
-    var modal = new bootstrap.Modal(modalEl);
+    if (!modalEl) return;
+    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     
-    // Auto-fill template when modal opens
+    // Auto-fill template when modal opens (once per open to avoid listener leak)
     modalEl.addEventListener('shown.bs.modal', function() {
         var textarea = document.getElementById('assistanceMessage');
         if (textarea && textarea.value === '') {
             textarea.value = "Choose one Archive|Restore \nModule: \nData description: (Name|Date)";
         }
-    });
+    }, { once: true });
     
     modal.show();
 }
@@ -377,6 +439,7 @@ function sendAssistanceRequest() {
 }
 
 function pollAssistanceDot() {
+    if (document.hidden) return;
     var dot = document.getElementById('dot-assistance');
     if (!dot) return; // not admin, dot doesn't exist on this page
 
@@ -475,11 +538,11 @@ function renderPendingRequestsList(requests) {
         card.className = "assistance-request-card";
 
         card.innerHTML =
-            "<strong>" + req.requesterName + "</strong>" +
-            " (" + req.requesterRole + ")" +
-            "<br><span>" + req.description + "</span>" +
-            "<br><small><i class='bi bi-clock'></i> " + formatRequestTime(req.timestamp) + "</small>" +
-            "<br><button class='btn btn-sm btn-success mt-2' onclick='resolveRequest(" + req.id + ")'>Mark Resolved</button>";
+            "<strong>" + window.escapeHtml(req.requesterName || 'Unknown') + "</strong>" +
+            " (" + window.escapeHtml(req.requesterRole || 'Staff') + ")" +
+            "<br><span>" + window.escapeHtml(req.description || '') + "</span>" +
+            "<br><small><i class='bi bi-clock'></i> " + window.escapeHtml(formatRequestTime(req.timestamp)) + "</small>" +
+            "<br><button class='btn btn-sm btn-success mt-2' onclick='resolveRequest(" + Number(req.id) + ")'>Mark Resolved</button>";
 
         container.appendChild(card);
     }

@@ -36,6 +36,7 @@ public class BlotterController {
 
     @GetMapping
     public String blotterRequestsPage(Model model, Principal principal) {
+        if (isArchived(principal)) return "redirect:/logout";
         if (isCaptain(principal)) {
             return "redirect:/home";
         }
@@ -57,9 +58,10 @@ public class BlotterController {
             model.addAttribute("currentstatus", "ACTIVE");
         }
 
-        // Get ALL blotters for the main table
-        model.addAttribute("allBlotters", service.getAllBlotters());
-        model.addAttribute("totalCount", service.countAll());
+        // Get ALL blotters for the main table (reuse list size instead of extra COUNT query)
+        List<Blotter> allBlotters = service.getAllBlotters();
+        model.addAttribute("allBlotters", allBlotters);
+        model.addAttribute("totalCount", (long) allBlotters.size());
 
         return "Requests-Blotter";
     }
@@ -68,6 +70,7 @@ public class BlotterController {
     public String updateBlotter(@PathVariable Long id, 
                                @ModelAttribute Blotter updatedBlotter,
                                Principal principal) {
+        if (isArchived(principal)) return "redirect:/logout";
         if (isCaptain(principal)) return "redirect:/home";
         Blotter existing = service.getBlotterById(id);
         if (existing != null) {
@@ -79,7 +82,9 @@ public class BlotterController {
             existing.setIncidentLocation(updatedBlotter.getIncidentLocation());
             existing.setNarrative(updatedBlotter.getNarrative());
             existing.setRemarks(updatedBlotter.getRemarks());
-            existing.setStatus(updatedBlotter.getStatus());
+            if (updatedBlotter.getStatus() != null && !updatedBlotter.getStatus().isBlank()) {
+                existing.setStatus(updatedBlotter.getStatus());
+            }
             existing.setUpdatedBy(getCurrentUserName(principal));
             existing.setUpdatedAt(LocalDateTime.now());
             service.saveBlotter(existing);
@@ -89,12 +94,16 @@ public class BlotterController {
 
     @GetMapping("/search")
     @ResponseBody
-    public List<Blotter> search(@RequestParam String query) {
-        return service.searchBlotters(query);
+    public ResponseEntity<List<Blotter>> search(@RequestParam String query, Principal principal) {
+        if (isArchived(principal) || isCaptain(principal)) {
+            return ResponseEntity.status(403).build();
+        }
+        return ResponseEntity.ok(service.searchBlotters(query));
     }
 
     @PostMapping("/submit")
     public String submitBlotter(@ModelAttribute("newBlotter") Blotter blotter, Principal principal) {
+        if (isArchived(principal)) return "redirect:/logout";
         if (isCaptain(principal)) return "redirect:/home";
         blotter.setStatus("INCOMING");
         blotter.setCreatedBy(getCurrentUserName(principal));
@@ -109,13 +118,22 @@ public class BlotterController {
 
     @GetMapping("/api/poll")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> pollBlotters() {
+    public ResponseEntity<Map<String, Object>> pollBlotters(Principal principal) {
+        if (isArchived(principal) || isCaptain(principal)) {
+            return ResponseEntity.status(403).build();
+        }
         Map<String, Object> counts = new HashMap<>();
         counts.put("total", service.countAll());
 
         Map<String, Object> response = new HashMap<>();
         response.put("counts", counts);
         return ResponseEntity.ok(response);
+    }
+
+    private boolean isArchived(Principal principal) {
+        if (principal == null) return true;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        return admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus());
     }
 
     private String getCurrentUserName(Principal principal) {

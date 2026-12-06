@@ -4,14 +4,13 @@ import com.example.demo.model.SosReports;
 import com.example.demo.repository.SosReportsRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Service
 public class SosReportsService {
@@ -32,41 +31,29 @@ public class SosReportsService {
     }
 
     public long countByStatus(String status) {
-        return repository.findAll().stream()
-                .filter(r -> status.equals(r.getStatus()))
-                .count();
+        return repository.countByStatus(status);
+    }
+
+    public Map<String, Long> countAllByStatus() {
+        Map<String, Long> counts = new HashMap<>();
+        for (Object[] row : repository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).longValue());
+            }
+        }
+        return counts;
     }
 
     public Page<SosReports> getReportsByStatus(String status, Pageable pageable) {
-        // Filter by status and always sort latest first
-        List<SosReports> filtered = repository.findAll().stream()
-                .filter(r -> status.equals(r.getStatus()))
-                .sorted(Comparator.comparing(SosReports::getDateReported,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
-
-        // Manual pagination
-        int start = (int) pageable.getOffset();
-        int end = Math.min((start + pageable.getPageSize()), filtered.size());
-
-        if (start > filtered.size()) {
-            return new PageImpl<>(List.of(), pageable, filtered.size());
-        }
-
-        List<SosReports> pageContent = filtered.subList(start, end);
-        return new PageImpl<>(pageContent, pageable, filtered.size());
+        return repository.findByStatus(status, pageable);
     }
 
     /**
-     * Returns all SOS reports with the given status, ordered by dateReported descending.
+     * Returns all SOS reports with the given status, ordered by dateReported descending, then id descending.
      * Used by the real-time polling endpoint.
      */
     public List<SosReports> getReportsByStatusList(String status) {
-        return repository.findAll().stream()
-                .filter(r -> status.equals(r.getStatus()))
-                .sorted(Comparator.comparing(SosReports::getDateReported,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        return repository.findByStatusOrderByDateReportedDescIdDesc(status);
     }
 
     public long countThisMonth() {

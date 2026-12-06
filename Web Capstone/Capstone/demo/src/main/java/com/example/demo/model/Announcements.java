@@ -16,6 +16,7 @@ public class Announcements {
     @Column(columnDefinition = "TEXT")
     private String content;
 
+    @Column(columnDefinition = "TEXT")
     private String image;
 
     private Long createdBy; 

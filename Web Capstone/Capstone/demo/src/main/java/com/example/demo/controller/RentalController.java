@@ -4,17 +4,20 @@ import com.example.demo.model.AdminUser;
 import com.example.demo.model.Rental;
 import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.RentalService;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 @Controller
@@ -23,10 +26,14 @@ public class RentalController {
 
     private final RentalService rentalService;
     private final AdminUserServices adminUserService;
+    private final Executor queryExecutor;
 
-    public RentalController(RentalService rentalService, AdminUserServices adminUserService) {
+    public RentalController(RentalService rentalService,
+                            AdminUserServices adminUserService,
+                            @Qualifier("dashboardQueryExecutor") Executor queryExecutor) {
         this.rentalService = rentalService;
         this.adminUserService = adminUserService;
+        this.queryExecutor = queryExecutor;
     }
 
     @GetMapping
@@ -48,16 +55,24 @@ public class RentalController {
         }
 
         model.addAttribute("currentTab", tab);
-        rentalService.updateOverdueStatus();
+        rentalService.updateOverdueStatusIfStale();
 
-        Set<String> allowedRoles = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "TREASURER", "BARANGAY-CAPTAIN");
+        // Single query partitioned in memory instead of 3 UPDATEs + 5 SELECTs
+        List<Rental> all = rentalService.getAllRentalsOrdered();
+        List<Rental> incoming = new ArrayList<>();
+        List<Rental> active   = new ArrayList<>();
+        List<Rental> overdue  = new ArrayList<>();
+        List<Rental> returned = new ArrayList<>();
+        List<Rental> archived = new ArrayList<>();
 
-        // Fetch once, reuse for both lists and counts
-        List<Rental> incoming = rentalService.getIncomingRentals();
-        List<Rental> active   = rentalService.getActiveRentals();
-        List<Rental> overdue  = rentalService.getOverdueRentals();
-        List<Rental> returned = rentalService.getReturnedRentals();
-        List<Rental> archived = rentalService.getArchivedRentals();
+        for (Rental r : all) {
+            String st = r.getStatus();
+            if ("INCOMING".equals(st)) incoming.add(r);
+            else if ("ACTIVE".equals(st)) active.add(r);
+            else if ("OVERDUE".equals(st)) overdue.add(r);
+            else if ("RETURNED".equals(st)) returned.add(r);
+            else if ("ARCHIVE".equals(st)) archived.add(r);
+        }
 
         model.addAttribute("incomingRentals", incoming);
         model.addAttribute("activeRentals",   active);
@@ -94,14 +109,14 @@ public class RentalController {
     @GetMapping("/api/active")
     @ResponseBody
     public ResponseEntity<List<Rental>> getActiveRentals() {
-        rentalService.updateOverdueStatus();
+        rentalService.updateOverdueStatusIfStale();
         return ResponseEntity.ok(sortByNewest(rentalService.getActiveRentals()));
     }
     
     @GetMapping("/api/overdue")
     @ResponseBody
     public ResponseEntity<List<Rental>> getOverdueRentals() {
-        rentalService.updateOverdueStatus();
+        rentalService.updateOverdueStatusIfStale();
         return ResponseEntity.ok(sortByNewest(rentalService.getOverdueRentals()));
     }
 
@@ -196,13 +211,14 @@ public class RentalController {
     @GetMapping("/api/counts")
     @ResponseBody
     public ResponseEntity<Map<String, Integer>> getCounts() {
-        rentalService.updateOverdueStatus();
+        rentalService.updateOverdueStatusIfStale();
+        Map<String, Integer> grouped = rentalService.countAllByStatus();
         Map<String, Integer> counts = new HashMap<>();
-        counts.put("incoming", rentalService.getIncomingRentals().size());
-        counts.put("active", rentalService.getActiveRentals().size());
-        counts.put("overdue", rentalService.getOverdueRentals().size());
-        counts.put("returned", rentalService.getReturnedRentals().size());
-        counts.put("archive", rentalService.getArchivedRentals().size());
+        counts.put("incoming", grouped.getOrDefault("INCOMING", 0));
+        counts.put("active",   grouped.getOrDefault("ACTIVE", 0));
+        counts.put("overdue",  grouped.getOrDefault("OVERDUE", 0));
+        counts.put("returned", grouped.getOrDefault("RETURNED", 0));
+        counts.put("archive",  grouped.getOrDefault("ARCHIVE", 0));
         return ResponseEntity.ok(counts);
     }
 
@@ -210,33 +226,37 @@ public class RentalController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> pollUpdates(
             @RequestParam(defaultValue = "incoming") String tab) {
-        rentalService.updateOverdueStatus();
+        rentalService.updateOverdueStatusIfStale();
 
-        // Fetch all lists once — reuse for both tab data and counts
-        List<Rental> incoming = rentalService.getIncomingRentals();
-        List<Rental> active   = rentalService.getActiveRentals();
-        List<Rental> overdue  = rentalService.getOverdueRentals();
-        List<Rental> returned = rentalService.getReturnedRentals();
-        List<Rental> archived = rentalService.getArchivedRentals();
+        String normalizedTab = tab != null ? tab.toLowerCase() : "incoming";
+        CompletableFuture<Map<String, Integer>> countsFuture = CompletableFuture.supplyAsync(
+                rentalService::countAllByStatus, queryExecutor);
+        CompletableFuture<List<Rental>> tabFuture = CompletableFuture.supplyAsync(() -> switch (normalizedTab) {
+            case "active"   -> rentalService.getActiveRentals();
+            case "overdue"  -> rentalService.getOverdueRentals();
+            case "returned" -> rentalService.getReturnedRentals();
+            case "archive"  -> rentalService.getArchivedRentals();
+            default         -> rentalService.getIncomingRentals();
+        }, queryExecutor);
+
+        Map<String, Integer> grouped = countsFuture.join();
+        List<Rental> tabList = sortByNewest(tabFuture.join());
 
         Map<String, Object> response = new HashMap<>();
-
-        // Only send the current tab's full data — saves bandwidth
-        switch (tab.toLowerCase()) {
-            case "incoming" -> response.put("incoming", sortByNewest(incoming));
-            case "active"   -> response.put("active",   sortByNewest(active));
-            case "overdue"  -> response.put("overdue",  sortByNewest(overdue));
-            case "returned" -> response.put("returned", sortByNewest(returned));
-            case "archive"  -> response.put("archive",  sortByNewest(archived));
+        switch (normalizedTab) {
+            case "incoming" -> response.put("incoming", tabList);
+            case "active"   -> response.put("active",   tabList);
+            case "overdue"  -> response.put("overdue",  tabList);
+            case "returned" -> response.put("returned", tabList);
+            case "archive"  -> response.put("archive",  tabList);
         }
 
-        // Always include counts so all tab badges stay fresh
         Map<String, Integer> counts = new HashMap<>();
-        counts.put("incoming", incoming.size());
-        counts.put("active",   active.size());
-        counts.put("overdue",  overdue.size());
-        counts.put("returned", returned.size());
-        counts.put("archive",  archived.size());
+        counts.put("incoming", grouped.getOrDefault("INCOMING", 0));
+        counts.put("active",   grouped.getOrDefault("ACTIVE", 0));
+        counts.put("overdue",  grouped.getOrDefault("OVERDUE", 0));
+        counts.put("returned", grouped.getOrDefault("RETURNED", 0));
+        counts.put("archive",  grouped.getOrDefault("ARCHIVE", 0));
         response.put("counts", counts);
 
         return ResponseEntity.ok(response);

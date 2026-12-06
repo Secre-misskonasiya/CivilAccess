@@ -4,7 +4,10 @@ import com.example.demo.model.Blotter;
 import com.example.demo.repository.BlotterRepository;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class BlotterService {
@@ -68,6 +71,20 @@ public class BlotterService {
     }
 
     public long countByStatus(String status) {
-    return blotterRepository.countByStatus(status);
-}
+        return blotterRepository.countByStatus(status);
+    }
+
+    public long countByStatuses(Collection<String> statuses) {
+        return blotterRepository.countByStatusIn(statuses);
+    }
+
+    public Map<String, Long> countAllByStatus() {
+        Map<String, Long> counts = new HashMap<>();
+        for (Object[] row : blotterRepository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).longValue());
+            }
+        }
+        return counts;
+    }
 }

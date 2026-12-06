@@ -8,8 +8,6 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"></script>
 
 <style>
     * { box-sizing: border-box; }
@@ -157,7 +155,6 @@
 </style>
 </head>
 <body>
-    <script src="/js/notif.js"></script>
 <div class="toast-container" id="toastContainer"></div>
 <div class="layout">
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
@@ -196,7 +193,7 @@
 
                         <div class="avatar-wrap">
                             <div class="avatar" id="profilePictureDisplay">
-                                <img th:if="${currentAdminProfilePicture != null}" th:src="${currentAdminProfilePicture}" alt="Profile Picture" style="width:100%;height:100%;object-fit:cover;">
+                                <img th:if="${currentAdminProfilePicture != null}" th:src="@{'/media/avatar/' + ${currentAdminNumericId}}" alt="Profile Picture" decoding="async" style="width:100%;height:100%;object-fit:cover;">
                                 <svg th:unless="${currentAdminProfilePicture != null}" viewBox="0 0 24 24">
                                     <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                                 </svg>
@@ -386,7 +383,6 @@
 </div>
 
 <div th:insert="~{fragments/logout-modal :: logoutModal}"></div>
-<script src="/js/sidebar.js"></script>
 
 <script th:inline="javascript">
     /*<![CDATA[*/

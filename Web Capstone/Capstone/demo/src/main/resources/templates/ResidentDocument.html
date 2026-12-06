@@ -535,39 +535,53 @@
             `;
         }
 
+        function safeImageUrl(url) {
+            if (!url) return '';
+            const trimmed = String(url).trim();
+            if (/^(https?:\/\/|\/|data:image\/)/i.test(trimmed)) return trimmed;
+            return '';
+        }
+
         let attachmentsHtml = '';
-        if (request.valid_id_url) {
+        const validIdSafe = safeImageUrl(request.valid_id_url);
+        if (validIdSafe) {
             attachmentsHtml += `
-                <div class="image-preview" onclick="viewImage('${request.valid_id_url}')">
+                <div class="image-preview" data-img-url="${escapeHtml(validIdSafe)}" onclick="viewImage(this.dataset.imgUrl)">
                     <span class="image-hint"><i class="bi bi-card-id"></i> Valid ID</span>
-                    <img src="${request.valid_id_url}" alt="Valid ID">
+                    <img src="${escapeHtml(validIdSafe)}" alt="Valid ID">
                 </div>
             `;
         }
-        if (request.residency_proof_url) {
+        const residencySafe = safeImageUrl(request.residency_proof_url);
+        if (residencySafe) {
             attachmentsHtml += `
-                <div class="image-preview" onclick="viewImage('${request.residency_proof_url}')">
+                <div class="image-preview" data-img-url="${escapeHtml(residencySafe)}" onclick="viewImage(this.dataset.imgUrl)">
                     <span class="image-hint"><i class="bi bi-house-door"></i> Proof of Residency</span>
-                    <img src="${request.residency_proof_url}" alt="Proof of Residency">
+                    <img src="${escapeHtml(residencySafe)}" alt="Proof of Residency">
                 </div>
             `;
         }
         if (request['2x2_url'] || request.twox2_url) {
-            const imgUrl = request['2x2_url'] || request.twox2_url;
-            attachmentsHtml += `
-                <div class="image-preview" onclick="viewImage('${imgUrl}')">
-                    <span class="image-hint"><i class="bi bi-person-badge"></i> 1x1 Image</span>
-                    <img src="${imgUrl}" alt="1x1 Image">
-                </div>
-            `;
+            const imgUrlSafe = safeImageUrl(request['2x2_url'] || request.twox2_url);
+            if (imgUrlSafe) {
+                attachmentsHtml += `
+                    <div class="image-preview" data-img-url="${escapeHtml(imgUrlSafe)}" onclick="viewImage(this.dataset.imgUrl)">
+                        <span class="image-hint"><i class="bi bi-person-badge"></i> 1x1 Image</span>
+                        <img src="${escapeHtml(imgUrlSafe)}" alt="1x1 Image">
+                    </div>
+                `;
+            }
         }
         if (showReadiedDoc && request.readied_document) {
-            attachmentsHtml += `
-                <div class="image-preview" onclick="viewImage('${request.readied_document}')">
-                    <span class="image-hint"><i class="bi bi-file-check-fill" style="color:#4CAF50;"></i> Ready Document</span>
-                    <img src="${request.readied_document}" alt="Ready Document" style="border:2px solid #4CAF50;">
-                </div>
-            `;
+            const readiedSafe = safeImageUrl(request.readied_document);
+            if (readiedSafe) {
+                attachmentsHtml += `
+                    <div class="image-preview" data-img-url="${escapeHtml(readiedSafe)}" onclick="viewImage(this.dataset.imgUrl)">
+                        <span class="image-hint"><i class="bi bi-file-check-fill" style="color:#4CAF50;"></i> Ready Document</span>
+                        <img src="${escapeHtml(readiedSafe)}" alt="Ready Document" style="border:2px solid #4CAF50;">
+                    </div>
+                `;
+            }
         }
 
         if (!attachmentsHtml) {
@@ -907,7 +921,8 @@
             return;
         }
 
-        wrap.innerHTML = filtered.map(item => {
+        window._renderedRequestItems = filtered;
+        wrap.innerHTML = filtered.map((item, idx) => {
             const status = getStatusStyles(item.status);
             const color = getSourceColor(item.table_source);
             const icon = getSourceIcon(item.table_source);
@@ -915,10 +930,8 @@
             const dateStr = item.date_submitted ? new Date(item.date_submitted).toLocaleDateString() : 'No date';
             const ref = 'Ref: ' + (item.id?.toString().substring(0, 8).toUpperCase() || 'N/A');
 
-            const itemDataJson = JSON.stringify(item).replace(/"/g, '&quot;');
-
             return `
-                <div class="request-card" onclick='showDetails(${itemDataJson})'>
+                <div class="request-card" data-item-idx="${idx}" onclick="showDetails(window._renderedRequestItems[Number(this.dataset.itemIdx)])">
                     <div class="card-accent" style="background:${color};"></div>
                     <div class="card-body-wrap">
                         <div class="card-header">
@@ -929,14 +942,14 @@
                                 <div class="header-info">
                                     <div class="request-title">${escapeHtml(item.display_name)}</div>
                                     <div class="post-meta">
-                                        <span class="source-label" style="color:${color};">${sourceLabel}</span>
-                                        <span class="date-text">&nbsp;•&nbsp;${dateStr}</span>
+                                        <span class="source-label" style="color:${color};">${escapeHtml(sourceLabel)}</span>
+                                        <span class="date-text">&nbsp;•&nbsp;${escapeHtml(dateStr)}</span>
                                     </div>
                                 </div>
                             </div>
-                            <div class="status-badge" style="background:${status.color};">${status.label}</div>
+                            <div class="status-badge" style="background:${status.color};">${escapeHtml(status.label)}</div>
                         </div>
-                        <div class="card-footer">${ref}</div>
+                        <div class="card-footer">${escapeHtml(ref)}</div>
                     </div>
                 </div>`;
         }).join('');
@@ -951,8 +964,13 @@
     }
 
     function escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     fetchAllRequests();

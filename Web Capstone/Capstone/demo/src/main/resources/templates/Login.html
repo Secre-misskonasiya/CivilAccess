@@ -8,9 +8,6 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <style>
   *, *::before, *::after {
@@ -650,6 +647,8 @@
     #otp-single-input { letter-spacing: 4px; font-size: 1.4rem; }
   }
 </style>
+<link rel="stylesheet" th:href="@{/css/buttons.css}" href="/css/buttons.css">
+<script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 <body>
 
@@ -855,21 +854,6 @@
   }
 
   // ============================================
-  // ⚡ OTP BYPASS LIST
-  // Emails in this list skip the admin 2FA / OTP step entirely.
-  // Keep this list short and remove entries you no longer trust.
-  // ============================================
-  const OTP_BYPASS_EMAILS = [
-    'silvestre.jhaypee12@gmail.com',
-    'depechemode19y@gmail.com'
-  ];
-
-  function isOtpBypassed(email) {
-    if (!email) return false;
-    return OTP_BYPASS_EMAILS.includes(email.trim().toLowerCase());
-  }
-
-  // ============================================
   // LOGIN FORM LOGIC
   // ============================================
 
@@ -884,8 +868,12 @@
   const emailRegex  = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   emailInput.addEventListener('input', () => { validateEmail(); updateLoginButton(); });
+  emailInput.addEventListener('change', () => { validateEmail(); updateLoginButton(); });
+  passwordInput.addEventListener('input', () => { updateLoginButton(); });
+  passwordInput.addEventListener('change', () => { updateLoginButton(); });
   emailInput.addEventListener('blur', function() {
     if (this.value.trim() !== '') validateEmail();
+    updateLoginButton();
   });
 
   function validateEmail() {
@@ -898,7 +886,7 @@
   }
 
   function updateLoginButton() {
-    const isEmailValid = emailInput.classList.contains('valid');
+    const isEmailValid = emailRegex.test(emailInput.value.trim());
     loginButton.disabled = !isEmailValid;
     loginButton.style.opacity = isEmailValid ? '1' : '0.55';
   }
@@ -930,31 +918,30 @@
     loginButton.disabled = true;
 
     try {
-      const response = await fetch(
-        '/check-admin-email?email='    + encodeURIComponent(email) +
-        '&password=' + encodeURIComponent(password)
-      );
+      const response = await fetch('/check-admin-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      });
 
       if (response.ok) {
-        // ---- OTP BYPASS CHECK ----
-        if (isOtpBypassed(email)) {
-          console.log('[OTP BYPASS] Skipping 2FA for:', email);
+        const statusText = (await response.text()).trim();
+        if (statusText === 'BYPASS_OTP') {
           isOtpVerified = true;
           loginForm.submit();
           return;
         }
-        // ---- NORMAL FLOW ----
         handleAdmin2FA(email);
       } else if (response.status === 403) {
         const message = await response.text();
         resetLoginButton();
         showError(message);
-      } else if (response.status === 401) {
+      } else if (response.status === 401 || response.status === 404) {
         showLoginError("Invalid email or password.");
         resetLoginButton();
       } else {
-        isOtpVerified = true;
-        loginForm.submit();
+        showLoginError("Unable to verify account. Please try again.");
+        resetLoginButton();
       }
     } catch (err) {
       console.error("Connection Error:", err);
@@ -1025,9 +1012,10 @@
     updateLoginButton();
   }
 
-  // Initial button state (disabled until valid email)
-  loginButton.disabled = true;
-  loginButton.style.opacity = '0.55';
+  // Initial button state + browser autofill sync
+  updateLoginButton();
+  setTimeout(() => { if (emailInput.value.trim()) validateEmail(); updateLoginButton(); }, 300);
+  setTimeout(() => { if (emailInput.value.trim()) validateEmail(); updateLoginButton(); }, 1000);
 
   // Password toggle
   const togglePassword = document.getElementById('togglePassword');

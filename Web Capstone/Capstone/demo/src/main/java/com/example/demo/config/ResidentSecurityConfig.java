@@ -62,12 +62,13 @@ public class ResidentSecurityConfig {
     @Order(0)   // <-- highest precedence, runs before the resident chain
     public SecurityFilterChain staticResourcesChain(HttpSecurity http) throws Exception {
         http
-            .securityMatcher("/css/**", "/js/**", "/images/**", "/webjars/**")
+            .securityMatcher("/css/**", "/js/**", "/images/**", "/icons/**", "/uploads/**", "/webjars/**")
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-            // no authentication, no CSRF needed for static content
+            // no authentication, no CSRF needed for static content; allow browser HTTP caching
             .csrf(csrf -> csrf.disable())
             .formLogin(form -> form.disable())
-            .httpBasic(basic -> basic.disable());
+            .httpBasic(basic -> basic.disable())
+            .headers(headers -> headers.cacheControl(cache -> cache.disable()));
 
         return http.build();
     }
@@ -89,13 +90,26 @@ public class ResidentSecurityConfig {
                 HttpServletRequest  request  = (HttpServletRequest)  req;
                 HttpServletResponse response = (HttpServletResponse) res;
 
+                String uri = request.getRequestURI();
+                // Keep resident forgot-password API publicly accessible
+                if (uri != null && uri.startsWith("/api/resident/forgot-password/")) {
+                    chain.doFilter(req, res);
+                    return;
+                }
+
                 HttpSession session = request.getSession(false);
                 boolean loggedIn   = session != null
                         && (session.getAttribute("residentId") != null
                             || session.getAttribute("adminAsResidentId") != null);
 
                 if (!loggedIn) {
-                    response.sendRedirect(request.getContextPath() + "/resident-login");
+                    if (uri != null && (uri.startsWith("/api/resident/") || uri.contains("/api/"))) {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"error\":\"Unauthorized\"}");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/resident-login");
+                    }
                     return;
                 }
 
@@ -105,16 +119,25 @@ public class ResidentSecurityConfig {
 
         // ── Paths that require a resident session ──
         registration.addUrlPatterns(
+            "/resident/announcements",
             "/resident/announcements/*",
+            "/resident/my-requests",
             "/resident/documents/*",
             "/resident/reservations/*",
             "/resident/rentals/*",
+            "/resident/contact",
+            "/resident/contact/*",
+            "/resident/emergency-alerts",
+            "/resident/emergency-alerts/*",
+            "/resident/facilities",
+            "/resident/facilities/*",
             "/resident/profile/*",
             "/resident/settings/*",
             "/resident-home/*",
             "/resident-profile/*",
             "/resident/safety-reports",
-            "/resident/safety-reports/*"
+            "/resident/safety-reports/*",
+            "/api/resident/*"
         );
 
         registration.setName("residentSessionFilter");

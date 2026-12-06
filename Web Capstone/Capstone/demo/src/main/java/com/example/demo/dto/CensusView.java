@@ -50,11 +50,11 @@ public interface CensusView {
     String    getVaccInfluenza();
     String    getVaccHpv();
     
-    // Boolean flags
-    boolean   isSeniorCitizen();
-    boolean   isPwd();
-    boolean   isSoloParent();
-    boolean   isRegisteredVoter();
-    boolean   is4psBeneficiary();
-    boolean   isIndigenousPeople();
+    // Boolean flags (boxed to prevent NPE on nullable DB columns)
+    Boolean   isSeniorCitizen();
+    Boolean   isPwd();
+    Boolean   isSoloParent();
+    Boolean   isRegisteredVoter();
+    Boolean   is4psBeneficiary();
+    Boolean   isIndigenousPeople();
 }

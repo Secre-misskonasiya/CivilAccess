@@ -7,10 +7,14 @@ import com.example.demo.model.DocumentRequest;
 import com.example.demo.repository.DocumentRequestRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DocumentRequestService {
@@ -62,14 +66,30 @@ public class DocumentRequestService {
         return repository.findByStatusOrderByIdDesc(status);
     }
 
+    public List<DocumentRequest> getByStatuses(Collection<String> statuses) {
+        return repository.findByStatusInOrderByIdDesc(statuses);
+    }
+
+    public Map<String, Integer> countAllByStatus() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (Object[] row : repository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).intValue());
+            }
+        }
+        return counts;
+    }
+
     public List<DocumentRequest> searchRequests(String query) {
         return repository.findByFullNameContainingIgnoreCaseOrDocumentTypeContainingIgnoreCase(query, query);
     }
 
+    @Transactional
     public DocumentRequest updateStatus(Long id, String newStatus, String processedBy) {
         DocumentRequest request = repository.findById(id)
             .orElseThrow(() -> new RuntimeException("Request not found: " + id));
 
+        String previousStatus = request.getStatus();
         request.setStatus(newStatus);
 
         if (processedBy != null && !processedBy.isBlank()) {
@@ -79,18 +99,22 @@ public class DocumentRequestService {
 
         DocumentRequest saved = repository.save(request);
 
-        // Auto-record ₱30 document fee income when a request is marked READY
-        if ("READY".equalsIgnoreCase(newStatus)) {
+        // Auto-record ₱30 document fee income only on first transition to READY
+        boolean alreadyCredited = "READY".equalsIgnoreCase(previousStatus)
+                || "RESOLVED".equalsIgnoreCase(previousStatus);
+        if ("READY".equalsIgnoreCase(newStatus) && !alreadyCredited) {
             recordDocumentFeeIncome(saved);
         }
 
         return saved;
     }
 
+    @Transactional
     public DocumentRequest updateReadiedDocument(Long id, String readiedDocumentUrl, String processedBy) {
         DocumentRequest request = repository.findById(id)
             .orElseThrow(() -> new RuntimeException("Request not found: " + id));
 
+        String previousStatus = request.getStatus();
         request.setReadiedDocumentUrl(readiedDocumentUrl);
         request.setStatus("READY");
 
@@ -101,8 +125,12 @@ public class DocumentRequestService {
 
         DocumentRequest saved = repository.save(request);
 
-        // Auto-record ₱30 document fee income when document is uploaded and marked READY
-        recordDocumentFeeIncome(saved);
+        // Auto-record ₱30 document fee income only if not already READY/RESOLVED
+        boolean alreadyCredited = "READY".equalsIgnoreCase(previousStatus)
+                || "RESOLVED".equalsIgnoreCase(previousStatus);
+        if (!alreadyCredited) {
+            recordDocumentFeeIncome(saved);
+        }
 
         return saved;
     }

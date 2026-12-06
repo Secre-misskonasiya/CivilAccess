@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -30,6 +31,8 @@ import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.SafetyReportService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 @Controller
 @RequestMapping("/safety-reports")
@@ -43,6 +46,13 @@ public class SafetyReportsController {
 
     @Autowired
     private ActivityLogService activityLogService;
+
+    @Autowired
+    private com.example.demo.repository.ResidentUserRepository residentUserRepository;
+
+    @Autowired
+    @Qualifier("dashboardQueryExecutor")
+    private Executor queryExecutor;
 
     @GetMapping
     public String viewSafetyReports(
@@ -62,14 +72,14 @@ public class SafetyReportsController {
 
         // Redirect TREASURER to dashboard.
         if ("TREASURER".equalsIgnoreCase(role)) {
-            return "redirect:/dashboard";
+            return "redirect:/home";
         }
 
         model.addAttribute("newAdmin", new AdminUser());
         model.addAttribute("currentUser", name);
         model.addAttribute("currentrole", role);
 
-        List<SafetyReports> allReports = safetyReportService.getAllReports();
+        List<SafetyReports> allReports = safetyReportService.getAllReportSummaries();
 
         // INCOMING
         List<SafetyReports> incomingReports = allReports.stream()
@@ -211,6 +221,29 @@ public class SafetyReportsController {
         response.put("imageUrl", report.getImageUrl());
         response.put("timeSubmitted", report.getTimeSubmitted() != null ? report.getTimeSubmitted().toString() : null);
 
+        // Resolve the reporter's actual resident account so the modal badge reflects
+        // the real verification state (not just membership in the Senior/PWD list).
+        boolean reporterFound = false;
+        boolean reporterVerified = false;
+        boolean reporterSenior = false;
+        boolean reporterPwd = false;
+        if (report.getUserId() != null) {
+            com.example.demo.model.ResidentUser reporter =
+                    residentUserRepository.findById(report.getUserId()).orElse(null);
+            if (reporter != null) {
+                reporterFound = true;
+                reporterVerified = "VERIFIED".equalsIgnoreCase(reporter.getAccount_status());
+                if (reporterVerified) {
+                    reporterSenior = Boolean.TRUE.equals(reporter.isSenior());
+                    reporterPwd = Boolean.TRUE.equals(reporter.isPwd());
+                }
+            }
+        }
+        response.put("reporterFound", reporterFound);
+        response.put("reporterVerified", reporterVerified);
+        response.put("reporterIsSenior", reporterSenior);
+        response.put("reporterIsPwd", reporterPwd);
+
         return ResponseEntity.ok(response);
     }
 
@@ -226,24 +259,23 @@ public class SafetyReportsController {
             return ResponseEntity.status(403).build();
         }
 
-        List<SafetyReports> allReports = safetyReportService.getAllReports();
+        List<Object[]> mapRows = safetyReportService.getMapPointsWithoutImage();
 
-        List<Map<String, Object>> result = allReports.stream()
-                .filter(r -> r.getLatitude() != null && r.getLongitude() != null)
+        List<Map<String, Object>> result = mapRows.stream()
                 .map(r -> {
                     Map<String, Object> m = new HashMap<>();
 
-                    m.put("id", r.getId());
-                    m.put("title", r.getTitle() != null ? r.getTitle() : "Untitled");
-                    m.put("location", r.getLocation() != null ? r.getLocation() : "No location");
-                    m.put("type", r.getType() != null ? r.getType() : "Safety");
-                    m.put("priority", r.getPriority() != null ? r.getPriority() : "LOW");
-                    m.put("status", r.getStatus() != null ? r.getStatus() : "INCOMING");
-                    m.put("reporterName", r.getReporterName() != null ? r.getReporterName() : "N/A");
-                    m.put("dateSubmitted", r.getDateSubmitted() != null ? r.getDateSubmitted().toString() : null);
-                    m.put("description", r.getDescription() != null ? r.getDescription() : "");
-                    m.put("latitude", r.getLatitude());
-                    m.put("longitude", r.getLongitude());
+                    m.put("id", r[0]);
+                    m.put("title", r[1] != null ? r[1] : "Untitled");
+                    m.put("location", r[2] != null ? r[2] : "No location");
+                    m.put("type", r[3] != null ? r[3] : "Safety");
+                    m.put("priority", r[4] != null ? r[4] : "LOW");
+                    m.put("status", r[5] != null ? r[5] : "INCOMING");
+                    m.put("reporterName", r[6] != null ? r[6] : "N/A");
+                    m.put("dateSubmitted", r[7] != null ? r[7].toString() : null);
+                    m.put("description", r[8] != null ? r[8] : "");
+                    m.put("latitude", r[9]);
+                    m.put("longitude", r[10]);
 
                     return m;
                 })
@@ -265,50 +297,28 @@ public class SafetyReportsController {
             return ResponseEntity.status(403).build();
         }
 
-        List<SafetyReports> allReports = safetyReportService.getAllReports();
+        CompletableFuture<Map<String, Long>> countsFuture = CompletableFuture.supplyAsync(
+                safetyReportService::getStatusCounts, queryExecutor);
+        CompletableFuture<List<Object[]>> newRowsFuture = CompletableFuture.supplyAsync(
+                () -> safetyReportService.getNewIncomingSummariesAfter(lastId), queryExecutor);
 
-        List<SafetyReports> newReports = allReports.stream()
-                .filter(r -> r.getId() > lastId
-                        && "INCOMING".equalsIgnoreCase(r.getStatus()))
-                .sorted(Comparator
-                        .comparing(
-                                SafetyReports::getDateSubmitted,
-                                Comparator.nullsLast(Comparator.reverseOrder()))
-                        .thenComparing(
-                                Comparator.comparing(
-                                        SafetyReports::getId,
-                                        Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+        Map<String, Long> rawCounts = countsFuture.join();
+        List<Object[]> newRows = newRowsFuture.join();
 
         Map<String, Long> counts = new HashMap<>();
+        counts.put("incoming", rawCounts.getOrDefault("incoming", 0L));
+        counts.put("approved", rawCounts.getOrDefault("approved", 0L));
+        counts.put("inprogress",
+                rawCounts.getOrDefault("in_progress", 0L) + rawCounts.getOrDefault("inprogress", 0L));
+        counts.put("resolved", rawCounts.getOrDefault("resolved", 0L));
+        counts.put("cancelled_rejected",
+                rawCounts.getOrDefault("rejected", 0L) + rawCounts.getOrDefault("cancelled", 0L));
 
-        counts.put("incoming", allReports.stream()
-                .filter(r -> "INCOMING".equalsIgnoreCase(r.getStatus()))
-                .count());
-
-        counts.put("approved", allReports.stream()
-                .filter(r -> "APPROVED".equalsIgnoreCase(r.getStatus()))
-                .count());
-
-        counts.put("inprogress", allReports.stream()
-                .filter(r -> "IN_PROGRESS".equalsIgnoreCase(r.getStatus())
-                        || "INPROGRESS".equalsIgnoreCase(r.getStatus()))
-                .count());
-
-        counts.put("resolved", allReports.stream()
-                .filter(r -> "RESOLVED".equalsIgnoreCase(r.getStatus()))
-                .count());
-
-        counts.put("cancelled_rejected", allReports.stream()
-                .filter(r -> "REJECTED".equalsIgnoreCase(r.getStatus())
-                        || "CANCELLED".equalsIgnoreCase(r.getStatus()))
-                .count());
-
-        List<Map<String, Object>> reportList = newReports.stream()
+        List<Map<String, Object>> reportList = newRows.stream()
                 .map(r -> {
                     Map<String, Object> m = new HashMap<>();
-                    m.put("id", r.getId());
-                    m.put("title", r.getTitle());
+                    m.put("id", r[0]);
+                    m.put("title", r[1]);
                     return m;
                 })
                 .collect(Collectors.toList());

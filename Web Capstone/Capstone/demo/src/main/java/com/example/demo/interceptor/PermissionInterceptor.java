@@ -1,6 +1,7 @@
 package com.example.demo.interceptor;
 
 import java.security.Principal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.example.demo.model.AdminUser;
-import com.example.demo.repository.AdminUserRepository;
+import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.SystemSettingsService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,20 +19,36 @@ import jakarta.servlet.http.HttpServletResponse;
 public class PermissionInterceptor implements HandlerInterceptor {
 
     @Autowired private SystemSettingsService settingsService;
-    @Autowired private AdminUserRepository adminUserRepository;
+    @Autowired private AdminUserServices adminUserService;
 
-    // Maps URL path → section name (must match your saved keys)
-    private static final Map<String, String> PATH_TO_SECTION = Map.of(
-        "/home",             "Dashboard",
-        "/accounts",         "Accounts",
-        "/blotter",          "Blotter",
-        "/documents",        "Documents",
-        "/announcements",    "Announcements",
-        "/sos-monitoring",   "SoS_Monitoring",
-        "/safety-reports",   "Safety_Reports",
-        "/program-planner",  "Program_Planner",
-        "/system-settings",  "System_Settings"
-    );
+    // Maps URL route prefix → section name (must match saved perm.<ROLE>.<SECTION> keys)
+    private static final Map<String, String> PREFIX_TO_SECTION = new LinkedHashMap<>();
+    static {
+        PREFIX_TO_SECTION.put("/requests-blotter",  "Blotter");
+        PREFIX_TO_SECTION.put("/requests-document", "Documents");
+        PREFIX_TO_SECTION.put("/program-planner",   "Program_Planner");
+        PREFIX_TO_SECTION.put("/program-calendar",  "Program_Planner");
+        PREFIX_TO_SECTION.put("/api/calendar",      "Program_Planner");
+        PREFIX_TO_SECTION.put("/system-settings",   "System_Settings");
+        PREFIX_TO_SECTION.put("/api/settings",      "System_Settings");
+        PREFIX_TO_SECTION.put("/sos-monitoring",    "SoS_Monitoring");
+        PREFIX_TO_SECTION.put("/safety-reports",    "Safety_Reports");
+        PREFIX_TO_SECTION.put("/announcements",     "Announcements");
+        PREFIX_TO_SECTION.put("/accounts",          "Accounts");
+        PREFIX_TO_SECTION.put("/account",           "Accounts");
+        PREFIX_TO_SECTION.put("/home",              "Dashboard");
+    }
+
+    private String resolveSection(String path) {
+        if (path == null) return null;
+        for (Map.Entry<String, String> entry : PREFIX_TO_SECTION.entrySet()) {
+            String prefix = entry.getKey();
+            if (path.equals(prefix) || path.startsWith(prefix + "/")) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -39,22 +56,43 @@ public class PermissionInterceptor implements HandlerInterceptor {
         if (principal == null) return true; // not logged in, let Spring Security handle it
 
         String path = request.getRequestURI();
-        String section = PATH_TO_SECTION.get(path);
+        String section = resolveSection(path);
         if (section == null) return true; // not a restricted page
 
-        AdminUser admin = adminUserRepository.findByEmailIgnoreCase(principal.getName()).orElse(null);
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
         if (admin == null) return true;
 
-        String role = admin.getRole(); // e.g. "SECRETARY", "TREASURER", "BARANGAY-CAPTAIN"
+        if ("Archived".equalsIgnoreCase(admin.getEmpstatus())) {
+            if (path.startsWith("/api/") || path.contains("/api/")) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Account archived");
+            } else {
+                response.sendRedirect("/logout");
+            }
+            return false;
+        }
+
+        String rawRole = admin.getRole();
+        if (rawRole == null || rawRole.isBlank()) {
+            response.sendRedirect("/user-profile");
+            return false;
+        }
 
         // ADMIN always has full access
-        if ("ADMIN".equalsIgnoreCase(role)) return true;
+        if ("ADMIN".equalsIgnoreCase(rawRole)) return true;
 
-        String key = "perm." + role + "." + section;
+        String normalizedRole = rawRole.trim().toUpperCase().replace(" ", "-");
+        String key = "perm." + normalizedRole + "." + section;
         String allowed = settingsService.get(key, "true");
 
         if (!"true".equals(allowed)) {
-            response.sendRedirect("/home"); // or "/home"
+            if (path.startsWith("/api/") || path.contains("/api/")) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Access denied");
+            } else if ("/home".equals(path)) {
+                // Avoid infinite /home -> /home redirect loop when Dashboard is disabled
+                response.sendRedirect("/user-profile");
+            } else {
+                response.sendRedirect("/home");
+            }
             return false;
         }
 

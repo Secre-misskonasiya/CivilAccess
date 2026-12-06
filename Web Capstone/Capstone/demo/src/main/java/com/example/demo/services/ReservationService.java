@@ -7,7 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -15,6 +19,20 @@ public class ReservationService {
 
     @Autowired
     private ReservationRepository reservationRepository;
+
+    public List<Reservation> getAllReservationsOrdered() {
+        return reservationRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    public Map<String, Integer> countAllByStatus() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (Object[] row : reservationRepository.countGroupedByStatus()) {
+            if (row[0] != null && row[1] != null) {
+                counts.put(row[0].toString(), ((Number) row[1]).intValue());
+            }
+        }
+        return counts;
+    }
 
     // New status-based methods for the tabs
     public List<Reservation> getIncomingReservations() {
@@ -75,9 +93,22 @@ public class ReservationService {
         if (reservation.getTimeTo() == null || reservation.getTimeTo().trim().isEmpty()) {
             throw new IllegalArgumentException("End time is required");
         }
-        // Check for conflicts
-        if (reservationRepository.existsConflict(reservation.getCourt(), reservation.getDate(), reservation.getTimeFrom(), reservation.getTimeTo())) {
-            throw new IllegalStateException("This time slot is already booked for the selected court. Please choose another time.");
+        String timeFrom = reservation.getTimeFrom().trim();
+        String timeTo = reservation.getTimeTo().trim();
+        reservation.setTimeFrom(timeFrom);
+        reservation.setTimeTo(timeTo);
+        try {
+            if (!LocalTime.parse(timeFrom).isBefore(LocalTime.parse(timeTo))) {
+                throw new IllegalArgumentException("End time must be after start time");
+            }
+        } catch (DateTimeParseException e) {
+            if (timeFrom.compareTo(timeTo) >= 0) {
+                throw new IllegalArgumentException("End time must be after start time");
+            }
+        }
+        // Check for overlapping conflicts
+        if (reservationRepository.existsConflict(reservation.getCourt(), reservation.getDate(), timeFrom, timeTo)) {
+            throw new IllegalStateException("This time slot overlaps with an existing booking for the selected court. Please choose another time.");
         }
 
         // Set default status if not set

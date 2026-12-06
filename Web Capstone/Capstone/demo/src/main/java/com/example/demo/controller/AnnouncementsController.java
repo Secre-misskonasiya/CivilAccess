@@ -53,7 +53,7 @@ public class AnnouncementsController {
         model.addAttribute("currentrole", admin.getRole());
         model.addAttribute("currentstatus", admin.getEmpstatus());
 
-        List<Announcements> all = announcementsService.getAllAnnouncements();
+        List<Announcements> all = announcementsService.getAllAnnouncementSummaries();
 
         // Sort active announcements: HIGH priority first, then by date newest first
         List<Announcements> active = all.stream()
@@ -87,12 +87,28 @@ public class AnnouncementsController {
     // =========================================================
     // POLLING ENDPOINT - Sorted by date/time
     // =========================================================
+    private AdminUser getActiveAdmin(Principal principal) {
+        if (principal == null) return null;
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        if (admin == null || "Archived".equalsIgnoreCase(admin.getEmpstatus())) return null;
+        return admin;
+    }
+
+    private AdminUser getAnnouncementManager(Principal principal) {
+        AdminUser admin = getActiveAdmin(principal);
+        if (admin == null) return null;
+        String role = admin.getRole() != null ? admin.getRole().toUpperCase() : "";
+        if (!java.util.Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF").contains(role)) return null;
+        return admin;
+    }
+
     @GetMapping("/api/poll")
     @ResponseBody
-    public Map<String, Object> pollAnnouncements() {
+    public ResponseEntity<Map<String, Object>> pollAnnouncements(Principal principal) {
+        if (getActiveAdmin(principal) == null) return ResponseEntity.status(403).build();
         Map<String, Object> response = new HashMap<>();
         
-        List<Announcements> all = announcementsService.getAllAnnouncements();
+        List<Announcements> all = announcementsService.getAllAnnouncementSummaries();
         
         // Active announcements - sorted: HIGH priority first, then newest date first
         List<Announcements> active = all.stream()
@@ -142,12 +158,13 @@ public class AnnouncementsController {
         response.put("activeCount", active.size());
         response.put("archivedCount", archived.size());
         
-        return response;
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> getAnnouncement(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getAnnouncement(@PathVariable Long id, Principal principal) {
+        if (getActiveAdmin(principal) == null) return ResponseEntity.status(403).build();
         Announcements a = announcementsService.getAnnouncementById(id);
         if (a == null) return ResponseEntity.notFound().build();
 
@@ -172,10 +189,12 @@ public class AnnouncementsController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAnnouncementManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         Announcements a = announcementsService.getAnnouncementById(id);
         if (a == null) return ResponseEntity.notFound().build();
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
         a.setPriority(priority);
         announcementsService.saveAnnouncement(a);
 
@@ -195,7 +214,8 @@ public class AnnouncementsController {
             Principal principal,
             HttpServletRequest request) throws java.io.IOException {
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        AdminUser admin = getAnnouncementManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
 
         announcement.setCreatedBy(admin.getId());
         announcement.setDatePosted(LocalDateTime.now());
@@ -223,10 +243,11 @@ public class AnnouncementsController {
             Principal principal,
             HttpServletRequest request) throws java.io.IOException {
 
+        AdminUser admin = getAnnouncementManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         Announcements existing = announcementsService.getAnnouncementById(id);
         if (existing == null) return ResponseEntity.notFound().build();
-
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
 
         existing.setTitle(announcement.getTitle());
         existing.setContent(announcement.getContent());
@@ -250,10 +271,12 @@ public class AnnouncementsController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAnnouncementManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         Announcements a = announcementsService.getAnnouncementById(id);
         if (a == null) return ResponseEntity.notFound().build();
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
         a.setStatus("ARCHIVED");
         announcementsService.saveAnnouncement(a);
 
@@ -273,10 +296,12 @@ public class AnnouncementsController {
             Principal principal,
             HttpServletRequest request) {
 
+        AdminUser admin = getAnnouncementManager(principal);
+        if (admin == null) return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+
         Announcements a = announcementsService.getAnnouncementById(id);
         if (a == null) return ResponseEntity.notFound().build();
 
-        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
         a.setStatus("ACTIVE");
         announcementsService.saveAnnouncement(a);
 
