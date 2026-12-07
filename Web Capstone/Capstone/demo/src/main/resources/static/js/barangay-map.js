@@ -157,49 +157,74 @@
 
     /**
      * Fixes Leaflet.heat camera pan/zoom drift & snap-back:
-     * Overrides zoom CSS transform drift on the canvas and redraws synchronously
-     * in geographic coordinates across move, zoom, zoomend, viewreset, and resize.
+     * Keeps canvas transform synchronized during CSS zoom animations and
+     * redraws cleanly in geographic coordinates once pan/zoom completes.
      */
     function bindAnchoredHeatmap(map, heatLayer) {
         if (!map || !heatLayer) return function () {};
 
         let rafId = null;
-        const redraw = function () {
-            if (!map.hasLayer(heatLayer)) return;
+        let isZooming = false;
+
+        const syncReset = function () {
+            if (!map.hasLayer(heatLayer) || !heatLayer._canvas) return;
+            heatLayer._canvas.style.transformOrigin = '0 0';
+            if (typeof heatLayer._reset === 'function') {
+                heatLayer._reset();
+            }
+        };
+
+        const schedulePanReset = function () {
+            if (isZooming || !map.hasLayer(heatLayer)) return;
             if (rafId) cancelAnimationFrame(rafId);
             rafId = requestAnimationFrame(function () {
                 rafId = null;
-                if (heatLayer._canvas && map.hasLayer(heatLayer)) {
-                    // Reset any leftover Leaflet CSS scale/translate before redrawing at exact pixel origin
-                    heatLayer._canvas.style.transformOrigin = '0 0';
-                    if (typeof heatLayer._reset === 'function') {
-                        heatLayer._reset();
-                    }
-                }
+                if (!isZooming) syncReset();
             });
         };
 
-        // Prevent Leaflet's zoom animation wrapper from scaling the stale heatmap bitmap during zoom transitions
+        const onZoomStart = function () { isZooming = true; };
+        const onZoomEnd = function () {
+            isZooming = false;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            syncReset();
+        };
+
+        // Keep Leaflet's zoom animation scaling + translation aligned with tiles
         if (typeof heatLayer._animateZoom === 'function' && !heatLayer._caPatchedZoom) {
             heatLayer._caPatchedZoom = true;
             heatLayer._animateZoom = function (e) {
-                const topLeft = map._latLngToNewLayerPoint(map.getBounds().getNorthWest(), e.zoom, e.center);
-                L.DomUtil.setPosition(this._canvas, topLeft);
+                const scale = map.getZoomScale(e.zoom);
+                const offset = map._getCenterOffset(e.center)._multiplyBy(-scale).subtract(map._getMapPanePos());
+                if (L.DomUtil.setTransform) {
+                    L.DomUtil.setTransform(this._canvas, offset, scale);
+                } else {
+                    this._canvas.style[L.DomUtil.TRANSFORM] = L.DomUtil.getTranslateString(offset) + ' scale(' + scale + ')';
+                }
             };
         }
 
-        const events = ['move', 'zoom', 'zoomend', 'moveend', 'viewreset', 'resize'];
-        events.forEach(function (ev) { map.on(ev, redraw); });
+        map.on('zoomstart', onZoomStart);
+        map.on('zoomend', onZoomEnd);
+        map.on('move', schedulePanReset);
+        map.on('moveend', onZoomEnd);
+        map.on('viewreset', onZoomEnd);
+        map.on('resize', onZoomEnd);
 
         // Initial aligned paint
-        redraw();
+        syncReset();
 
         return function detach() {
             if (rafId) {
                 cancelAnimationFrame(rafId);
                 rafId = null;
             }
-            events.forEach(function (ev) { map.off(ev, redraw); });
+            map.off('zoomstart', onZoomStart);
+            map.off('zoomend', onZoomEnd);
+            map.off('move', schedulePanReset);
+            map.off('moveend', onZoomEnd);
+            map.off('viewreset', onZoomEnd);
+            map.off('resize', onZoomEnd);
         };
     }
 

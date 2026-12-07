@@ -1165,14 +1165,6 @@
 
     <!-- Search / Filter / Export -->
     <div class="search-bar-area">
-        <div class="ca-scope-toggle" role="group" aria-label="Report Scope">
-            <button type="button" class="ca-scope-btn active" data-scope="general" onclick="setReportScope('general')">
-                <i class="bi bi-exclamation-triangle-fill"></i> General Incidents
-            </button>
-            <button type="button" class="ca-scope-btn" data-scope="crime" onclick="setReportScope('crime')">
-                <i class="bi bi-shield-exclamation"></i> Crime Reports
-            </button>
-        </div>
         <div class="search-input-wrap">
             <span class="search-icon"><i class="bi bi-search"></i></span>
             <input type="text" id="report-search" placeholder="Search reports by title, location, or reporter...">
@@ -1182,7 +1174,7 @@
                 <i class="bi bi-funnel"></i> Filter by Type
             </button>
             <ul class="dropdown-menu" aria-labelledby="typeFilterDropdown" id="typeFilterMenu">
-                <li><a class="dropdown-item" href="#" data-type="all">All General Types</a></li>
+                <li><a class="dropdown-item" href="#" data-type="all">All Types</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="#" data-type="Fire Emergency">Fire Emergency</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Flood">Flood</a></li>
@@ -1926,15 +1918,11 @@
 
         const dropdownBtn = document.getElementById('typeFilterDropdown');
         if (currentReportScope === 'crime') {
-            currentTypeFilter = 'all';
-            if (dropdownBtn) {
+            if (dropdownBtn && document.querySelector('#tab-incidentmap:not(.d-none)')) {
                 dropdownBtn.innerHTML = '<i class="bi bi-shield-exclamation"></i> Crime Only';
             }
         } else {
-            if (isCrimeReportType(currentTypeFilter)) {
-                currentTypeFilter = 'all';
-            }
-            if (dropdownBtn) {
+            if (dropdownBtn && document.querySelector('#tab-incidentmap:not(.d-none)')) {
                 const label = currentTypeFilter === 'all' ? 'All General Types' : currentTypeFilter;
                 dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${label}`;
             }
@@ -1969,16 +1957,15 @@
             }
             const typeCell = row.querySelector('.type-cell');
             const typeText = typeCell ? typeCell.innerText.trim() : '';
-            const matchScope = matchesCurrentScope(typeText);
 
             let matchType = true;
-            if (currentReportScope === 'general' && currentTypeFilter !== 'all') {
+            if (currentTypeFilter !== 'all') {
                 matchType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
             }
 
             const text = row.textContent.toLowerCase();
             const matchesSearch = text.includes(searchValue);
-            row.style.display = (matchScope && matchesSearch && matchType) ? '' : 'none';
+            row.style.display = (matchesSearch && matchType) ? '' : 'none';
         });
     }
 
@@ -1998,18 +1985,28 @@
         applyTypeFilter();
     });
 
-    // Type filter dropdown - Event delegation (Crime selection stays isolated from General)
+    // Type filter dropdown - Event delegation
     document.getElementById('typeFilterMenu').addEventListener('click', function(e) {
         const item = e.target.closest('.dropdown-item');
         if (!item) return;
         e.preventDefault();
-        const selectedType = item.getAttribute('data-type');
-        if (isCrimeReportType(selectedType)) {
-            setReportScope('crime');
-            return;
+        const selectedType = item.getAttribute('data-type') || 'all';
+        currentTypeFilter = selectedType;
+        const dropdownBtn = document.getElementById('typeFilterDropdown');
+        if (dropdownBtn) {
+            const label = selectedType === 'all' ? 'Filter by Type' : selectedType;
+            dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${label}`;
         }
-        currentTypeFilter = selectedType || 'all';
-        setReportScope('general');
+        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
+        if (activePanel && activePanel.id === 'tab-incidentmap') {
+            if (isCrimeReportType(selectedType)) {
+                setReportScope('crime');
+            } else {
+                setReportScope('general');
+            }
+        } else {
+            applyTypeFilter();
+        }
     });
 
     // ============================================
@@ -3010,12 +3007,15 @@ function exportMapSummaryPDF() {
 
     function flyToHotspot(lat, lng) {
         if (!incidentMapInstance) return;
-        incidentMapInstance.setView([lat, lng], 16, { animate: true });
-        if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
-            incidentMapInstance.once('moveend', () => {
-                if (heatmapLayer && typeof heatmapLayer._reset === 'function') heatmapLayer._reset();
-            });
+        if (heatmapVisible) {
+            // Instant transition without animated CSS transform drift while Crime Heatmap is visible
+            incidentMapInstance.setView([lat, lng], 16, { animate: false });
+            if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
+                heatmapLayer._reset();
+            }
+            return;
         }
+        incidentMapInstance.setView([lat, lng], 16, { animate: true });
     }
 
     function getCrimeHeatmapPoints() {
