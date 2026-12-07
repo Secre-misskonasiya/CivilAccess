@@ -38,8 +38,8 @@
     ];
 
     const SAN_SEBASTIAN_CENTER = [14.4164, 120.8949];
-    // Wide enough around Barangay San Sebastian (~6.3 km x 10 km) so wide desktop maps can pan 2D freely at zoom 14-16 while blocking world pan-out
-    const SAN_SEBASTIAN_BOUNDS = [[14.3880, 120.8480], [14.4450, 120.9420]];
+    // Tight local lock bounds around Barangay San Sebastian (~450 m margin around polygon; stays strictly local to Brgy. San Sebastian, Kawit)
+    const SAN_SEBASTIAN_BOUNDS = [[14.4050, 120.8815], [14.4280, 120.9085]];
 
     const INCIDENT_CATEGORIES = [
         { key: 'crime',          label: 'Crime & Security', color: '#7b1fa2', icon: 'bi-shield-exclamation' },
@@ -123,16 +123,9 @@
         if (!map || typeof L === 'undefined') return null;
         const options = opts || {};
         const polyBounds = L.latLngBounds(SAN_SEBASTIAN_POLYGON);
-        let bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
-        if (Array.isArray(options.includePoint) && options.includePoint.length === 2) {
-            const pLat = parseFloat(options.includePoint[0]);
-            const pLng = parseFloat(options.includePoint[1]);
-            if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
-                bounds.extend([pLat, pLng]);
-                bounds = bounds.pad(0.08);
-            }
-        }
-        const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
+        // Always lock strictly to Barangay San Sebastian bounds (never stretch lock radius to remote pins outside Kawit)
+        const bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
+        const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 15;
         const maxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 19;
         let isLocked = options.defaultLocked === true;
         let lockApplyTimer = null;
