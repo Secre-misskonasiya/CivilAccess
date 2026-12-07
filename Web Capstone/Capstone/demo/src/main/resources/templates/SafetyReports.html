@@ -1127,7 +1127,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" defer></script>
-<script th:src="@{/js/barangay-map.js(v=20261207b)}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261207c)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Safety Reports</title>
@@ -3080,12 +3080,20 @@ function exportMapSummaryPDF() {
                 }
                 return true;
             })
-            .map(r => {
-                const prio = (r.priority || '').toUpperCase();
-                const intensity = (prio === 'CRITICAL' || prio === 'HIGH') ? 1.0
-                                : prio === 'MEDIUM' ? 0.6 : 0.35;
-                return [r.latitude, r.longitude, intensity];
-            });
+            .map(r => [r.latitude, r.longitude, 1]); // every crime counts equally
+    }
+
+    // The busiest ~55 m cell becomes "fully dark"
+    function getHeatmapMax(points) {
+        const CELL = 0.0012; // ~130 m, roughly the size of one heat blob
+        const cells = {};
+        let peak = 1;
+        points.forEach(p => {
+            const key = Math.round(p[0] / CELL) + '_' + Math.round(p[1] / CELL);
+            cells[key] = (cells[key] || 0) + 1;
+            if (cells[key] > peak) peak = cells[key];
+        });
+        return Math.max(peak, 4); // a lone crime stays pale yellow/orange
     }
 
     function disableHeatmapLayer() {
@@ -3120,19 +3128,17 @@ function exportMapSummaryPDF() {
                 return;
             }
 
-            // Mark heatmap active FIRST and remove any existing pin cluster layer cleanly
             heatmapVisible = true;
             if (markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
                 incidentMapInstance.removeLayer(markerClusterGroup);
             }
 
-            // Force Crime Only scope so general incidents are kept strictly separate
+            // Force Crime Only scope so general incidents stay separate
             if (currentReportScope !== 'crime') {
                 setReportScope('crime', true);
                 renderIncidentMapMarkers();
             }
 
-            // Ensure crime icons remain removed while heatmap is active
             if (markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
                 incidentMapInstance.removeLayer(markerClusterGroup);
             }
@@ -3140,11 +3146,14 @@ function exportMapSummaryPDF() {
             if (heatmapDetachFn) { heatmapDetachFn(); heatmapDetachFn = null; }
             if (heatmapLayer) { incidentMapInstance.removeLayer(heatmapLayer); heatmapLayer = null; }
 
+            const heatMax = getHeatmapMax(points);
+
             if (window.CivilAccessMap && typeof CivilAccessMap.createStableHeatLayer === 'function') {
                 heatmapLayer = CivilAccessMap.createStableHeatLayer(points, {
                     pane: 'crimeHeatmapPane',
                     radius: 38,
                     blur: 24,
+                    max: heatMax,
                     gradient: { 0.0: '#fff59d', 0.25: '#ffeb3b', 0.55: '#ff9800', 0.82: '#e53935', 1.0: '#b71c1c' }
                 }).addTo(incidentMapInstance);
             } else if (typeof L.heatLayer === 'function') {
@@ -3153,6 +3162,7 @@ function exportMapSummaryPDF() {
                     radius: 38,
                     blur: 24,
                     maxZoom: 17,
+                    max: heatMax,
                     gradient: { 0.25: '#ffeb3b', 0.55: '#ff9800', 0.85: '#e53935', 1.0: '#b71c1c' }
                 }).addTo(incidentMapInstance);
             }
@@ -3368,7 +3378,11 @@ function exportMapSummaryPDF() {
         document.getElementById('map-visible-count').textContent = filtered.length;
 
         if (heatmapVisible && heatmapLayer) {
-            heatmapLayer.setLatLngs(getCrimeHeatmapPoints());
+            const pts = getCrimeHeatmapPoints();
+            if (typeof heatmapLayer.setOptions === 'function') {
+                heatmapLayer.setOptions({ max: getHeatmapMax(pts) });
+            }
+            heatmapLayer.setLatLngs(pts);
         }
 
         if (filtered.length === 0) {

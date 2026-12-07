@@ -410,145 +410,160 @@
      * at zoomend, so the heat spots stay glued to their coordinates.
      */
     function createStableHeatLayer(points, opts) {
-        const Layer = L.Layer.extend({
-            initialize: function (pts, o) {
-                this._latlngs = pts || [];
-                L.setOptions(this, Object.assign({
-                    radius: 38, blur: 24, minOpacity: 0.25, pane: 'overlayPane',
-                    gradient: { 0.0: '#fff59d', 0.25: '#ffeb3b', 0.55: '#ff9800', 0.82: '#e53935', 1.0: '#b71c1c' }
-                }, o || {}));
-                this._animating = false;
-            },
-            setLatLngs: function (pts) { this._latlngs = pts || []; this._redraw(); return this; },
-            onAdd: function (map) {
-                this._map = map;
-                const pane = map.getPane(this.options.pane) || map.getPane('overlayPane');
-                this._canvas = L.DomUtil.create('canvas', 'ca-heat-canvas');
-                this._canvas.style.pointerEvents = 'none';
-                this._canvas.style.position = 'absolute';
-                this._canvas.style.top = '0';
-                this._canvas.style.left = '0';
-                this._alpha = document.createElement('canvas');
-                pane.appendChild(this._canvas);
-                this._buildPalette();
-                this._buildStamp();
-                this._loader = L.DomUtil.create('div', 'ca-heat-loading', map.getContainer());
-                this._loader.innerHTML = '<span class="ca-heat-spinner"></span> Updating heatmap…';
-                map.on('movestart zoomstart', this._hide, this);
-                map.on('zoomanim', this._hide, this);
-                map.on('moveend zoomend viewreset resize', this._schedule, this);
-                this._redraw();
-            },
-            onRemove: function (map) {
-                map.off('movestart zoomstart', this._hide, this);
-                map.off('zoomanim', this._hide, this);
-                map.off('moveend zoomend viewreset resize', this._schedule, this);
-                clearTimeout(this._timer);
-                if (this._loader && this._loader.parentNode) this._loader.parentNode.removeChild(this._loader);
-                this._loader = null;
-                if (this._canvas && this._canvas.parentNode) this._canvas.parentNode.removeChild(this._canvas);
-                this._canvas = null;
-                this._map = null;
-            },
-            _reset: function () { this._hide(); this._schedule(); },
-            // While the map is moving/zooming, hide the heat canvas and show a loading chip so it never appears in the wrong place
-            _hide: function () {
-                if (!this._canvas) return;
-                clearTimeout(this._timer);
-                this._canvas.style.visibility = 'hidden';
-                if (this._loader) this._loader.classList.add('is-visible');
-            },
-            _schedule: function () {
-                if (!this._canvas) return;
-                this._hide();
-                clearTimeout(this._timer);
-                const self = this;
-                this._timer = setTimeout(function () { self._redraw(); }, 160);
-            },
-            _buildPalette: function () {
-                const c = document.createElement('canvas');
-                c.width = 1; c.height = 256;
-                const ctx = c.getContext('2d');
-                const g = ctx.createLinearGradient(0, 0, 0, 256);
-                const stops = this.options.gradient;
-                Object.keys(stops).forEach(function (k) { g.addColorStop(parseFloat(k), stops[k]); });
-                ctx.fillStyle = g;
-                ctx.fillRect(0, 0, 1, 256);
-                this._palette = ctx.getImageData(0, 0, 1, 256).data;
-            },
-            _buildStamp: function () {
-                const r = this.options.radius, b = this.options.blur, size = (r + b) * 2;
-                const s = document.createElement('canvas');
-                s.width = s.height = size;
-                const ctx = s.getContext('2d');
-                const grad = ctx.createRadialGradient(size / 2, size / 2, r * 0.15, size / 2, size / 2, r + b);
-                grad.addColorStop(0, 'rgba(0,0,0,1)');
-                grad.addColorStop(r / (r + b), 'rgba(0,0,0,0.55)');
-                grad.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, size, size);
-                this._stamp = s;
-            },
-            _redraw: function () {
-                if (!this._map || !this._canvas) return;
-                const map = this._map;
-                const size = map.getSize();
-                if (this._canvas.width !== size.x || this._canvas.height !== size.y) {
-                    this._canvas.width = size.x; this._canvas.height = size.y;
-                    this._alpha.width = size.x; this._alpha.height = size.y;
-                }
-                L.DomUtil.setPosition(this._canvas, map.containerPointToLayerPoint([0, 0]));
+    const Layer = L.Layer.extend({
+        initialize: function (pts, o) {
+            this._latlngs = pts || [];
+            L.setOptions(this, Object.assign({
+                radius: 38, blur: 24, minOpacity: 0.25, pane: 'overlayPane',
+                max: 0, // 0 = legacy behaviour; >0 = density mode (crimes needed for full dark red)
+                gradient: { 0.0: '#fff59d', 0.25: '#ffeb3b', 0.55: '#ff9800', 0.82: '#e53935', 1.0: '#b71c1c' }
+            }, o || {}));
+            this._animating = false;
+        },
+        setLatLngs: function (pts) { this._latlngs = pts || []; this._redraw(); return this; },
+        setOptions: function (o) { L.setOptions(this, o || {}); return this; },
+        onAdd: function (map) {
+            this._map = map;
+            const pane = map.getPane(this.options.pane) || map.getPane('overlayPane');
+            this._canvas = L.DomUtil.create('canvas', 'ca-heat-canvas');
+            this._canvas.style.pointerEvents = 'none';
+            this._canvas.style.position = 'absolute';
+            this._canvas.style.top = '0';
+            this._canvas.style.left = '0';
+            this._alpha = document.createElement('canvas');
+            pane.appendChild(this._canvas);
+            this._buildPalette();
+            this._buildStamp();
+            this._loader = L.DomUtil.create('div', 'ca-heat-loading', map.getContainer());
+            this._loader.innerHTML = '<span class="ca-heat-spinner"></span> Updating heatmap…';
+            map.on('movestart zoomstart', this._hide, this);
+            map.on('zoomanim', this._hide, this);
+            map.on('moveend zoomend viewreset resize', this._schedule, this);
+            this._redraw();
+        },
+        onRemove: function (map) {
+            map.off('movestart zoomstart', this._hide, this);
+            map.off('zoomanim', this._hide, this);
+            map.off('moveend zoomend viewreset resize', this._schedule, this);
+            clearTimeout(this._timer);
+            if (this._loader && this._loader.parentNode) this._loader.parentNode.removeChild(this._loader);
+            this._loader = null;
+            if (this._canvas && this._canvas.parentNode) this._canvas.parentNode.removeChild(this._canvas);
+            this._canvas = null;
+            this._map = null;
+        },
+        _reset: function () { this._hide(); this._schedule(); },
+        _hide: function () {
+            if (!this._canvas) return;
+            clearTimeout(this._timer);
+            this._canvas.style.visibility = 'hidden';
+            if (this._loader) this._loader.classList.add('is-visible');
+        },
+        _schedule: function () {
+            if (!this._canvas) return;
+            this._hide();
+            clearTimeout(this._timer);
+            const self = this;
+            this._timer = setTimeout(function () { self._redraw(); }, 160);
+        },
+        _buildPalette: function () {
+            const c = document.createElement('canvas');
+            c.width = 1; c.height = 256;
+            const ctx = c.getContext('2d');
+            const g = ctx.createLinearGradient(0, 0, 0, 256);
+            const stops = this.options.gradient;
+            Object.keys(stops).forEach(function (k) { g.addColorStop(parseFloat(k), stops[k]); });
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 1, 256);
+            this._palette = ctx.getImageData(0, 0, 1, 256).data;
+        },
+        _buildStamp: function () {
+            const r = this.options.radius, b = this.options.blur, size = (r + b) * 2;
+            const s = document.createElement('canvas');
+            s.width = s.height = size;
+            const ctx = s.getContext('2d');
+            const grad = ctx.createRadialGradient(size / 2, size / 2, r * 0.15, size / 2, size / 2, r + b);
+            grad.addColorStop(0, 'rgba(0,0,0,1)');
+            grad.addColorStop(r / (r + b), 'rgba(0,0,0,0.55)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+            this._stamp = s;
+        },
+        _redraw: function () {
+            if (!this._map || !this._canvas) return;
+            const map = this._map;
+            const size = map.getSize();
+            if (this._canvas.width !== size.x || this._canvas.height !== size.y) {
+                this._canvas.width = size.x; this._canvas.height = size.y;
+                this._alpha.width = size.x; this._alpha.height = size.y;
+            }
+            L.DomUtil.setPosition(this._canvas, map.containerPointToLayerPoint([0, 0]));
 
-                const actx = this._alpha.getContext('2d');
-                actx.clearRect(0, 0, size.x, size.y);
-                const half = this._stamp.width / 2;
-                for (let i = 0; i < this._latlngs.length; i++) {
-                    const p = this._latlngs[i];
-                    const pt = map.latLngToContainerPoint([p[0], p[1]]);
-                    if (pt.x < -half || pt.y < -half || pt.x > size.x + half || pt.y > size.y + half) continue;
-                    actx.globalAlpha = Math.max(0.55, Math.min(1, p[2] != null ? p[2] : 0.85));
-                    actx.drawImage(this._stamp, pt.x - half, pt.y - half);
-                }
-                actx.globalAlpha = 1;
+            const actx = this._alpha.getContext('2d');
+            actx.clearRect(0, 0, size.x, size.y);
+            const half = this._stamp.width / 2;
 
-                const ctx = this._canvas.getContext('2d');
-                ctx.clearRect(0, 0, size.x, size.y);
-                if (!this._latlngs.length || size.x === 0 || size.y === 0) {
-                    this._canvas.style.visibility = 'visible';
-                    if (this._loader) this._loader.classList.remove('is-visible');
-                    return;
-                }
-                const img = actx.getImageData(0, 0, size.x, size.y);
-                const d = img.data, pal = this._palette;
-                const W = size.x, H = size.y, T = 36;
-                // snapshot of the raw alpha mask so the outline can be derived from the heat area's edge
-                const mask = new Uint8Array(W * H);
-                for (let k = 0, i = 3; i < d.length; i += 4, k++) mask[k] = d[i];
-                const inside = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x] >= T; };
-                for (let y = 0; y < H; y++) {
-                    for (let x = 0; x < W; x++) {
-                        const k = y * W + x, a = mask[k], i = k * 4;
-                        if (!a) continue;
-                        if (a >= T) {
-                            const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)
-                                || !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2);
-                            if (edge) {
-                                d[i] = 139; d[i + 1] = 26; d[i + 2] = 26; d[i + 3] = 235; // crisp dark-crimson outline
-                                continue;
-                            }
-                        }
-                        const j = a * 4;
-                        d[i] = pal[j]; d[i + 1] = pal[j + 1]; d[i + 2] = pal[j + 2];
-                        d[i + 3] = Math.min(240, Math.round(a * 1.45));
-                    }
-                }
-                ctx.putImageData(img, 0, 0);
+            // Density mode: every crime adds (weight / max); overlapping crimes ADD UP.
+            const maxVal = this.options.max;
+            const density = maxVal > 0;
+            actx.globalCompositeOperation = density ? 'lighter' : 'source-over';
+
+            for (let i = 0; i < this._latlngs.length; i++) {
+                const p = this._latlngs[i];
+                const pt = map.latLngToContainerPoint([p[0], p[1]]);
+                if (pt.x < -half || pt.y < -half || pt.x > size.x + half || pt.y > size.y + half) continue;
+                const w = p[2] != null ? p[2] : 1;
+                actx.globalAlpha = density
+                    ? Math.min(1, w / maxVal)
+                    : Math.max(0.55, Math.min(1, p[2] != null ? p[2] : 0.85));
+                actx.drawImage(this._stamp, pt.x - half, pt.y - half);
+            }
+            actx.globalAlpha = 1;
+            actx.globalCompositeOperation = 'source-over';
+
+            const ctx = this._canvas.getContext('2d');
+            ctx.clearRect(0, 0, size.x, size.y);
+            if (!this._latlngs.length || size.x === 0 || size.y === 0) {
                 this._canvas.style.visibility = 'visible';
                 if (this._loader) this._loader.classList.remove('is-visible');
+                return;
             }
-        });
-        return new Layer(points, opts);
-    }
+            const img = actx.getImageData(0, 0, size.x, size.y);
+            const d = img.data, pal = this._palette;
+            const W = size.x, H = size.y, T = density ? 14 : 36;
+            const mask = new Uint8Array(W * H);
+            for (let k = 0, i = 3; i < d.length; i += 4, k++) mask[k] = d[i];
+            const inside = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x] >= T; };
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const k = y * W + x, a = mask[k], i = k * 4;
+                    if (!a) continue;
+                    if (a >= T) {
+                        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+                        if (edge) {
+                            if (density) {
+                                d[i] = 217; d[i + 1] = 119; d[i + 2] = 6; d[i + 3] = 195;
+                            } else {
+                                d[i] = 139; d[i + 1] = 26; d[i + 2] = 26; d[i + 3] = 220;
+                            }
+                            continue;
+                        }
+                    }
+                    const j = a * 4;
+                    d[i] = pal[j]; d[i + 1] = pal[j + 1]; d[i + 2] = pal[j + 2];
+                    d[i + 3] = density
+                        ? Math.min(210, Math.round(a * 1.25))
+                        : Math.min(240, Math.round(a * 1.45));
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+            this._canvas.style.visibility = 'visible';
+            if (this._loader) this._loader.classList.remove('is-visible');
+        }
+    });
+    return new Layer(points, opts);
+}
 
     global.CivilAccessMap = {
         createStableHeatLayer: createStableHeatLayer,
