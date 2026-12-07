@@ -1054,6 +1054,23 @@
         transition: background 0.15s;
     }
     .hotspot-item:hover { background: #eaf2f0; }
+    .hs-report {
+        display: flex; align-items: center; gap: 7px;
+        padding: 4px 6px; margin-top: 3px;
+        background: #ffffff; border: 1px solid #e3ece8; border-radius: 6px;
+        cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    }
+    .hs-report:hover { background: #eaf6f1; border-color: #2d4a44; }
+    .hs-ico {
+        width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 10px;
+    }
+    .hs-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+    .hs-txt b { font-size: 11.5px; color: #1f2d2a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hs-txt small { font-size: 10px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hs-prio { font-size: 9.5px; font-weight: 800; flex-shrink: 0; }
+    .hs-toggle { font-size: 11px; font-weight: 700; color: #2d4a44; text-align: center; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
     .hotspot-rank {
         display: inline-flex;
         align-items: center;
@@ -2872,7 +2889,8 @@ function exportMapSummaryPDF() {
         const hotspots = Object.values(gridMap)
             .filter(g => g.reports.length > 0)
             .sort((a, b) => b.reports.length - a.reports.length)
-            .slice(0, 5);
+            .slice(0, 8);
+        window._hotspotGroups = hotspots;
 
         function topLocation(reports) {
             const locCount = {};
@@ -2970,56 +2988,83 @@ function exportMapSummaryPDF() {
                     ? '<div style="color:#aaa;font-size:12px;font-style:italic;">No location data available</div>'
                     : hotspots.map((h, i) => {
                         const loc  = topLocation(h.reports);
-                        const type = dominantType(h.reports);
                         const prio = dominantPriority(h.reports);
-                        const crimeHere = h.reports.filter(r => 
-                            (r.type || '').toLowerCase().includes('crime')
-                        ).length;
+                        const sorted = h.reports.slice().sort((a, b) => String(b.dateSubmitted || '').localeCompare(String(a.dateSubmitted || '')));
+                        const rowHtml = r => {
+                            const meta = window.CivilAccessMap ? CivilAccessMap.getIncidentCategoryMeta(r.type) : { color: '#2d4a44', icon: 'bi-exclamation-triangle-fill' };
+                            const pc = getPriorityColor(r.priority);
+                            return `<div class="hs-report" onclick="event.stopPropagation();focusReport(${r.id})" title="Zoom to this report">
+                                <span class="hs-ico" style="background:${meta.color};"><i class="bi ${meta.icon}"></i></span>
+                                <span class="hs-txt"><b>${escapeHtml(r.title) || 'Untitled'}</b><small>${escapeHtml(r.type || '')} · ${getStatusLabel(r.status)}</small></span>
+                                <span class="hs-prio" style="color:${pc};">${escapeHtml((r.priority || 'LOW').toUpperCase())}</span>
+                            </div>`;
+                        };
+                        const first = sorted.slice(0, 3).map(rowHtml).join('');
+                        const rest = sorted.slice(3);
+                        const moreHtml = rest.length ? `<div id="hs-more-${i}" style="display:none;">${rest.map(rowHtml).join('')}</div>
+                            <div class="hs-toggle" data-label="Show ${rest.length} more" onclick="event.stopPropagation();toggleHotspotMore(${i}, this)">Show ${rest.length} more</div>` : '';
                         return `
-                            <div class="hotspot-item" onclick="flyToHotspot(${h.lat}, ${h.lng})"
-                                 title="Click to zoom to this area">
-                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <div class="hotspot-item" onclick="zoomToHotspot(${i})" title="Click to zoom to this group">
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                                     <span class="hotspot-rank">${i + 1}</span>
                                     <div class="hotspot-name">${escapeHtml(loc)}</div>
-                                    <span style="margin-left:auto;font-size:11px;font-weight:700;color:${prio.color};">
-                                        ${h.reports.length} reports
-                                    </span>
+                                    <span style="margin-left:auto;font-size:11px;font-weight:700;color:${prio.color};white-space:nowrap;">${h.reports.length} report${h.reports.length > 1 ? 's' : ''}</span>
                                 </div>
-                                <div class="hotspot-meta">
-                                    ${type ? `<i class="bi bi-exclamation-triangle-fill" style="color:${prio.color};font-size:10px;"></i> ${escapeHtml(type)}` : ''}
-                                    ${crimeHere > 0 ? `&nbsp;·&nbsp;<i class="bi bi-shield-exclamation" style="color:#e74c3c;font-size:10px;"></i> ${crimeHere} crime${crimeHere > 1 ? 's' : ''}` : ''}
-                                </div>
-                                <div class="hotspot-pills">
-                                    <span class="hotspot-pill" style="background:${prio.color}22;color:${prio.color};border:1px solid ${prio.color}55;">
-                                        ${prio.label}
-                                    </span>
-                                    ${h.reports.filter(r => r.status === 'INCOMING' || r.status === 'IN_PROGRESS').length > 0
-                                        ? `<span class="hotspot-pill" style="background:#fdecea;color:#c0392b;border:1px solid #f5c6cb;">
-                                            ${h.reports.filter(r => r.status === 'INCOMING' || r.status === 'IN_PROGRESS').length} active
-                                           </span>` : ''}
-                                </div>
+                                ${first}${moreHtml}
                             </div>`;
                     }).join('')
                 }
             </div>
 
             <div style="font-size:10px;color:#bbb;text-align:center;padding-top:4px;padding-bottom:8px;">
-                Click a hotspot to zoom to that area
+                Click a group to fit it, or a report to zoom straight to it
             </div>
         `;
     }
 
-    function flyToHotspot(lat, lng) {
+    function openReportPopupAt(report, ll) {
+        const entry = incidentMapMarkers.find(m => String(m.id) === String(report.id));
+        const content = entry && entry.marker.getPopup() ? entry.marker.getPopup().getContent() : escapeHtml(report.title || 'Report');
+        L.popup({ maxWidth: 260 }).setLatLng(ll).setContent(content).openOn(incidentMapInstance);
+    }
+
+    // Zoom to ONE selected report (used by the clickable report rows in the summary)
+    function focusReport(id) {
         if (!incidentMapInstance) return;
-        if (heatmapVisible) {
-            // Instant transition without animated CSS transform drift while Crime Heatmap is visible
-            incidentMapInstance.setView([lat, lng], 16, { animate: false });
-            if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
-                heatmapLayer._reset();
-            }
+        const report = allReportsData.find(r => String(r.id) === String(id));
+        if (!report || !report.latitude || !report.longitude) return;
+        const ll = [report.latitude, report.longitude];
+        const entry = incidentMapMarkers.find(m => String(m.id) === String(id));
+        incidentMapInstance.closePopup();
+        if (entry && markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
+            incidentMapInstance.setView(ll, 18, { animate: false });
+            markerClusterGroup.zoomToShowLayer(entry.marker, () => entry.marker.openPopup());
+        } else {
+            incidentMapInstance.setView(ll, 18, { animate: false });
+            openReportPopupAt(report, ll);
+        }
+    }
+
+    // Zoom to fit every report of a hotspot group
+    function zoomToHotspot(idx) {
+        if (!incidentMapInstance) return;
+        const g = (window._hotspotGroups || [])[idx];
+        if (!g) return;
+        const pts = g.reports.map(r => [r.latitude, r.longitude]);
+        incidentMapInstance.closePopup();
+        if (pts.length === 1) {
+            focusReport(g.reports[0].id);
             return;
         }
-        incidentMapInstance.setView([lat, lng], 16, { animate: true });
+        incidentMapInstance.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 18, animate: false });
+    }
+
+    function toggleHotspotMore(idx, el) {
+        const box = document.getElementById('hs-more-' + idx);
+        if (!box) return;
+        const open = box.style.display !== 'none';
+        box.style.display = open ? 'none' : 'block';
+        el.textContent = open ? el.dataset.label : 'Show less';
     }
 
     function getCrimeHeatmapPoints() {
@@ -3085,17 +3130,12 @@ function exportMapSummaryPDF() {
             if (heatmapLayer) { incidentMapInstance.removeLayer(heatmapLayer); heatmapLayer = null; }
 
             heatmapVisible = true;
-            heatmapLayer = L.heatLayer(points, {
+            heatmapLayer = CivilAccessMap.createStableHeatLayer(points, {
                 pane: 'crimeHeatmapPane',
-                radius: 35,
-                blur: 25,
-                maxZoom: 17,
+                radius: 34,
+                blur: 24,
                 gradient: { 0.3: '#ffeb3b', 0.6: '#ff9800', 1.0: '#e74c3c' }
             }).addTo(incidentMapInstance);
-
-            if (window.CivilAccessMap) {
-                heatmapDetachFn = CivilAccessMap.bindAnchoredHeatmap(incidentMapInstance, heatmapLayer);
-            }
 
             if (markerClusterGroup) incidentMapInstance.removeLayer(markerClusterGroup);
             if (btn) {
@@ -3403,7 +3443,7 @@ function exportMapSummaryPDF() {
             `, { maxWidth: 260 });
 
             markerClusterGroup.addLayer(marker);
-            incidentMapMarkers.push({ marker });
+            incidentMapMarkers.push({ marker, id: report.id });
         });
 
         if (!heatmapVisible) {

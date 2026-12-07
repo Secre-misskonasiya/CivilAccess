@@ -402,7 +402,125 @@
         return { locate: locate, destroy: destroy };
     }
 
+    /**
+     * Self-contained geo-anchored heat layer (replaces leaflet.heat, whose canvas
+     * drifts during zoom/pan). Every point is projected with latLngToContainerPoint on
+     * each frame of movement; during Leaflet's zoom animation the canvas is scaled with
+     * the exact same transform Leaflet uses for its own canvas renderer, then repainted
+     * at zoomend, so the heat spots stay glued to their coordinates.
+     */
+    function createStableHeatLayer(points, opts) {
+        const Layer = L.Layer.extend({
+            initialize: function (pts, o) {
+                this._latlngs = pts || [];
+                L.setOptions(this, Object.assign({
+                    radius: 34, blur: 24, minOpacity: 0.05, pane: 'overlayPane',
+                    gradient: { 0.3: '#ffeb3b', 0.6: '#ff9800', 1.0: '#e74c3c' }
+                }, o || {}));
+                this._animating = false;
+            },
+            setLatLngs: function (pts) { this._latlngs = pts || []; this._redraw(); return this; },
+            onAdd: function (map) {
+                this._map = map;
+                const pane = map.getPane(this.options.pane) || map.getPane('overlayPane');
+                this._canvas = L.DomUtil.create('canvas', 'ca-heat-canvas');
+                this._canvas.style.pointerEvents = 'none';
+                this._canvas.style.position = 'absolute';
+                this._alpha = document.createElement('canvas');
+                pane.appendChild(this._canvas);
+                this._buildPalette();
+                this._buildStamp();
+                map.on('move zoom viewreset resize moveend', this._onMove, this);
+                map.on('zoomanim', this._onZoomAnim, this);
+                map.on('zoomend', this._onZoomEnd, this);
+                this._redraw();
+            },
+            onRemove: function (map) {
+                map.off('move zoom viewreset resize moveend', this._onMove, this);
+                map.off('zoomanim', this._onZoomAnim, this);
+                map.off('zoomend', this._onZoomEnd, this);
+                if (this._canvas && this._canvas.parentNode) this._canvas.parentNode.removeChild(this._canvas);
+                this._canvas = null;
+                this._map = null;
+            },
+            _reset: function () { this._animating = false; this._redraw(); },
+            _buildPalette: function () {
+                const c = document.createElement('canvas');
+                c.width = 1; c.height = 256;
+                const ctx = c.getContext('2d');
+                const g = ctx.createLinearGradient(0, 0, 0, 256);
+                const stops = this.options.gradient;
+                Object.keys(stops).forEach(function (k) { g.addColorStop(parseFloat(k), stops[k]); });
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, 1, 256);
+                this._palette = ctx.getImageData(0, 0, 1, 256).data;
+            },
+            _buildStamp: function () {
+                const r = this.options.radius, b = this.options.blur, size = (r + b) * 2;
+                const s = document.createElement('canvas');
+                s.width = s.height = size;
+                const ctx = s.getContext('2d');
+                const grad = ctx.createRadialGradient(size / 2, size / 2, r * 0.15, size / 2, size / 2, r + b);
+                grad.addColorStop(0, 'rgba(0,0,0,1)');
+                grad.addColorStop(r / (r + b), 'rgba(0,0,0,0.55)');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, size, size);
+                this._stamp = s;
+            },
+            _onMove: function () { if (!this._animating) this._redraw(); },
+            _onZoomAnim: function (e) {
+                if (!this._canvas) return;
+                this._animating = true;
+                const map = this._map;
+                const scale = map.getZoomScale(e.zoom);
+                const offset = map._latLngBoundsToNewLayerBounds(map.getBounds(), e.zoom, e.center).min;
+                L.DomUtil.setTransform(this._canvas, offset, scale);
+            },
+            _onZoomEnd: function () { this._animating = false; this._redraw(); },
+            _redraw: function () {
+                if (!this._map || !this._canvas) return;
+                const map = this._map;
+                const size = map.getSize();
+                if (this._canvas.width !== size.x || this._canvas.height !== size.y) {
+                    this._canvas.width = size.x; this._canvas.height = size.y;
+                    this._alpha.width = size.x; this._alpha.height = size.y;
+                }
+                L.DomUtil.setPosition(this._canvas, map.containerPointToLayerPoint([0, 0]));
+
+                const actx = this._alpha.getContext('2d');
+                actx.clearRect(0, 0, size.x, size.y);
+                const half = this._stamp.width / 2;
+                for (let i = 0; i < this._latlngs.length; i++) {
+                    const p = this._latlngs[i];
+                    const pt = map.latLngToContainerPoint([p[0], p[1]]);
+                    if (pt.x < -half || pt.y < -half || pt.x > size.x + half || pt.y > size.y + half) continue;
+                    actx.globalAlpha = Math.max(this.options.minOpacity, Math.min(1, (p[2] != null ? p[2] : 1) * 0.85));
+                    actx.drawImage(this._stamp, pt.x - half, pt.y - half);
+                }
+                actx.globalAlpha = 1;
+
+                const ctx = this._canvas.getContext('2d');
+                ctx.clearRect(0, 0, size.x, size.y);
+                if (!this._latlngs.length || size.x === 0 || size.y === 0) return;
+                const img = actx.getImageData(0, 0, size.x, size.y);
+                const d = img.data, pal = this._palette;
+                for (let i = 3; i < d.length; i += 4) {
+                    const a = d[i];
+                    if (a) {
+                        const j = a * 4;
+                        d[i - 3] = pal[j]; d[i - 2] = pal[j + 1]; d[i - 1] = pal[j + 2];
+                        d[i] = Math.min(255, a * 1.15);
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+            }
+        });
+        return new Layer(points, opts);
+    }
+
     global.CivilAccessMap = {
+        createStableHeatLayer: createStableHeatLayer,
         SAN_SEBASTIAN_POLYGON: SAN_SEBASTIAN_POLYGON,
         SAN_SEBASTIAN_CENTER: SAN_SEBASTIAN_CENTER,
         SAN_SEBASTIAN_BOUNDS: SAN_SEBASTIAN_BOUNDS,
