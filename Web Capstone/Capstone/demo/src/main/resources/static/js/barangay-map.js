@@ -122,34 +122,84 @@
     function applySanSebastianLock(map, opts) {
         if (!map || typeof L === 'undefined') return null;
         const options = opts || {};
+        const polyBounds = L.latLngBounds(SAN_SEBASTIAN_POLYGON);
         let bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
         if (Array.isArray(options.includePoint) && options.includePoint.length === 2) {
             const pLat = parseFloat(options.includePoint[0]);
             const pLng = parseFloat(options.includePoint[1]);
             if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
                 bounds.extend([pLat, pLng]);
-                // Reassign padded bounds so pins near/outside the boundary never get stuck on the edge
                 bounds = bounds.pad(0.08);
             }
         }
         const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
         const maxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 19;
         let isLocked = options.defaultLocked === true;
+        let lockApplyTimer = null;
+        let boundaryPoly = null;
+        let focusMask = null;
 
         map.setMaxZoom(maxZoom);
 
-        function setLockState(locked, recenterOnLock) {
-            isLocked = !!locked;
-            if (isLocked) {
-                map.setMinZoom(minZoom);
-                map.setMaxBounds(bounds);
-                map.options.maxBoundsViscosity = 1.0;
-                if (recenterOnLock) {
-                    map.fitBounds(L.latLngBounds(SAN_SEBASTIAN_POLYGON), { padding: [24, 24], maxZoom: 16 });
-                } else if (map.getZoom() < minZoom) {
-                    map.setZoom(minZoom);
+        // Inverted world polygon with a hole for Barangay San Sebastian — shown only while locked
+        const WORLD_RING = [[-90, -180], [-90, 180], [90, 180], [90, -180]];
+        function setVisualSpotlight(locked) {
+            if (locked) {
+                if (!focusMask) {
+                    focusMask = L.polygon([WORLD_RING, SAN_SEBASTIAN_POLYGON], {
+                        stroke: false,
+                        fillColor: '#1b2e2a',
+                        fillOpacity: 0.16,
+                        interactive: false
+                    });
+                }
+                if (!map.hasLayer(focusMask)) focusMask.addTo(map);
+                if (boundaryPoly) {
+                    boundaryPoly.setStyle({ weight: 2.8, opacity: 0.95, dashArray: null, fillOpacity: 0.04 });
                 }
             } else {
+                if (focusMask && map.hasLayer(focusMask)) map.removeLayer(focusMask);
+                if (boundaryPoly) {
+                    boundaryPoly.setStyle({ weight: 2, opacity: 0.7, dashArray: '6 4', fillOpacity: 0.05 });
+                }
+            }
+        }
+
+        function applyHardBounds() {
+            if (!isLocked || !map) return;
+            map.setMinZoom(minZoom);
+            map.setMaxBounds(bounds);
+            map.options.maxBoundsViscosity = 0.85;
+            if (map.getZoom() < minZoom) {
+                map.setZoom(minZoom);
+            }
+        }
+
+        function setLockState(locked, recenterOnLock) {
+            isLocked = !!locked;
+            if (lockApplyTimer) {
+                clearTimeout(lockApplyTimer);
+                lockApplyTimer = null;
+            }
+            if (isLocked) {
+                setVisualSpotlight(true);
+                if (recenterOnLock) {
+                    // Release bounds briefly so the glide to Brgy. San Sebastian is smooth without edge-jerk
+                    map.setMaxBounds(null);
+                    map.options.maxBounds = null;
+                    map.setMinZoom(2);
+                    const finishLock = function () {
+                        if (lockApplyTimer) { clearTimeout(lockApplyTimer); lockApplyTimer = null; }
+                        applyHardBounds();
+                    };
+                    map.once('moveend', finishLock);
+                    lockApplyTimer = setTimeout(finishLock, 450);
+                    map.fitBounds(polyBounds, { padding: [24, 24], maxZoom: 16, animate: true });
+                } else {
+                    applyHardBounds();
+                }
+            } else {
+                setVisualSpotlight(false);
                 map.setMaxBounds(null);
                 map.options.maxBounds = null;
                 map.options.maxBoundsViscosity = 0;
@@ -159,11 +209,11 @@
                 toggleBtn.classList.toggle('is-locked', isLocked);
                 toggleBtn.setAttribute('aria-pressed', isLocked ? 'true' : 'false');
                 toggleBtn.title = isLocked
-                    ? 'Locked to Brgy. San Sebastian bounds — click to switch to Free Map'
-                    : 'Free map navigation — click to lock to Brgy. San Sebastian bounds';
+                    ? 'Locked to Brgy. San Sebastian — click to unlock Free Map'
+                    : 'Free Map — click to focus and lock onto Brgy. San Sebastian';
                 toggleBtn.innerHTML = isLocked
-                    ? '<i class="bi bi-lock-fill"></i><span>Locked: San Sebastian</span>'
-                    : '<i class="bi bi-unlock"></i><span>Lock to San Sebastian</span>';
+                    ? '<i class="bi bi-lock-fill ca-bounds-ico"></i><span>San Sebastian</span><span class="ca-bounds-pill">Locked</span>'
+                    : '<i class="bi bi-geo-alt-fill ca-bounds-ico"></i><span>Lock: San Sebastian</span>';
             }
         }
 
@@ -189,10 +239,8 @@
             new BoundsLockControl().addTo(map);
         }
 
-        setLockState(isLocked, false);
-
         if (options.drawBoundary !== false) {
-            L.polygon(SAN_SEBASTIAN_POLYGON, {
+            boundaryPoly = L.polygon(SAN_SEBASTIAN_POLYGON, {
                 color: '#2d4a44',
                 weight: 2,
                 opacity: 0.7,
@@ -202,6 +250,8 @@
                 interactive: false
             }).addTo(map);
         }
+
+        setLockState(isLocked, false);
         return bounds;
     }
 
