@@ -1530,19 +1530,12 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // TAB SWITCHING — client-side, so the search / date filter survives
+    // TAB SWITCHING — navigate to server route so each tab's paginated records load properly
     document.querySelectorAll('.tabbar .tab').forEach(tab => {
         tab.addEventListener('click', function () {
             const target = this.dataset.tab;
-            if (!target) return;
-
-            document.querySelectorAll('.tabbar .tab').forEach(t => t.classList.toggle('active', t === this));
-            document.querySelectorAll('.panel-inner').forEach(p => p.classList.add('d-none'));
-            const panel = document.getElementById('tab-' + target);
-            if (panel) panel.classList.remove('d-none');
-
-            history.replaceState({}, '', '/sos-monitoring?tab=' + target);
-            applyFilters();
+            if (!target || this.classList.contains('active')) return;
+            window.location.href = '/sos-monitoring?tab=' + encodeURIComponent(target);
         });
     });
 
