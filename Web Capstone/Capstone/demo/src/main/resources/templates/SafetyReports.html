@@ -195,97 +195,262 @@
         border: 1px solid #b0e0c0; 
     }
 
-    /* 5x5 Multi-Domain Risk Assessment Matrix */
+    /* 5x5 Multi-Domain Risk Assessment Matrix (Streamlined Modal) */
     #approveModal .modal-dialog {
-        max-width: 1080px;
-        width: 94%;
+        max-width: 1120px;
+        width: 95%;
     }
     #approveModal .modal-content {
         border-radius: 14px;
         overflow: hidden;
+        border: none;
     }
     #approveModal .modal-header {
-        padding: 16px 24px;
+        padding: 13px 22px;
     }
     #approveModal .modal-title {
-        font-size: 18px;
+        font-size: 16.5px;
         font-weight: 700;
     }
     #approveModal .modal-body {
-        padding: 22px 26px;
+        padding: 14px 20px 16px;
+        overflow: visible;
     }
     #approveModal .modal-footer {
-        padding: 14px 24px;
+        padding: 11px 20px;
+        gap: 10px;
+        background: #f9fbfa;
+    }
+    .rm-context-strip {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        background: #eef5f2;
+        border: 1px solid #d1e3dc;
+        border-radius: 9px;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+        font-size: 12.5px;
+        color: #1f2937;
+    }
+    .rm-ctx-cat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #2d4a44;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .rm-ctx-title {
+        font-weight: 700;
+        color: #111827;
+        max-width: 44%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rm-ctx-loc {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: #4b5563;
+        font-size: 12px;
+        margin-left: auto;
+        max-width: 38%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rm-presets-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .rm-presets-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .rm-presets-lbl {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #4b5563;
+        margin-right: 2px;
+    }
+    .rm-preset-chip {
+        border: 1.5px solid #d1d5db;
+        background: #ffffff;
+        color: #374151;
+        border-radius: 999px;
+        padding: 4px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        white-space: nowrap;
+    }
+    .rm-preset-chip:hover {
+        border-color: #2d4a44;
+        background: #f0f7f4;
+        color: #1d3530;
+    }
+    .rm-preset-chip.is-active[data-preset="routine"]   { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .rm-preset-chip.is-active[data-preset="dispatch"]  { background: #fef9c3; border-color: #ca8a04; color: #854d0e; }
+    .rm-preset-chip.is-active[data-preset="urgent"]    { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+    .rm-preset-chip.is-active[data-preset="emergency"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .rm-auto-hint {
+        font-size: 11.5px;
+        color: #2d4a44;
+        background: #f4f7f6;
+        border: 1px dashed #b9cfc7;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-weight: 600;
+    }
+    .rm-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+        gap: 14px;
+        align-items: stretch;
+    }
+    .rm-domains-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
-    #approveModal .form-select {
-        font-size: 14px;
-        padding: 9px 12px;
-    }
-    .rm-sub {
-        font-size: 13.5px;
-        color: #4b5563;
-        margin-bottom: 18px;
-        background: #f4f7f6;
-        border-left: 4px solid #2d4a44;
-        padding: 12px 14px;
-        border-radius: 8px;
-        line-height: 1.5;
+    .rm-domain-card {
+        background: #ffffff;
+        border: 1px solid #dce5e2;
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
     }
     .rm-selector-label {
-        font-size: 13.5px;
+        font-size: 12.5px;
         font-weight: 700;
         color: #2d4a44;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 6px;
+        gap: 6px;
+        margin: 0;
     }
     .rm-tip {
-        font-size: 13px;
+        font-size: 12px;
         color: #6b7280;
         cursor: help;
+        flex-shrink: 0;
+    }
+    .rm-seg-group {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+    }
+    .rm-seg-btn {
+        border: 1.5px solid #d1d5db;
+        background: #f9fafb;
+        color: #374151;
+        border-radius: 8px;
+        padding: 6px 0;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.12s ease;
+        line-height: 1;
+    }
+    .rm-seg-btn:hover {
+        border-color: #2d4a44;
+        background: #eef5f2;
+    }
+    .rm-seg-btn.is-active[data-val="1"] { background: #16a34a; border-color: #15803d; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="2"] { background: #65a30d; border-color: #4d7c0f; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="3"] { background: #d97706; border-color: #b45309; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="4"] { background: #ea580c; border-color: #c2410c; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="5"] { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+    .rm-seg-caption {
+        font-size: 11.5px;
+        line-height: 1.38;
+        color: #4b5563;
+        background: #f8faf9;
+        border-radius: 6px;
+        padding: 6px 8px;
+        min-height: 44px;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .rm-seg-caption strong {
+        color: #1f2937;
     }
     .rm-summary-card {
         background: #f8faf9;
         border: 1px solid #dce5e2;
-        border-radius: 12px;
-        padding: 16px 18px;
-        margin-top: 18px;
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
     .rm-grid-wrap {
-        margin-top: 14px;
-        overflow-x: auto;
+        margin-top: 10px;
+        overflow: hidden;
     }
     .rm-grid {
         display: grid;
-        grid-template-columns: 82px repeat(5, minmax(64px, 1fr));
-        gap: 6px;
-        font-size: 13px;
+        grid-template-columns: 36px repeat(5, minmax(0, 1fr));
+        gap: 5px;
+        font-size: 12px;
         align-items: center;
+        width: 100%;
     }
     .rm-hdr {
         text-align: center;
         font-weight: 700;
-        color: #374151;
-        padding: 5px 4px;
+        color: #4b5563;
+        padding: 2px 0;
+        font-size: 11px;
     }
     .rm-row-lbl {
         font-weight: 700;
-        color: #374151;
+        color: #4b5563;
         text-align: right;
-        padding-right: 10px;
+        padding-right: 5px;
+        font-size: 11px;
         white-space: nowrap;
     }
     .rm-cell {
         text-align: center;
-        padding: 10px 6px;
-        border-radius: 8px;
+        padding: 7px 2px;
+        border-radius: 7px;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 12px;
         border: 2px solid transparent;
-        opacity: 0.8;
+        opacity: 0.82;
+        cursor: pointer;
+        user-select: none;
         transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    }
+    .rm-cell:hover {
+        opacity: 1;
+    }
+    @media (max-width: 960px) {
+        .rm-workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .rm-domains-grid { grid-template-columns: 1fr; }
+        .rm-ctx-loc { margin-left: 0; max-width: 100%; }
+        .rm-ctx-title { max-width: 100%; }
     }
     .rm-tier-low  { background: #dcfce7; color: #166534; }
     .rm-tier-med  { background: #fef9c3; color: #854d0e; }
@@ -1597,96 +1762,130 @@
 
 <!-- Approve with 5x5 Multi-Domain Risk Assessment Matrix Modal -->
 <div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
             <div class="modal-header" style="background:#2d4a44;color:#ffffff;border-bottom:3px solid #FED734;">
                 <h5 class="modal-title"><i class="bi bi-shield-check me-2"></i>Risk Assessment &amp; Report Approval</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="rm-sub">
-                    <strong>5×5 Multi-Domain Risk Assessment Matrix</strong> (ISO 31000 / IEC 31010 / DILG BDRRM / RA 10121).
-                    Rate each domain (1–5) to formally determine the report's priority level using the Worst-Case Severity and Life-Safety Override rules.
-                </div>
                 <input type="hidden" id="approvePendingId">
+                <input type="hidden" id="rmPeople" value="1">
+                <input type="hidden" id="rmAssets" value="1">
+                <input type="hidden" id="rmCommunity" value="1">
+                <input type="hidden" id="rmLikelihood" value="1">
 
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="rm-selector-label" for="rmPeople">
-                            <span>1. People (Life &amp; Safety)</span>
-                            <span class="rm-tip" title="Severity of injury or direct physical threat to residents; Rating 5 triggers automatic Critical override"><i class="bi bi-info-circle"></i></span>
-                        </label>
-                        <select id="rmPeople" class="form-select" onchange="updateRiskMatrixPreview()">
-                            <option value="1">1 — Negligible (No injury)</option>
-                            <option value="2">2 — Minor (First aid needed)</option>
-                            <option value="3">3 — Moderate (Medical/clinic attention or localized security threat)</option>
-                            <option value="4">4 — Major (Serious injury/hospitalization or active threat to multiple residents)</option>
-                            <option value="5">5 — Catastrophic (Life-threatening, fatality, mass casualty, or armed/violent crime)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="rm-selector-label" for="rmAssets">
-                            <span>2. Property, Materials &amp; Barangay Assets</span>
-                            <span class="rm-tip" title="Physical damage to homes, vehicles, roads, utilities, or barangay equipment"><i class="bi bi-info-circle"></i></span>
-                        </label>
-                        <select id="rmAssets" class="form-select" onchange="updateRiskMatrixPreview()">
-                            <option value="1">1 — Negligible (None / cosmetic)</option>
-                            <option value="2">2 — Minor (Single non-critical item, e.g., streetlight)</option>
-                            <option value="3">3 — Moderate (Damage to home, vehicle, or barangay equipment)</option>
-                            <option value="4">4 — Major (Multiple homes, utility poles, or critical barangay assets)</option>
-                            <option value="5">5 — Catastrophic (Structural collapse, spreading fire, or total critical infrastructure loss)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="rm-selector-label" for="rmCommunity">
-                            <span>3. Community Order &amp; Essential Services</span>
-                            <span class="rm-tip" title="Disruption to traffic, power/water utilities, public peace, or barangay operations"><i class="bi bi-info-circle"></i></span>
-                        </label>
-                        <select id="rmCommunity" class="form-select" onchange="updateRiskMatrixPreview()">
-                            <option value="1">1 — Negligible (Minor nuisance)</option>
-                            <option value="2">2 — Minor (Brief / localized disruption)</option>
-                            <option value="3">3 — Moderate (Localized outage / blocked street needing dispatch)</option>
-                            <option value="4">4 — Major (Major road impassable, flooding, outage, escalating disturbance)</option>
-                            <option value="5">5 — Catastrophic (Barangay-wide emergency or mandatory evacuation)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="rm-selector-label" for="rmLikelihood">
-                            <span>4. Likelihood / Escalation Urgency</span>
-                            <span class="rm-tip" title="Probability that this hazard worsens or causes harm without immediate action"><i class="bi bi-info-circle"></i></span>
-                        </label>
-                        <select id="rmLikelihood" class="form-select" onchange="updateRiskMatrixPreview()">
-                            <option value="1">1 — Rare (Isolated / contained)</option>
-                            <option value="2">2 — Unlikely (Worsens only under unusual conditions)</option>
-                            <option value="3">3 — Possible (Could escalate within hours/days)</option>
-                            <option value="4">4 — Likely (High chance of escalating soon or recurring)</option>
-                            <option value="5">5 — Almost Certain / Ongoing (Actively happening or imminent harm)</option>
-                        </select>
-                    </div>
+                <!-- 1. Compact Report Context Strip -->
+                <div class="rm-context-strip" id="rmContextStrip">
+                    <span class="rm-ctx-cat" id="rmCtxCategory"><i class="bi bi-tag-fill"></i> General</span>
+                    <span class="rm-ctx-title" id="rmCtxTitle">Loading report details…</span>
+                    <span class="rm-ctx-loc" id="rmCtxLocation"><i class="bi bi-geo-alt-fill text-danger"></i> <span>—</span></span>
                 </div>
 
-                <div class="rm-summary-card">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <!-- 2. One-Click Scenario Preset Chips + Auto-Suggested Hint -->
+                <div class="rm-presets-bar">
+                    <div class="rm-presets-group">
+                        <span class="rm-presets-lbl"><i class="bi bi-lightning-charge-fill text-warning"></i> Quick Presets:</span>
+                        <button type="button" class="rm-preset-chip" data-preset="routine" onclick="applyRiskPreset('routine')">Routine (Low)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="dispatch" onclick="applyRiskPreset('dispatch')">Dispatch Needed (Medium)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="urgent" onclick="applyRiskPreset('urgent')">Urgent (High)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="emergency" onclick="applyRiskPreset('emergency')">Emergency (Critical)</button>
+                    </div>
+                    <span class="rm-auto-hint" id="rmAutoHint" style="display:none;"></span>
+                </div>
+
+                <!-- 3. Main 2-Column Workspace: 2x2 Segmented Pill Cards (Left) + Always-Visible Summary & 5x5 Matrix (Right) -->
+                <div class="rm-workspace">
+                    <div class="rm-domains-grid">
+                        <!-- People -->
+                        <div class="rm-domain-card" data-domain="people">
+                            <div class="rm-selector-label">
+                                <span>1. People (Life &amp; Safety)</span>
+                                <span class="rm-tip" title="Severity of injury or direct physical threat to residents; Rating 5 triggers automatic Critical override"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegPeople">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapPeople"></div>
+                        </div>
+
+                        <!-- Assets -->
+                        <div class="rm-domain-card" data-domain="assets">
+                            <div class="rm-selector-label">
+                                <span>2. Property, Materials &amp; Assets</span>
+                                <span class="rm-tip" title="Physical damage to homes, vehicles, roads, utilities, or barangay equipment"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegAssets">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapAssets"></div>
+                        </div>
+
+                        <!-- Community -->
+                        <div class="rm-domain-card" data-domain="community">
+                            <div class="rm-selector-label">
+                                <span>3. Community Order &amp; Services</span>
+                                <span class="rm-tip" title="Disruption to traffic, power/water utilities, public peace, or barangay operations"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegCommunity">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapCommunity"></div>
+                        </div>
+
+                        <!-- Likelihood -->
+                        <div class="rm-domain-card" data-domain="likelihood">
+                            <div class="rm-selector-label">
+                                <span>4. Likelihood / Escalation</span>
+                                <span class="rm-tip" title="Probability that this hazard worsens or causes harm without immediate action"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegLikelihood">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapLikelihood"></div>
+                        </div>
+                    </div>
+
+                    <!-- Always-Visible Summary + Scroll-Free 5x5 Matrix -->
+                    <div class="rm-summary-card">
                         <div>
-                            <div style="font-size:14px;color:#374151;">
-                                Worst-Case Severity: <strong id="rmHighestSeverity">1</strong> / 5
-                                &nbsp;·&nbsp;
-                                Computed Risk Score: <strong id="rmTotalScore">1</strong> / 25
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2" style="border-bottom:1px solid #e2eae7;">
+                                <div style="font-size:12.5px;color:#374151;">
+                                    Severity: <strong id="rmHighestSeverity">1</strong>/5
+                                    &nbsp;·&nbsp;
+                                    Score: <strong id="rmTotalScore">1</strong>/25
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span id="rmOverrideBadge" class="rm-override-pill" style="display:none;">
+                                        <i class="bi bi-shield-exclamation"></i> Life-Safety Override
+                                    </span>
+                                    <span id="rmPriorityBadge" class="badge-priority priority-low">LOW</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span id="rmOverrideBadge" class="rm-override-pill" style="display:none;">
-                                <i class="bi bi-shield-exclamation"></i> Life-Safety Override Applied
-                            </span>
-                            <span id="rmPriorityBadge" class="badge-priority priority-low">LOW</span>
-                        </div>
-                    </div>
 
-                    <div class="rm-grid-wrap">
-                        <div style="font-size:12.5px;font-weight:700;color:#4b5563;margin-bottom:8px;">
-                            Interactive 5×5 Matrix Preview (Rows = Likelihood 5→1 · Columns = Highest Severity 1→5)
+                        <div class="rm-grid-wrap">
+                            <div style="font-size:11px;font-weight:700;color:#4b5563;margin-bottom:6px;">
+                                5×5 Matrix (Rows = Likelihood L5→L1 · Cols = Severity S1→S5)
+                            </div>
+                            <div id="rmMatrixGrid" class="rm-grid"></div>
                         </div>
-                        <div id="rmMatrixGrid" class="rm-grid"></div>
                     </div>
                 </div>
             </div>
@@ -1737,12 +1936,183 @@
     // ============================================
     // APPROVE MODAL (5x5 MULTI-DOMAIN RISK ASSESSMENT MATRIX)
     // ============================================
+    const RM_DESCRIPTIONS = {
+        people: {
+            1: ['1 — Negligible', 'No injury or direct physical risk'],
+            2: ['2 — Minor', 'First aid needed'],
+            3: ['3 — Moderate', 'Medical/clinic attention or localized security threat'],
+            4: ['4 — Major', 'Serious injury/hospitalization or active threat to multiple residents'],
+            5: ['5 — Catastrophic', 'Life-threatening, fatality, mass casualty, or armed/violent crime']
+        },
+        assets: {
+            1: ['1 — Negligible', 'None / cosmetic only'],
+            2: ['2 — Minor', 'Single non-critical item (e.g., streetlight)'],
+            3: ['3 — Moderate', 'Damage to home, vehicle, or barangay equipment'],
+            4: ['4 — Major', 'Multiple homes, utility poles, or critical barangay assets'],
+            5: ['5 — Catastrophic', 'Structural collapse, spreading fire, or total critical infrastructure loss']
+        },
+        community: {
+            1: ['1 — Negligible', 'Minor nuisance'],
+            2: ['2 — Minor', 'Brief / localized disruption'],
+            3: ['3 — Moderate', 'Localized outage / blocked street needing dispatch'],
+            4: ['4 — Major', 'Major road impassable, flooding, outage, or escalating disturbance'],
+            5: ['5 — Catastrophic', 'Barangay-wide emergency or mandatory evacuation']
+        },
+        likelihood: {
+            1: ['1 — Rare', 'Isolated / contained'],
+            2: ['2 — Unlikely', 'Worsens only under unusual conditions'],
+            3: ['3 — Possible', 'Could escalate within hours/days'],
+            4: ['4 — Likely', 'High chance of escalating soon or recurring'],
+            5: ['5 — Almost Certain / Ongoing', 'Actively happening or imminent harm']
+        }
+    };
+
+    const RM_DOMAIN_MAP = {
+        people:     { input: 'rmPeople',     seg: 'rmSegPeople',     cap: 'rmCapPeople' },
+        assets:     { input: 'rmAssets',     seg: 'rmSegAssets',     cap: 'rmCapAssets' },
+        community:  { input: 'rmCommunity',  seg: 'rmSegCommunity',  cap: 'rmCapCommunity' },
+        likelihood: { input: 'rmLikelihood', seg: 'rmSegLikelihood', cap: 'rmCapLikelihood' }
+    };
+
+    const RM_PRESETS = {
+        routine:   [1, 2, 1, 2],
+        dispatch:  [2, 2, 3, 3],
+        urgent:    [3, 3, 3, 4],
+        emergency: [5, 4, 5, 5]
+    };
+
     function getPriorityBadgeClass(priority) {
         switch ((priority || '').toUpperCase()) {
             case 'CRITICAL': return 'priority-critical';
             case 'HIGH':     return 'priority-high';
             case 'MEDIUM':   return 'priority-medium';
             default:         return 'priority-low';
+        }
+    }
+
+    function getSuggestedRiskScores(type, title, desc) {
+        const t = String(type || '').toLowerCase();
+        const combined = (t + ' ' + String(title || '') + ' ' + String(desc || '')).toLowerCase();
+
+        if (/fire|arson|armed|violent|shooting|stabbing|weapon|assault|homicide|robbery/.test(combined)) {
+            return { scores: [5, 4, 4, 5], label: type || 'Fire / Violent Incident' };
+        }
+        if (/medical|accident|injury|ambulance|crash|collision|emergency/.test(t) || /medical|accident|crash/.test(combined)) {
+            return { scores: [4, 2, 3, 4], label: type || 'Medical / Accident' };
+        }
+        if (/flood|earthquake|weather|typhoon|storm|landslide|structural|collapse|hazard/.test(t) || /flood|earthquake|structural/.test(combined)) {
+            return { scores: [3, 3, 4, 4], label: type || 'Natural / Structural Hazard' };
+        }
+        if (/crime|theft|burglary|vandal|disturbance|security|trespass|scam/.test(t) || /theft|crime|disturbance/.test(combined)) {
+            return { scores: [2, 3, 3, 3], label: type || 'Crime / Disturbance' };
+        }
+        if (/infra|streetlight|drainage|road|pothole|garbage|waste|utility|other|public/.test(t)) {
+            return { scores: [1, 2, 2, 2], label: type || 'Infrastructure / Minor' };
+        }
+        return { scores: [1, 2, 2, 2], label: type || 'General Incident' };
+    }
+
+    function setDomainCaption(domain, val) {
+        const cfg = RM_DOMAIN_MAP[domain];
+        const capEl = cfg && document.getElementById(cfg.cap);
+        const info = RM_DESCRIPTIONS[domain] && RM_DESCRIPTIONS[domain][val];
+        if (capEl && info) {
+            capEl.innerHTML = `<strong>${info[0]}:</strong> ${info[1]}`;
+        }
+    }
+
+    function syncSegmentedControls() {
+        Object.keys(RM_DOMAIN_MAP).forEach(domain => {
+            const cfg = RM_DOMAIN_MAP[domain];
+            const val = parseInt(document.getElementById(cfg.input)?.value || '1', 10) || 1;
+            const segEl = document.getElementById(cfg.seg);
+            if (segEl) {
+                segEl.querySelectorAll('.rm-seg-btn').forEach(btn => {
+                    const active = parseInt(btn.dataset.val, 10) === val;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+            setDomainCaption(domain, val);
+        });
+    }
+
+    function syncActivePresetHighlight() {
+        const res = computeRiskMatrixValues();
+        const cur = [res.people, res.assets, res.community, res.likelihood];
+        document.querySelectorAll('.rm-preset-chip').forEach(chip => {
+            const p = RM_PRESETS[chip.dataset.preset];
+            const match = p && p[0] === cur[0] && p[1] === cur[1] && p[2] === cur[2] && p[3] === cur[3];
+            chip.classList.toggle('is-active', !!match);
+        });
+    }
+
+    function setRiskScores(people, assets, community, likelihood) {
+        document.getElementById('rmPeople').value = String(people);
+        document.getElementById('rmAssets').value = String(assets);
+        document.getElementById('rmCommunity').value = String(community);
+        document.getElementById('rmLikelihood').value = String(likelihood);
+        syncSegmentedControls();
+        syncActivePresetHighlight();
+        updateRiskMatrixPreview();
+    }
+
+    function applyRiskPreset(presetKey) {
+        const scores = RM_PRESETS[presetKey];
+        if (!scores) return;
+        setRiskScores(scores[0], scores[1], scores[2], scores[3]);
+    }
+
+    function setDomainScore(domain, val) {
+        const cfg = RM_DOMAIN_MAP[domain];
+        if (!cfg) return;
+        document.getElementById(cfg.input).value = String(val);
+        syncSegmentedControls();
+        syncActivePresetHighlight();
+        updateRiskMatrixPreview();
+    }
+
+    function selectMatrixCell(likelihood, targetSeverity) {
+        const res = computeRiskMatrixValues();
+        let p = res.people, a = res.assets, c = res.community;
+        if (targetSeverity > res.highestSeverity) {
+            if (p >= a && p >= c) p = targetSeverity;
+            else if (a >= p && a >= c) a = targetSeverity;
+            else c = targetSeverity;
+        } else if (targetSeverity < res.highestSeverity) {
+            p = Math.min(p, targetSeverity);
+            a = Math.min(a, targetSeverity);
+            c = Math.min(c, targetSeverity);
+        }
+        setRiskScores(p, a, c, likelihood);
+    }
+
+    function populateApproveContext(report) {
+        const catEl = document.getElementById('rmCtxCategory');
+        const titleEl = document.getElementById('rmCtxTitle');
+        const locEl = document.getElementById('rmCtxLocation');
+        const hintEl = document.getElementById('rmAutoHint');
+        if (!report) return;
+
+        const category = report.type || 'General';
+        const snippet = [report.title, report.description].filter(Boolean).join(' — ');
+        const location = report.location || 'Brgy. San Sebastian';
+
+        if (catEl) catEl.innerHTML = `<i class="bi bi-tag-fill"></i> ${escapeHtml(category)}`;
+        if (titleEl) {
+            titleEl.textContent = snippet || 'Safety Report #' + report.id;
+            titleEl.title = snippet || '';
+        }
+        if (locEl) {
+            locEl.innerHTML = `<i class="bi bi-geo-alt-fill text-danger"></i> <span>${escapeHtml(location)}</span>`;
+            locEl.title = location;
+        }
+
+        const suggested = getSuggestedRiskScores(report.type, report.title, report.description);
+        setRiskScores(suggested.scores[0], suggested.scores[1], suggested.scores[2], suggested.scores[3]);
+        if (hintEl) {
+            hintEl.textContent = `Auto-suggested for ${suggested.label} — adjust if needed`;
+            hintEl.style.display = 'inline-block';
         }
     }
 
@@ -1782,7 +2152,7 @@
             overrideEl.style.display = res.lifeSafetyOverride ? 'inline-flex' : 'none';
         }
         if (gridEl) {
-            let html = '<div class="rm-hdr">L \\ S</div>';
+            let html = '<div class="rm-hdr">L\\S</div>';
             for (let s = 1; s <= 5; s++) {
                 html += `<div class="rm-hdr">S${s}</div>`;
             }
@@ -1795,7 +2165,7 @@
                                     : cellScore >= 5  ? 'rm-tier-med'
                                     : 'rm-tier-low';
                     const isActive = (l === res.likelihood && s === res.highestSeverity) ? ' is-active' : '';
-                    html += `<div class="rm-cell ${tierClass}${isActive}" title="Likelihood ${l} × Severity ${s} = ${cellScore}">${cellScore}</div>`;
+                    html += `<div class="rm-cell ${tierClass}${isActive}" onclick="selectMatrixCell(${l}, ${s})" title="Click to set Likelihood ${l} × Severity ${s} = ${cellScore}">${cellScore}</div>`;
                 }
             }
             gridEl.innerHTML = html;
@@ -1804,15 +2174,46 @@
 
     function openApproveModal(id) {
         document.getElementById('approvePendingId').value = id;
-        ['rmPeople', 'rmAssets', 'rmCommunity', 'rmLikelihood'].forEach(selId => {
-            const el = document.getElementById(selId);
-            if (el) el.value = '1';
-        });
-        updateRiskMatrixPreview();
-        new bootstrap.Modal(document.getElementById('approveModal')).show();
+        const cached = Array.isArray(allReportsData)
+            ? allReportsData.find(r => String(r.id) === String(id))
+            : null;
+
+        if (cached) {
+            populateApproveContext(cached);
+        } else {
+            setRiskScores(1, 2, 2, 2);
+            const titleEl = document.getElementById('rmCtxTitle');
+            if (titleEl) titleEl.textContent = 'Loading report #' + id + '…';
+            fetch('/safety-reports/' + id)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && String(document.getElementById('approvePendingId').value) === String(id)) {
+                        populateApproveContext(data);
+                    }
+                })
+                .catch(() => {});
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('approveModal')).show();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        // Wire 1-5 segmented pill buttons (click + hover preview)
+        Object.keys(RM_DOMAIN_MAP).forEach(domain => {
+            const cfg = RM_DOMAIN_MAP[domain];
+            const segEl = document.getElementById(cfg.seg);
+            if (!segEl) return;
+            segEl.querySelectorAll('.rm-seg-btn').forEach(btn => {
+                const v = parseInt(btn.dataset.val, 10);
+                btn.addEventListener('click', () => setDomainScore(domain, v));
+                btn.addEventListener('mouseenter', () => setDomainCaption(domain, v));
+                btn.addEventListener('focus', () => setDomainCaption(domain, v));
+            });
+            segEl.addEventListener('mouseleave', () => {
+                const curVal = parseInt(document.getElementById(cfg.input)?.value || '1', 10) || 1;
+                setDomainCaption(domain, curVal);
+            });
+        });
+
         document.getElementById('confirmApproveBtn').addEventListener('click', function() {
             const id = document.getElementById('approvePendingId').value;
             const res = computeRiskMatrixValues();
