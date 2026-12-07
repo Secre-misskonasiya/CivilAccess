@@ -399,9 +399,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" th:href="@{/css/map-enhancements.css}">
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208b)}">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script th:src="@{/js/barangay-map.js}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261208b)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 <title>SoS Monitoring</title>
 </head>
@@ -499,8 +499,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-incoming">Incoming</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -539,8 +539,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-processing">Processing</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -579,8 +579,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-resolved">Resolved</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -613,8 +613,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-archived">Archived</span></td>
                             <td><button class="view-btn" th:onclick="'viewReport(' + ${report.id} + ')'">View</button></td>
                         </tr>
@@ -639,8 +639,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-cancelled">Cancelled</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -866,8 +866,14 @@ function getAudioCtx() {
 );
 
 function playSiren() {
+    if (sessionStorage.getItem('ca_sos_muted') === '1') return;
+    if (window.CivilAccessSosAlert && typeof window.CivilAccessSosAlert.playSiren === 'function') {
+        window.CivilAccessSosAlert.playSiren();
+        return;
+    }
     const _actx = getAudioCtx();
     _actx.resume().then(() => {
+        if (sessionStorage.getItem('ca_sos_muted') === '1') return;
         const now = _actx.currentTime;
         const totalDur = 5.0;
         const cycleDur = 1.5;
@@ -886,7 +892,6 @@ function playSiren() {
         for (let i = 0; i < totalDur / cycleDur; i++) {
             const tStart = now + (i * cycleDur);
             const tEnd = tStart + toneDur;
-            // short ramps instead of instant jumps — avoids audible clicks
             master.gain.exponentialRampToValueAtTime(0.5, tStart + 0.02);
             master.gain.setValueAtTime(0.5, tEnd - 0.05);
             master.gain.exponentialRampToValueAtTime(0.0001, tEnd);
@@ -1220,6 +1225,12 @@ function viewReport(id) {
                 }
                 map.invalidateSize();
                 currentMap = map;
+                setTimeout(() => {
+                    if (currentMap === map) {
+                        map.invalidateSize();
+                        map.setView([data.latitude, data.longitude], 16, { animate: false });
+                    }
+                }, 200);
             };
 
             if (hasLocation) {

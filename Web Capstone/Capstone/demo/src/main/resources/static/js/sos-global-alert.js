@@ -10,7 +10,7 @@
     const isSosPage = window.location.pathname.startsWith('/sos-monitoring');
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const _actx = AudioCtx ? new AudioCtx() : null;
-    let activeMaster = null;
+    let activeSiren = null;
     let isMuted = sessionStorage.getItem('ca_sos_muted') === '1';
 
     function escapeHtml(str) {
@@ -99,18 +99,24 @@
     );
 
     function stopSiren() {
-        if (!activeMaster || !_actx) return;
+        if (!activeSiren) return;
+        const { master, oscA, oscB } = activeSiren;
+        activeSiren = null;
         try {
-            const now = _actx.currentTime;
-            activeMaster.gain.cancelScheduledValues(now);
-            activeMaster.gain.setValueAtTime(0.0, now);
+            if (master && _actx) {
+                master.gain.cancelScheduledValues(_actx.currentTime);
+                master.gain.setValueAtTime(0.0, _actx.currentTime);
+            }
         } catch (_) {}
-        activeMaster = null;
+        try { if (oscA) { oscA.stop(); oscA.disconnect(); } } catch (_) {}
+        try { if (oscB) { oscB.stop(); oscB.disconnect(); } } catch (_) {}
+        try { if (master) master.disconnect(); } catch (_) {}
     }
 
     function playSiren() {
         if (isMuted || !_actx) return;
         _actx.resume().then(() => {
+            if (isMuted) return;
             stopSiren();
             const now = _actx.currentTime;
             const totalDur = 5.0, cycleDur = 1.5, toneDur = 1.0;
@@ -122,10 +128,12 @@
             oscB.type = 'sine';
             oscA.frequency.setValueAtTime(853, now);
             oscB.frequency.setValueAtTime(960, now);
+            master.gain.setValueAtTime(0.0001, now);
             for (let i = 0; i < totalDur / cycleDur; i++) {
                 const tStart = now + (i * cycleDur);
+                const tEnd = tStart + toneDur;
                 master.gain.setValueAtTime(0.45, tStart);
-                master.gain.setValueAtTime(0.0, tStart + toneDur);
+                master.gain.setValueAtTime(0.0001, tEnd);
             }
             oscA.connect(master);
             oscB.connect(master);
@@ -134,24 +142,46 @@
             oscA.stop(now + totalDur);
             oscB.stop(now + totalDur);
 
-            activeMaster = master;
+            const handle = { master, oscA, oscB };
+            activeSiren = handle;
             oscA.onended = () => {
-                if (activeMaster === master) activeMaster = null;
+                if (activeSiren === handle) activeSiren = null;
+                try { oscA.disconnect(); } catch (_) {}
+                try { oscB.disconnect(); } catch (_) {}
                 try { master.disconnect(); } catch (_) {}
             };
         }).catch(() => {});
     }
 
-    function toggleMute() {
-        isMuted = !isMuted;
-        sessionStorage.setItem('ca_sos_muted', isMuted ? '1' : '0');
-        if (isMuted) stopSiren();
+    function syncMuteButtons() {
         document.querySelectorAll('.ca-sos-mute-btn').forEach(btn => {
+            btn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
             btn.innerHTML = isMuted
                 ? '<i class="bi bi-volume-mute-fill"></i> Unmute'
                 : '<i class="bi bi-volume-up-fill"></i> Mute Siren';
         });
     }
+
+    function toggleMute(e) {
+        if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        isMuted = !isMuted;
+        sessionStorage.setItem('ca_sos_muted', isMuted ? '1' : '0');
+        if (isMuted) {
+            stopSiren();
+        } else if (_actx && _actx.state === 'suspended') {
+            _actx.resume().catch(() => {});
+        }
+        syncMuteButtons();
+    }
+
+    // Delegated click handler so Mute/Unmute keeps working even when the top bar re-renders during polling
+    document.addEventListener('click', function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('.ca-sos-mute-btn') : null;
+        if (btn) toggleMute(e);
+    });
 
     function updateSidebarBadge(count) {
         const badge = document.getElementById('sidebar-sos-badge');
@@ -206,8 +236,7 @@
                 ${isSosPage ? '' : '<a href="/sos-monitoring?tab=incoming" class="ca-alert-bar__btn ca-alert-bar__btn--primary"><i class="bi bi-arrow-right-circle-fill"></i> Respond Now</a>'}
             </div>
         `;
-        const muteBtn = bar.querySelector('.ca-sos-mute-btn');
-        if (muteBtn) muteBtn.addEventListener('click', toggleMute);
+        syncMuteButtons();
         syncBodyTopOffset();
     }
 
@@ -266,8 +295,7 @@
         `;
 
         backdrop.classList.add('is-open');
-        const muteBtn = backdrop.querySelector('.ca-sos-mute-btn');
-        if (muteBtn) muteBtn.addEventListener('click', toggleMute);
+        syncMuteButtons();
         const ackBtn = backdrop.querySelector('#ca-sos-ack-btn');
         if (ackBtn) {
             ackBtn.addEventListener('click', () => {

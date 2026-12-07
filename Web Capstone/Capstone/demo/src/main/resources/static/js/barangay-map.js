@@ -122,14 +122,14 @@
     function applySanSebastianLock(map, opts) {
         if (!map || typeof L === 'undefined') return null;
         const options = opts || {};
-        const bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
+        let bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
         if (Array.isArray(options.includePoint) && options.includePoint.length === 2) {
             const pLat = parseFloat(options.includePoint[0]);
             const pLng = parseFloat(options.includePoint[1]);
             if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
                 bounds.extend([pLat, pLng]);
-                // Give a tiny margin around included point while staying local
-                bounds.pad(0.05);
+                // Reassign padded bounds so pins near/outside the boundary never get stuck on the edge
+                bounds = bounds.pad(0.08);
             }
         }
         const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
