@@ -22,7 +22,7 @@
 | 6 | Match SOS timestamp displayed on Web to Mobile input (`Asia/Manila` / UTC sync) | Phase 2 | PLANNED | N/A (Web display/sync) |
 | 7 | Make SOS more visible at notification AND persistently afterward until handled | Phase 2 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
 | 8 | Dedicated Emergency Alert Evacuation Notifications | Phase 2 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 9 | Risk Assessment Matrix (Likelihood × Impact) for Safety Report approval priority | Phase 3 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
+| 9 | 5×5 Multi-Domain Risk Assessment Matrix (People, Assets, Community × Likelihood + Life-Safety Override) for Safety Report approval priority | Phase 3 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
 | 10 | Interactive map pin & Current Location GPS picker for address inputs | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
 | 11 | Enhanced ID & document upload preprocessing (crop/deskew/contrast/quality checks) | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
 | 12 | OCR ID Scan to auto-populate account registration details for review | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
@@ -61,11 +61,26 @@
 
 ---
 
-## Phase 3: Risk Assessment Matrix for Safety Report Approval (WEB) — `PLANNED`
+## Phase 3: 5×5 Multi-Domain Risk Assessment Matrix for Safety Report Approval (WEB) — `PLANNED`
 
-9. **Add Risk Assessment Matrix for Priority Level on Approval (WEB):**
-   - In the Safety Report approval workflow (both UI modal/drawer and backend persistence), add a structured **Risk Assessment Matrix** (Likelihood × Impact/Severity grid, e.g., 3×3 or 5×5) as the formal basis for assigning the safety report's priority level (Low, Medium, High, Critical).
-   - Auto-compute the resulting priority level and color badge from selected Likelihood and Impact ratings, allow the approving official to review/confirm it, and store the matrix basis (likelihood, impact, computed priority) using additive nullable fields without breaking legacy reports.
+9. **Add 5×5 Multi-Domain Risk Assessment Matrix for Priority Level on Approval (WEB):**
+   - Grounded in **ISO 31000:2018**, **IEC 31010:2019** (Consequence/Likelihood Matrix), **DILG/LGA BDRRM Technical Guide Notes**, and **RA 10121**.
+   - In the Safety Report approval modal/workflow, require the approving official to rate **4 compact selectors (1–5 each)**:
+     1. **People (Life & Safety):** 1 Negligible (no injury) | 2 Minor (first aid) | 3 Moderate (medical/clinic attention or localized security threat) | 4 Major (serious injury/hospitalization or active threat to multiple residents) | 5 Catastrophic (life-threatening, fatality, mass casualty, or armed/violent crime).
+     2. **Property, Materials & Barangay Assets:** 1 Negligible (none/cosmetic) | 2 Minor (single non-critical item, e.g., streetlight) | 3 Moderate (damage to home, vehicle, or barangay equipment) | 4 Major (multiple homes, utility poles, or critical barangay assets) | 5 Catastrophic (structural collapse, spreading fire, or total loss of critical infrastructure).
+     3. **Community Order & Essential Services:** 1 Negligible (minor nuisance) | 2 Minor (brief/localized disruption) | 3 Moderate (localized outage/blocked street needing dispatch) | 4 Major (major road impassable, flooding, outage, escalating disturbance) | 5 Catastrophic (barangay-wide emergency or mandatory evacuation).
+     4. **Likelihood / Escalation Urgency:** 1 Rare (isolated/contained) | 2 Unlikely (worsens only under unusual conditions) | 3 Possible (could escalate within hours/days) | 4 Likely (high chance of escalating soon or recurring) | 5 Almost Certain / Ongoing (actively happening or imminent harm).
+   - **Calculation & Rules (compute live in UI AND validate/recompute on backend):**
+     - `highest_severity = max(people_score, assets_score, community_score)` (Worst-Case Rule).
+     - `risk_total_score = likelihood_score * highest_severity` (range `1–25`).
+     - **Priority Mapping:**
+       - `1–4` → **Low** (Green badge)
+       - `5–9` → **Medium** (Yellow badge)
+       - `10–15` → **High** (Orange badge)
+       - `16–25` → **Critical** (Red badge)
+     - **Life-Safety Override Rule:** If `people_score == 5`, automatically force Priority Level to **Critical** regardless of `likelihood_score` (show a subtle "Life-Safety Override Applied" indicator).
+   - **UI:** Show the 4 labeled selectors with brief helper tooltips, a live highlighted **5×5 interactive matrix preview** showing the active `(Likelihood, Highest Severity)` cell, the computed score (`X / 25`), and the resulting Priority Level badge. Display the saved Priority badge and expandable risk breakdown on approved safety reports.
+   - **Database (Additive & `NULL`-safe):** Add nullable columns (`risk_people_score`, `risk_assets_score`, `risk_community_score`, `risk_likelihood_score`, `risk_total_score`, and `priority_level` if not already present) without breaking or altering legacy safety report rows.
 
 ---
 
@@ -91,7 +106,7 @@
 - `ON HOLD – Awaiting Mobile Repo` Differentiated incident map pins with Ionicons/custom icons (#3)
 - `ON HOLD – Awaiting Mobile Repo` Separate Crime selection from other incident reports (#4)
 - `ON HOLD – Awaiting Mobile Repo` Evacuation map showing user's current GPS location (#5)
-- `ON HOLD – Awaiting Mobile Repo` Risk Assessment Matrix for safety report approval (staff/admin mobile views) (#9)
+- `ON HOLD – Awaiting Mobile Repo` 5×5 Multi-Domain Risk Assessment Matrix (People, Assets, Community × Likelihood + Life-Safety Override) for safety report approval in staff/admin mobile views (#9)
 - `ON HOLD – Awaiting Mobile Repo` ID Scan auto-fill for account registration (#12)
 - `ON HOLD – Awaiting Mobile Repo` Enhanced ID & document upload preprocessing/framing for proper scanning (#11)
 - `ON HOLD – Awaiting Mobile Repo` Map pin & current location picker for address inputs (#10)
