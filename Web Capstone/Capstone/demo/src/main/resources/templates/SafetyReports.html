@@ -2862,8 +2862,12 @@ function exportMapSummaryPDF() {
             const gx = Math.round(r.latitude / GRID);
             const gy = Math.round(r.longitude / GRID);
             const key = `${gx}_${gy}`;
-            if (!gridMap[key]) gridMap[key] = { lat: gx * GRID, lng: gy * GRID, reports: [] };
+            if (!gridMap[key]) gridMap[key] = { sumLat: 0, sumLng: 0, lat: gx * GRID, lng: gy * GRID, reports: [] };
+            gridMap[key].sumLat += Number(r.latitude);
+            gridMap[key].sumLng += Number(r.longitude);
             gridMap[key].reports.push(r);
+            gridMap[key].lat = gridMap[key].sumLat / gridMap[key].reports.length;
+            gridMap[key].lng = gridMap[key].sumLng / gridMap[key].reports.length;
         });
         const hotspots = Object.values(gridMap)
             .filter(g => g.reports.length > 0)
@@ -3117,7 +3121,7 @@ function exportMapSummaryPDF() {
         const mapContainer = document.getElementById('incidentMap');
         if (!mapContainer) return;
 
-        const bounds = window.CivilAccessMap ? CivilAccessMap.SAN_SEBASTIAN_BOUNDS : [[14.4040, 120.8815], [14.4290, 120.9085]];
+        const bounds = window.CivilAccessMap ? CivilAccessMap.SAN_SEBASTIAN_BOUNDS : [[14.3880, 120.8480], [14.4450, 120.9420]];
         incidentMapInstance = L.map('incidentMap', {
             zoomControl: true,
             scrollWheelZoom: true,

@@ -38,7 +38,8 @@
     ];
 
     const SAN_SEBASTIAN_CENTER = [14.4164, 120.8949];
-    const SAN_SEBASTIAN_BOUNDS = [[14.4040, 120.8815], [14.4290, 120.9085]];
+    // Wide enough around Barangay San Sebastian (~6.3 km x 10 km) so wide desktop maps can pan 2D freely at zoom 14-16 while blocking world pan-out
+    const SAN_SEBASTIAN_BOUNDS = [[14.3880, 120.8480], [14.4450, 120.9420]];
 
     const INCIDENT_CATEGORIES = [
         { key: 'crime',          label: 'Crime & Security', color: '#7b1fa2', icon: 'bi-shield-exclamation' },
@@ -102,17 +103,19 @@
         const meta = getIncidentCategoryMeta(type);
         const prioColor = getPriorityDotColor(priority);
         const html = '<div class="ca-pin-wrapper" title="' + meta.label + '">'
-            + '<div class="ca-pin-badge" style="background:' + meta.color + ';">'
-            + '<i class="bi ' + meta.icon + '"></i>'
-            + '</div>'
+            + '<svg class="ca-pin-svg" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+            + '<path d="M16 1C8.27 1 2 7.27 2 15c0 9.8 11.4 21.8 13.3 23.7a1 1 0 0 0 1.4 0C18.6 36.8 30 24.8 30 15 30 7.27 23.73 1 16 1z" '
+            + 'fill="' + meta.color + '" stroke="#ffffff" stroke-width="2.2"/>'
+            + '</svg>'
+            + '<i class="bi ' + meta.icon + ' ca-pin-icon-glyph"></i>'
             + '<span class="ca-pin-prio-dot" style="background:' + prioColor + ';"></span>'
             + '</div>';
         return L.divIcon({
             html: html,
             className: 'ca-div-icon',
-            iconSize: [30, 36],
-            iconAnchor: [15, 34],
-            popupAnchor: [0, -32]
+            iconSize: [32, 40],
+            iconAnchor: [16, 39],
+            popupAnchor: [0, -36]
         });
     }
 

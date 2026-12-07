@@ -5,45 +5,47 @@
    - General vs. Crime incident segmented scope toggle
    ============================================================================ */
 
-/* Custom category incident pin */
+/* Custom category incident pin (crisp non-rotated SVG teardrop) */
+.ca-div-icon {
+    background: transparent !important;
+    border: none !important;
+}
+
 .ca-pin-wrapper {
     position: relative;
-    width: 30px;
-    height: 36px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
+    width: 32px;
+    height: 40px;
+    display: block;
 }
 
-.ca-pin-badge {
-    width: 30px;
-    height: 30px;
-    border-radius: 50% 50% 50% 0;
-    transform: rotate(-45deg);
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
+.ca-pin-svg {
+    display: block;
+    width: 32px;
+    height: 40px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 
-.ca-pin-badge i {
-    transform: rotate(45deg);
+.ca-pin-icon-glyph {
+    position: absolute;
+    top: 7px;
+    left: 0;
+    right: 0;
+    text-align: center;
     color: #ffffff;
     font-size: 13px;
     line-height: 1;
+    pointer-events: none;
 }
 
 .ca-pin-prio-dot {
     position: absolute;
-    top: -2px;
-    right: -2px;
+    top: 0;
+    right: 0;
     width: 10px;
     height: 10px;
     border-radius: 50%;
     border: 1.5px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     z-index: 2;
 }
 
