@@ -229,3 +229,42 @@
     color: #ffffff;
     font-size: 10px;
 }
+
+/* Crime Heatmap updating loader chip */
+.ca-heat-loading {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(45, 74, 68, 0.94);
+    color: #ffffff;
+    border: 1.5px solid #FED734;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.ca-heat-loading.is-visible {
+    display: inline-flex;
+}
+
+.ca-heat-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(254, 215, 52, 0.35);
+    border-top-color: #FED734;
+    border-radius: 50%;
+    animation: caHeatSpin 0.7s linear infinite;
+}
+
+@keyframes caHeatSpin {
+    to { transform: rotate(360deg); }
+}
