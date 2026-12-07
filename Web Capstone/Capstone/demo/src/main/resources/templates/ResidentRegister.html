@@ -850,9 +850,9 @@
             }
 
             const otpInputs = document.querySelectorAll('.otp-input');
-            const otp = Array.from(otpInputs).map(input => input.value).join('');
+            const otp = Array.from(otpInputs).map(input => (input.value || '').replace(/\D/g, '')).join('');
 
-            if (otp.length !== 6) {
+            if (!/^\d{6}$/.test(otp)) {
                 document.getElementById('otpError').textContent = 'Please enter the complete 6-digit code.';
                 document.getElementById('otpError').classList.add('show');
                 return;

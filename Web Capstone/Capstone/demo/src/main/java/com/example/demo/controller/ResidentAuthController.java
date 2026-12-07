@@ -236,13 +236,15 @@ public class ResidentAuthController {
 
     @PostMapping("/api/resident/forgot-password/verify-otp")
     @ResponseBody
-    public ResponseEntity<Map<String, String>> verifyOtp(@RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(Map.of("message", "OTP verified."));
+    public ResponseEntity<Map<String, String>> verifyOtp(@RequestBody(required = false) Map<String, String> body) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", "OTP verification must be completed through Supabase Auth."));
     }
 
     @PostMapping("/api/resident/forgot-password/reset")
     @ResponseBody
-    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(Map.of("message", "Password reset successfully."));
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody(required = false) Map<String, String> body) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", "Password reset must be completed after Supabase OTP verification."));
     }
 }
