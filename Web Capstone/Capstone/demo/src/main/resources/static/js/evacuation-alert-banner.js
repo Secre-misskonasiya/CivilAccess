@@ -10,6 +10,36 @@
 
     const isResidentPortal = window.location.pathname.startsWith('/resident');
     const SEEN_STORAGE_KEY = isResidentPortal ? 'ca_seen_evac_resident' : 'ca_seen_evac_admin';
+    const EVAC_CACHE_KEY = isResidentPortal ? 'ca_evac_state_cache_resident' : 'ca_evac_state_cache_admin';
+    let lastRenderedEvacKey = '';
+
+    function saveEvacCache(activeEvacs) {
+        try {
+            const slim = (Array.isArray(activeEvacs) ? activeEvacs : []).slice(0, 5).map(a => ({
+                id: a.id,
+                title: a.title,
+                location: a.location,
+                type: a.type
+            }));
+            sessionStorage.setItem(EVAC_CACHE_KEY, JSON.stringify({
+                activeEvacs: slim,
+                ts: Date.now()
+            }));
+        } catch (_) {}
+    }
+
+    function readEvacCache() {
+        try {
+            const raw = sessionStorage.getItem(EVAC_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.ts !== 'number') return null;
+            if (Date.now() - parsed.ts > 120000) return null;
+            return parsed;
+        } catch (_) {
+            return null;
+        }
+    }
 
     function escapeHtml(str) {
         if (!str) return '';
@@ -78,12 +108,20 @@
 
         let bar = document.getElementById('ca-evac-pinned-bar');
         if (!activeEvacs || activeEvacs.length === 0) {
+            lastRenderedEvacKey = 'empty';
             if (bar) bar.remove();
             syncStackOffset();
             return;
         }
 
         const primary = activeEvacs[0];
+        const renderKey = [activeEvacs.length, primary.id || '', primary.title || '', primary.location || ''].join('|');
+        if (bar && renderKey === lastRenderedEvacKey) {
+            syncStackOffset();
+            return;
+        }
+        lastRenderedEvacKey = renderKey;
+
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'ca-evac-pinned-bar';
@@ -182,6 +220,7 @@
                 !a.archived && String(a.type || '').toLowerCase().includes('evac')
             );
 
+            saveEvacCache(activeEvacs);
             renderEvacBanner(activeEvacs);
 
             const seen = getSeenIds();
@@ -194,10 +233,17 @@
     }
 
     function start() {
+        // Hydrate immediately from sessionStorage so the fixed Evacuation bar stays put across pages without reloading
+        const cached = readEvacCache();
+        if (cached) {
+            renderEvacBanner(cached.activeEvacs);
+        }
+        const age = cached ? (Date.now() - cached.ts) : Infinity;
+        const initialDelay = age < 10000 ? Math.max(500, 15000 - age) : 0;
         setTimeout(() => {
             pollEvacuationAlerts();
             setInterval(pollEvacuationAlerts, 15000);
-        }, 800);
+        }, initialDelay);
     }
 
     if (document.readyState === 'loading') {

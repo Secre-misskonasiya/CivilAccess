@@ -166,9 +166,42 @@
         }
     }
 
-    function updatePersistentSosState(reports, count) {
+    let lastRenderedSosKey = '';
+    const SOS_CACHE_KEY = 'ca_sos_state_cache';
+
+    function saveSosCache(reports, count) {
+        try {
+            const slim = (Array.isArray(reports) ? reports : []).slice(0, 5).map(r => ({
+                id: r.id,
+                reporterName: r.reporterName,
+                sosType: r.sosType,
+                dateReported: r.dateReported
+            }));
+            sessionStorage.setItem(SOS_CACHE_KEY, JSON.stringify({
+                reports: slim,
+                count: typeof count === 'number' ? count : slim.length,
+                ts: Date.now()
+            }));
+        } catch (_) {}
+    }
+
+    function readSosCache() {
+        try {
+            const raw = sessionStorage.getItem(SOS_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.ts !== 'number') return null;
+            if (Date.now() - parsed.ts > 120000) return null;
+            return parsed;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function updatePersistentSosState(reports, count, skipCacheSave) {
         const list = Array.isArray(reports) ? reports : [];
         const total = (typeof count === 'number') ? count : list.length;
+        if (!skipCacheSave) saveSosCache(list, total);
         updateSidebarBadge(total);
 
         const stack = getOrCreateBarsStack();
@@ -176,10 +209,19 @@
 
         let bar = document.getElementById('ca-sos-pinned-bar');
         if (total <= 0) {
+            lastRenderedSosKey = 'empty';
             if (bar) bar.remove();
             syncBodyTopOffset();
             return;
         }
+
+        const latest = list[0] || {};
+        const renderKey = [total, latest.id || '', latest.reporterName || '', latest.sosType || '', latest.dateReported || ''].join('|');
+        if (bar && renderKey === lastRenderedSosKey) {
+            syncBodyTopOffset();
+            return;
+        }
+        lastRenderedSosKey = renderKey;
 
         if (!bar) {
             bar = document.createElement('div');
@@ -189,7 +231,6 @@
             stack.prepend(bar);
         }
 
-        const latest = list[0] || {};
         const latestSummary = latest.reporterName
             ? `Latest: <strong>${escapeHtml(latest.reporterName)}</strong> (${escapeHtml(latest.sosType || 'Emergency SOS')}) · ${escapeHtml(formatManilaTimestamp(latest.dateReported))}`
             : 'Requires immediate dispatch review.';
@@ -327,12 +368,20 @@
     }
 
     function startSosPolling() {
+        // Hydrate immediately from sessionStorage so the fixed SOS bar stays put across pages without reloading
+        const cached = readSosCache();
+        if (cached) {
+            updatePersistentSosState(cached.reports, cached.count, true);
+        }
+
         if (!isSosPage) {
             requestNotifPermissionIfNeeded();
+            const age = cached ? (Date.now() - cached.ts) : Infinity;
+            const initialDelay = age < 4000 ? Math.max(250, 5000 - age) : 0;
             setTimeout(() => {
                 pollGlobalSos();
                 setInterval(pollGlobalSos, 5000);
-            }, 900);
+            }, initialDelay);
         }
     }
 
