@@ -134,15 +134,59 @@
         }
         const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
         const maxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 19;
+        let isLocked = options.defaultLocked !== false;
 
-        map.setMinZoom(minZoom);
         map.setMaxZoom(maxZoom);
-        map.setMaxBounds(bounds);
-        map.options.maxBoundsViscosity = 1.0;
 
-        if (map.getZoom() < minZoom) {
-            map.setZoom(minZoom);
+        function setLockState(locked, recenterOnLock) {
+            isLocked = !!locked;
+            if (isLocked) {
+                map.setMinZoom(minZoom);
+                map.setMaxBounds(bounds);
+                map.options.maxBoundsViscosity = 1.0;
+                if (recenterOnLock && (!bounds.contains(map.getCenter()) || map.getZoom() < minZoom)) {
+                    map.fitBounds(bounds, { padding: [16, 16], maxZoom: Math.max(minZoom, 15) });
+                } else if (map.getZoom() < minZoom) {
+                    map.setZoom(minZoom);
+                }
+            } else {
+                map.setMaxBounds(null);
+                map.options.maxBoundsViscosity = 0;
+                map.setMinZoom(2);
+            }
+            if (toggleBtn) {
+                toggleBtn.classList.toggle('is-locked', isLocked);
+                toggleBtn.setAttribute('aria-pressed', isLocked ? 'true' : 'false');
+                toggleBtn.title = isLocked
+                    ? 'Locked to Brgy. San Sebastian bounds — click to pan/zoom freely'
+                    : 'Free map navigation — click to lock back to Brgy. San Sebastian bounds';
+                toggleBtn.innerHTML = isLocked
+                    ? '<i class="bi bi-lock-fill"></i><span>San Sebastian Lock</span>'
+                    : '<i class="bi bi-unlock"></i><span>Free Map</span>';
+            }
         }
+
+        let toggleBtn = null;
+        if (options.showLockToggle !== false) {
+            const BoundsLockControl = L.Control.extend({
+                options: { position: options.lockControlPosition || 'topright' },
+                onAdd: function () {
+                    const wrap = L.DomUtil.create('div', 'ca-bounds-control leaflet-bar');
+                    const btn = L.DomUtil.create('button', 'ca-bounds-btn', wrap);
+                    btn.type = 'button';
+                    L.DomEvent.disableClickPropagation(wrap);
+                    L.DomEvent.on(btn, 'click', function (e) {
+                        L.DomEvent.stop(e);
+                        setLockState(!isLocked, true);
+                    });
+                    toggleBtn = btn;
+                    return wrap;
+                }
+            });
+            new BoundsLockControl().addTo(map);
+        }
+
+        setLockState(isLocked, false);
 
         if (options.drawBoundary !== false) {
             L.polygon(SAN_SEBASTIAN_POLYGON, {

@@ -119,6 +119,46 @@
     color: #ffffff;
 }
 
+/* San Sebastian Bounds Lock Toggle Leaflet control */
+.ca-bounds-control {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+}
+
+.ca-bounds-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    background: #ffffff;
+    color: #2d4a44;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+}
+
+.ca-bounds-btn:hover {
+    background: #f0f7f4;
+    color: #1d3530;
+}
+
+.ca-bounds-btn.is-locked {
+    background: #2d4a44;
+    color: #ffffff;
+}
+
+.ca-bounds-btn.is-locked:hover {
+    background: #213834;
+    color: #FED734;
+}
+
 .ca-loc-btn.is-loading i {
     animation: caSpin 1s linear infinite;
 }
