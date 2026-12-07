@@ -26,7 +26,7 @@
         if (!iso) return 'Just now';
         const raw = String(iso).trim();
         const normalized = (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) && !(/[zZ]|[+\-]\d{2}:?\d{2}$/.test(raw)))
-            ? raw + '+08:00'
+            ? raw + 'Z'
             : raw;
         const d = new Date(normalized);
         if (isNaN(d)) return raw;

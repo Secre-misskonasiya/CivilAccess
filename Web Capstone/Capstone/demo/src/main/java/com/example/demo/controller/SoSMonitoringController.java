@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,8 +49,14 @@ public class SoSMonitoringController {
 
     private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
 
+    /**
+     * sos_reports.date_reported / date_resolved are stored as UTC timestamp without time zone
+     * in Supabase PostgreSQL. Convert from UTC to Asia/Manila (+08:00) for API responses.
+     */
     private String formatManilaIso(LocalDateTime dt) {
-        return dt != null ? dt.atZone(MANILA_ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME) : null;
+        return dt != null
+                ? dt.atZone(ZoneOffset.UTC).withZoneSameInstant(MANILA_ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                : null;
     }
 
     @GetMapping
@@ -340,7 +347,7 @@ public class SoSMonitoringController {
                 }
             }
             case "RESOLVED" -> {
-                report.setDateResolved(LocalDateTime.now(MANILA_ZONE));
+                report.setDateResolved(LocalDateTime.now(ZoneOffset.UTC));
             }
         }
 
