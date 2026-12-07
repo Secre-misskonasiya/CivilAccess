@@ -705,6 +705,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Initial weather fetch (pre-warm cache)
   fetchWeather();
+
+  // Auto-open Evacuation Map modal when navigated from Evacuation Alert banner
+  document.addEventListener('DOMContentLoaded', function() {
+    const evacId = new URLSearchParams(window.location.search).get('evacId');
+    if (evacId) {
+      const targetCard = document.getElementById('alert-' + evacId);
+      if (targetCard) {
+        setTimeout(() => openAlertModal(targetCard), 150);
+      }
+    }
+  });
 </script>
 
 </body>

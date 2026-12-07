@@ -3,6 +3,7 @@
 <body>
 <div th:fragment="sidebar" class="sidebar">
     <link rel="stylesheet" th:href="@{/css/buttons.css}">
+    <link rel="stylesheet" th:href="@{/css/emergency-notifications.css}">
 
     <div class="header">
         <div class="header-title">
@@ -95,7 +96,8 @@
                 <img src="/icons/safety.svg" class="icon" width="20" height="20" alt="" decoding="async"> Reports &amp; Alerts
             </li>
             <li onclick="window.location.href='/sos-monitoring'">
-                <img src="/icons/sos.svg" class="icon" width="20" height="20" alt="" decoding="async">SOS Monitoring
+                <img src="/icons/sos.svg" class="icon" width="20" height="20" alt="" decoding="async"><span>SOS Monitoring</span>
+                <span id="sidebar-sos-badge" class="ca-sidebar-sos-badge" style="display:none;">0</span>
             </li>
         </ul>
     </div>
@@ -183,6 +185,7 @@
     <script th:src="@{/js/sidebar.js}" defer></script>
     <script th:src="@{/js/notif.js}" defer></script>
     <script th:src="@{/js/sos-global-alert.js}" defer></script>
+    <script th:src="@{/js/evacuation-alert-banner.js}" defer></script>
     <script th:src="@{/js/modal-guard.js}" defer></script>
 
 </div>
