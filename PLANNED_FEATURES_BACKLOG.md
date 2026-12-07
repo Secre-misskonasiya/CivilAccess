@@ -14,22 +14,22 @@
 
 | # | Feature / Fix | Phase | Web Status | Mobile Status |
 |---|---|---|---|---|
-| 1 | Fix Crime Heatmap camera movement/drift bug | Phase 1 | PLANNED | N/A (Web-specific) |
-| 2 | Lock maps strictly to Barangay San Sebastian, Kawit, Cavite bounds | Phase 1 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 3 | Differentiated incident map pins with distinct category icons & legend | Phase 1 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 4 | Separate Crime selection & map layer/filter from other incident reports | Phase 1 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 5 | Evacuation Map – show user's live/current GPS location + recenter | Phase 1 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 6 | Match SOS timestamp displayed on Web to Mobile input (`Asia/Manila` / UTC sync) | Phase 2 | PLANNED | N/A (Web display/sync) |
-| 7 | Make SOS more visible at notification AND persistently afterward until handled | Phase 2 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 8 | Dedicated Emergency Alert Evacuation Notifications | Phase 2 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 9 | 5×5 Multi-Domain Risk Assessment Matrix (People, Assets, Community × Likelihood + Life-Safety Override) for Safety Report approval priority | Phase 3 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 10 | Interactive map pin & Current Location GPS picker for address inputs | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 11 | Enhanced ID & document upload preprocessing (crop/deskew/contrast/quality checks) | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
-| 12 | OCR ID Scan to auto-populate account registration details for review | Phase 4 (Web) / Phase 5 (Mobile) | PLANNED | ON HOLD – Awaiting Mobile Repo |
+| 1 | Fix Crime Heatmap camera movement/drift bug | Phase 1 | DONE | N/A (Web-specific) |
+| 2 | Lock maps strictly to Barangay San Sebastian, Kawit, Cavite bounds | Phase 1 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 3 | Differentiated incident map pins with distinct category icons & legend | Phase 1 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 4 | Separate Crime selection & map layer/filter from other incident reports | Phase 1 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 5 | Evacuation Map – show user's live/current GPS location + recenter | Phase 1 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 6 | Match SOS timestamp displayed on Web to Mobile input (`Asia/Manila` / UTC sync) | Phase 2 | DONE | N/A (Web display/sync) |
+| 7 | Make SOS more visible at notification AND persistently afterward until handled | Phase 2 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 8 | Dedicated Emergency Alert Evacuation Notifications | Phase 2 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 9 | 5×5 Multi-Domain Risk Assessment Matrix (People, Assets, Community × Likelihood + Life-Safety Override) for Safety Report approval priority | Phase 3 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 10 | Interactive map pin & Current Location GPS picker for address inputs | Phase 4 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 11 | Enhanced ID & document upload preprocessing (crop/deskew/contrast/quality checks) | Phase 4 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
+| 12 | OCR ID Scan to auto-populate account registration details for review | Phase 4 (Web) / Phase 5 (Mobile) | DONE | ON HOLD – Awaiting Mobile Repo |
 
 ---
 
-## Phase 1: Map Fixes, Boundaries, Differentiated Pins & Crime Separation (WEB) — `PLANNED`
+## Phase 1: Map Fixes, Boundaries, Differentiated Pins & Crime Separation (WEB) — `DONE`
 
 1. **Fix Crime Heatmap Camera Movement Bug (WEB):**
    - Locate the Crime Heatmap layer (Leaflet/heatmap plugin) in the incident/safety reports map view.
@@ -48,7 +48,7 @@
 
 ---
 
-## Phase 2: SOS Timestamp Sync, High-Visibility SOS & Evacuation Notifications (WEB) — `PLANNED`
+## Phase 2: SOS Timestamp Sync, High-Visibility SOS & Evacuation Notifications (WEB) — `DONE`
 
 6. **Match SOS Timestamp to Mobile Input (WEB):**
    - Inspect the SOS entity, controller, API payload, and Thymeleaf/JS rendering for SOS Monitoring.
@@ -61,7 +61,7 @@
 
 ---
 
-## Phase 3: 5×5 Multi-Domain Risk Assessment Matrix for Safety Report Approval (WEB) — `PLANNED`
+## Phase 3: 5×5 Multi-Domain Risk Assessment Matrix for Safety Report Approval (WEB) — `DONE`
 
 9. **Add 5×5 Multi-Domain Risk Assessment Matrix for Priority Level on Approval (WEB):**
    - Grounded in **ISO 31000:2018**, **IEC 31010:2019** (Consequence/Likelihood Matrix), **DILG/LGA BDRRM Technical Guide Notes**, and **RA 10121**.
@@ -84,7 +84,7 @@
 
 ---
 
-## Phase 4: Registration ID Scan, Document Upload Enhancement & Address Map Picker (WEB) — `PLANNED`
+## Phase 4: Registration ID Scan, Document Upload Enhancement & Address Map Picker (WEB) — `DONE`
 
 10. **Maps Pin & Current Location for Address Input (WEB):**
     - Add an interactive map pin selector + **"Use Current Location"** GPS button (locked to Barangay San Sebastian bounds) alongside address inputs (registration, census, profile, and/or reporting forms).

@@ -43,10 +43,11 @@ public class SecurityConfig {
                 .contentSecurityPolicy(csp -> csp
                     .policyDirectives("default-src 'self'; "
                         + "style-src 'self' 'unsafe-inline' https:; "
-                        + "script-src 'self' 'unsafe-inline' https:; "
-                        + "img-src 'self' data: https:; "
+                        + "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https:; "
+                        + "worker-src 'self' blob: https:; "
+                        + "img-src 'self' data: blob: https:; "
                         + "font-src 'self' data: https:; "
-                        + "connect-src 'self' https:"))
+                        + "connect-src 'self' https: data: blob:"))
                 .referrerPolicy(ref -> ref
                     .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .permissionsPolicyHeader(p -> p
