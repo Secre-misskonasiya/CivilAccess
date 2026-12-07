@@ -77,6 +77,25 @@ public class SafetyReports {
     @Column(name = "time_submitted")
     private LocalTime timeSubmitted;
 
+    // Additive, NULL-safe 5x5 Multi-Domain Risk Assessment Matrix fields
+    @Column(name = "risk_people_score")
+    private Integer riskPeopleScore;
+
+    @Column(name = "risk_assets_score")
+    private Integer riskAssetsScore;
+
+    @Column(name = "risk_community_score")
+    private Integer riskCommunityScore;
+
+    @Column(name = "risk_likelihood_score")
+    private Integer riskLikelihoodScore;
+
+    @Column(name = "risk_total_score")
+    private Integer riskTotalScore;
+
+    @Column(name = "priority_level")
+    private String priorityLevel;
+
     // =========================
     // GETTERS AND SETTERS
     // =========================
@@ -279,6 +298,54 @@ public class SafetyReports {
 
     public void setTimeSubmitted(LocalTime timeSubmitted) {
         this.timeSubmitted = timeSubmitted;
+    }
+
+    public Integer getRiskPeopleScore() {
+        return riskPeopleScore;
+    }
+
+    public void setRiskPeopleScore(Integer riskPeopleScore) {
+        this.riskPeopleScore = riskPeopleScore;
+    }
+
+    public Integer getRiskAssetsScore() {
+        return riskAssetsScore;
+    }
+
+    public void setRiskAssetsScore(Integer riskAssetsScore) {
+        this.riskAssetsScore = riskAssetsScore;
+    }
+
+    public Integer getRiskCommunityScore() {
+        return riskCommunityScore;
+    }
+
+    public void setRiskCommunityScore(Integer riskCommunityScore) {
+        this.riskCommunityScore = riskCommunityScore;
+    }
+
+    public Integer getRiskLikelihoodScore() {
+        return riskLikelihoodScore;
+    }
+
+    public void setRiskLikelihoodScore(Integer riskLikelihoodScore) {
+        this.riskLikelihoodScore = riskLikelihoodScore;
+    }
+
+    public Integer getRiskTotalScore() {
+        return riskTotalScore;
+    }
+
+    public void setRiskTotalScore(Integer riskTotalScore) {
+        this.riskTotalScore = riskTotalScore;
+    }
+
+    public String getPriorityLevel() {
+        return priorityLevel;
+    }
+
+    public void setPriorityLevel(String priorityLevel) {
+        this.priorityLevel = priorityLevel;
     }
 
     // =========================

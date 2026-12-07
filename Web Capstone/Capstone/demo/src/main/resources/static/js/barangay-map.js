@@ -91,8 +91,9 @@
 
     function getPriorityDotColor(priority) {
         const p = String(priority || '').toUpperCase();
-        if (p === 'CRITICAL' || p === 'HIGH') return '#e74c3c';
-        if (p === 'MEDIUM') return '#f39c12';
+        if (p === 'CRITICAL') return '#dc2626';
+        if (p === 'HIGH') return '#e67e22';
+        if (p === 'MEDIUM') return '#d4a017';
         if (p === 'LOW') return '#27ae60';
         return '#7f8c8d';
     }

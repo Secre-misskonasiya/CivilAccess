@@ -195,7 +195,15 @@ public class SafetyReportsController {
         response.put("location", report.getLocation() != null ? report.getLocation() : "N/A");
         response.put("description", report.getDescription() != null ? report.getDescription() : "N/A");
         response.put("type", report.getType() != null ? report.getType() : "Safety");
-        response.put("priority", report.getPriority() != null ? report.getPriority() : "N/A");
+        String effectivePriority = report.getPriorityLevel() != null ? report.getPriorityLevel() : report.getPriority();
+        response.put("priority", effectivePriority != null ? effectivePriority : "N/A");
+        response.put("priorityLevel", report.getPriorityLevel());
+        response.put("riskPeopleScore", report.getRiskPeopleScore());
+        response.put("riskAssetsScore", report.getRiskAssetsScore());
+        response.put("riskCommunityScore", report.getRiskCommunityScore());
+        response.put("riskLikelihoodScore", report.getRiskLikelihoodScore());
+        response.put("riskTotalScore", report.getRiskTotalScore());
+        response.put("lifeSafetyOverride", Integer.valueOf(5).equals(report.getRiskPeopleScore()));
 
         // FIXED: Use getUserId(), matching SafetyReports.java.
         response.put(
@@ -487,6 +495,94 @@ public class SafetyReportsController {
         response.put("message", "Priority updated successfully");
 
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/{id}/approve-with-risk")
+    @ResponseBody
+    public ResponseEntity<?> approveWithRiskMatrix(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body,
+            Principal principal,
+            HttpServletRequest request) {
+
+        AdminUser admin = adminUserService.getAdminByEmail(principal.getName());
+        String role = admin.getRole();
+        if (!canManageReports(role)) {
+            return ResponseEntity.status(403).body(Map.of("error", "Insufficient permissions"));
+        }
+
+        SafetyReports report = safetyReportService.getReportById(id);
+        if (report == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Integer people = parseScore(body.get("peopleScore"));
+        Integer assets = parseScore(body.get("assetsScore"));
+        Integer community = parseScore(body.get("communityScore"));
+        Integer likelihood = parseScore(body.get("likelihoodScore"));
+
+        if (people == null || assets == null || community == null || likelihood == null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "All 4 Risk Matrix scores (people, assets, community, likelihood) must be integers from 1 to 5."));
+        }
+
+        int highestSeverity = Math.max(people, Math.max(assets, community));
+        int totalScore = likelihood * highestSeverity;
+        boolean lifeSafetyOverride = (people == 5);
+
+        String priority;
+        if (lifeSafetyOverride || totalScore >= 16) {
+            priority = "CRITICAL";
+        } else if (totalScore >= 10) {
+            priority = "HIGH";
+        } else if (totalScore >= 5) {
+            priority = "MEDIUM";
+        } else {
+            priority = "LOW";
+        }
+
+        report.setRiskPeopleScore(people);
+        report.setRiskAssetsScore(assets);
+        report.setRiskCommunityScore(community);
+        report.setRiskLikelihoodScore(likelihood);
+        report.setRiskTotalScore(totalScore);
+        report.setPriorityLevel(priority);
+        report.setPriority(priority);
+        report.setStatus("APPROVED");
+        report.setDateHandled(LocalDateTime.now());
+        report.setHandledByName(admin.getName());
+        report.setHandledByRole(admin.getRole());
+
+        safetyReportService.saveReport(report);
+
+        activityLogService.log(
+                admin.getName(),
+                admin.getRole(),
+                "APPROVED",
+                "Safety Reports",
+                "\"" + report.getTitle() + "\" — Approved with 5x5 Risk Matrix ("
+                        + totalScore + "/25 → " + priority
+                        + (lifeSafetyOverride ? ", Life-Safety Override" : "") + ")",
+                request.getRemoteAddr(),
+                "Success");
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Report approved with risk assessment matrix");
+        response.put("priority", priority);
+        response.put("riskTotalScore", totalScore);
+        response.put("highestSeverity", highestSeverity);
+        response.put("lifeSafetyOverride", lifeSafetyOverride);
+        return ResponseEntity.ok(response);
+    }
+
+    private Integer parseScore(Object raw) {
+        if (raw == null) return null;
+        try {
+            int val = (raw instanceof Number n) ? n.intValue() : Integer.parseInt(String.valueOf(raw).trim());
+            return (val >= 1 && val <= 5) ? val : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @PostMapping("/{id}/remarks")

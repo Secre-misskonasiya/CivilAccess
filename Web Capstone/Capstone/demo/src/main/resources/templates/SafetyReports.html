@@ -172,22 +172,136 @@
         padding: 3px 12px;
         border-radius: 12px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 700;
+    }
+    .priority-critical {
+        background-color: #fdecea;
+        color: #b91c1c;
+        border: 1px solid #f5b7b1;
     }
     .priority-high { 
-        background-color: #fff0f0; 
-        color: #e74c3c; 
-        border: 1px solid #f5c6c6; 
+        background-color: #fff3e0; 
+        color: #c0560a; 
+        border: 1px solid #fbd38d; 
     }
     .priority-medium { 
-        background-color: #fff8ec; 
-        color: #e67e22; 
-        border: 1px solid #f5ddb0;
+        background-color: #fffbeb; 
+        color: #92400e; 
+        border: 1px solid #fde68a;
     }
     .priority-low { 
         background-color: #f0fff4; 
-        color: #27ae60; 
+        color: #1e7a46; 
         border: 1px solid #b0e0c0; 
+    }
+
+    /* 5x5 Multi-Domain Risk Assessment Matrix */
+    .rm-sub {
+        font-size: 12px;
+        color: #5f6368;
+        margin-bottom: 12px;
+        background: #f4f7f6;
+        border-left: 3px solid #2d4a44;
+        padding: 8px 10px;
+        border-radius: 6px;
+    }
+    .rm-selector-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2d4a44;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+    .rm-tip {
+        font-size: 11px;
+        color: #6b7280;
+        cursor: help;
+    }
+    .rm-summary-card {
+        background: #f8faf9;
+        border: 1px solid #dce5e2;
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 12px;
+    }
+    .rm-grid-wrap {
+        margin-top: 10px;
+        overflow-x: auto;
+    }
+    .rm-grid {
+        display: grid;
+        grid-template-columns: 64px repeat(5, minmax(38px, 1fr));
+        gap: 4px;
+        font-size: 11px;
+        align-items: center;
+    }
+    .rm-hdr {
+        text-align: center;
+        font-weight: 700;
+        color: #4b5563;
+        padding: 3px 2px;
+    }
+    .rm-row-lbl {
+        font-weight: 700;
+        color: #4b5563;
+        text-align: right;
+        padding-right: 6px;
+        white-space: nowrap;
+    }
+    .rm-cell {
+        text-align: center;
+        padding: 6px 2px;
+        border-radius: 6px;
+        font-weight: 700;
+        border: 1.5px solid transparent;
+        opacity: 0.78;
+        transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    }
+    .rm-tier-low  { background: #dcfce7; color: #166534; }
+    .rm-tier-med  { background: #fef9c3; color: #854d0e; }
+    .rm-tier-high { background: #ffedd5; color: #9a3412; }
+    .rm-tier-crit { background: #fee2e2; color: #991b1b; }
+    .rm-cell.is-active {
+        opacity: 1;
+        border-color: #111827;
+        transform: scale(1.06);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .rm-override-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+    .rm-breakdown {
+        margin-top: 10px;
+        background: #f8faf9;
+        border: 1px solid #dbe5e1;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    .rm-breakdown summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #2d4a44;
+        user-select: none;
+    }
+    .rm-breakdown-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 12px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e5ece9;
     }
     
     /* Status badges - simplified, no icons */
@@ -1151,7 +1265,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><div class="d-flex gap-2">
@@ -1182,7 +1296,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><div class="d-flex gap-2"><button class="view-btn" th:onclick="'viewReport(' + ${report.id} + ')'">View</button>
@@ -1212,7 +1326,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><span th:if="${report.resolvedBy != null}" class="badge-status status-resolved" th:text="${report.resolvedBy}"></span><span th:if="${report.resolvedBy == null}" class="text-muted">—</span></td>
@@ -1241,7 +1355,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td>
                                 <span th:if="${report.status == 'REJECTED'}" class="badge-status status-rejected">Rejected</span>
@@ -1270,8 +1384,9 @@
                 </div>
                 <div class="map-legend">
                     <span style="font-size:12px;font-weight:600;color:#555;margin-right:4px;">Priority:</span>
-                    <div class="map-legend-item"><span class="legend-dot" style="background:#e74c3c;"></span> High</div>
-                    <div class="map-legend-item"><span class="legend-dot" style="background:#e67e22;"></span> Medium</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Critical</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#e67e22;"></span> High</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#d4a017;"></span> Medium</div>
                     <div class="map-legend-item"><span class="legend-dot" style="background:#27ae60;"></span> Low</div>
                     <span style="font-size:12px;font-weight:600;color:#555;margin-left:10px;margin-right:4px;">Boundary:</span>
                     <div class="map-legend-item">
@@ -1443,41 +1558,105 @@
     </div>
 </div>
 
-<!-- Approve with Priority Modal -->
+<!-- Approve with 5x5 Multi-Domain Risk Assessment Matrix Modal -->
 <div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-check-circle me-2"></i>Approve Report</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header" style="background:#2d4a44;color:#ffffff;border-bottom:3px solid #FED734;">
+                <h5 class="modal-title"><i class="bi bi-shield-check me-2"></i>Risk Assessment &amp; Report Approval</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p style="font-size:13px;color:#555;margin-bottom:14px;">
-                    Set the priority level before approving this report.
-                </p>
+                <div class="rm-sub">
+                    <strong>5×5 Multi-Domain Risk Assessment Matrix</strong> (ISO 31000 / IEC 31010 / DILG BDRRM / RA 10121).
+                    Rate each domain (1–5) to formally determine the report's priority level using the Worst-Case Severity and Life-Safety Override rules.
+                </div>
                 <input type="hidden" id="approvePendingId">
-                <div style="display:flex;flex-direction:column;gap:10px;">
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #f5c6c6;background:#fff0f0;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="HIGH" style="accent-color:#e74c3c;">
-                        <span class="badge-priority priority-high" style="pointer-events:none;">HIGH</span>
-                        <span style="font-size:12px;color:#888;">Urgent — immediate action needed</span>
-                    </label>
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #f5ddb0;background:#fff8ec;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="MEDIUM" style="accent-color:#e67e22;">
-                        <span class="badge-priority priority-medium" style="pointer-events:none;">MEDIUM</span>
-                        <span style="font-size:12px;color:#888;">Moderate — address soon</span>
-                    </label>
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #b0e0c0;background:#f0fff4;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="LOW" checked style="accent-color:#27ae60;">
-                        <span class="badge-priority priority-low" style="pointer-events:none;">LOW</span>
-                        <span style="font-size:12px;color:#888;">Routine — no rush</span>
-                    </label>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="rm-selector-label" for="rmPeople">
+                            <span>1. People (Life &amp; Safety)</span>
+                            <span class="rm-tip" title="Severity of injury or direct physical threat to residents; Rating 5 triggers automatic Critical override"><i class="bi bi-info-circle"></i></span>
+                        </label>
+                        <select id="rmPeople" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                            <option value="1">1 — Negligible (No injury)</option>
+                            <option value="2">2 — Minor (First aid needed)</option>
+                            <option value="3">3 — Moderate (Medical/clinic attention or localized security threat)</option>
+                            <option value="4">4 — Major (Serious injury/hospitalization or active threat to multiple residents)</option>
+                            <option value="5">5 — Catastrophic (Life-threatening, fatality, mass casualty, or armed/violent crime)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="rm-selector-label" for="rmAssets">
+                            <span>2. Property, Materials &amp; Barangay Assets</span>
+                            <span class="rm-tip" title="Physical damage to homes, vehicles, roads, utilities, or barangay equipment"><i class="bi bi-info-circle"></i></span>
+                        </label>
+                        <select id="rmAssets" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                            <option value="1">1 — Negligible (None / cosmetic)</option>
+                            <option value="2">2 — Minor (Single non-critical item, e.g., streetlight)</option>
+                            <option value="3">3 — Moderate (Damage to home, vehicle, or barangay equipment)</option>
+                            <option value="4">4 — Major (Multiple homes, utility poles, or critical barangay assets)</option>
+                            <option value="5">5 — Catastrophic (Structural collapse, spreading fire, or total critical infrastructure loss)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="rm-selector-label" for="rmCommunity">
+                            <span>3. Community Order &amp; Essential Services</span>
+                            <span class="rm-tip" title="Disruption to traffic, power/water utilities, public peace, or barangay operations"><i class="bi bi-info-circle"></i></span>
+                        </label>
+                        <select id="rmCommunity" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                            <option value="1">1 — Negligible (Minor nuisance)</option>
+                            <option value="2">2 — Minor (Brief / localized disruption)</option>
+                            <option value="3">3 — Moderate (Localized outage / blocked street needing dispatch)</option>
+                            <option value="4">4 — Major (Major road impassable, flooding, outage, escalating disturbance)</option>
+                            <option value="5">5 — Catastrophic (Barangay-wide emergency or mandatory evacuation)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="rm-selector-label" for="rmLikelihood">
+                            <span>4. Likelihood / Escalation Urgency</span>
+                            <span class="rm-tip" title="Probability that this hazard worsens or causes harm without immediate action"><i class="bi bi-info-circle"></i></span>
+                        </label>
+                        <select id="rmLikelihood" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                            <option value="1">1 — Rare (Isolated / contained)</option>
+                            <option value="2">2 — Unlikely (Worsens only under unusual conditions)</option>
+                            <option value="3">3 — Possible (Could escalate within hours/days)</option>
+                            <option value="4">4 — Likely (High chance of escalating soon or recurring)</option>
+                            <option value="5">5 — Almost Certain / Ongoing (Actively happening or imminent harm)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="rm-summary-card">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <div style="font-size:12px;color:#555;">
+                                Worst-Case Severity: <strong id="rmHighestSeverity">1</strong> / 5
+                                &nbsp;·&nbsp;
+                                Computed Risk Score: <strong id="rmTotalScore">1</strong> / 25
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span id="rmOverrideBadge" class="rm-override-pill" style="display:none;">
+                                <i class="bi bi-shield-exclamation"></i> Life-Safety Override Applied
+                            </span>
+                            <span id="rmPriorityBadge" class="badge-priority priority-low">LOW</span>
+                        </div>
+                    </div>
+
+                    <div class="rm-grid-wrap">
+                        <div style="font-size:11px;font-weight:700;color:#4b5563;margin-bottom:4px;">
+                            Interactive 5×5 Matrix Preview (Rows = Likelihood 5→1 · Columns = Highest Severity 1→5)
+                        </div>
+                        <div id="rmMatrixGrid" class="rm-grid"></div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-success" id="confirmApproveBtn">
-                    <i class="bi bi-check-lg me-1"></i> Approve
+                    <i class="bi bi-check-lg me-1"></i> Confirm &amp; Approve Report
                 </button>
             </div>
         </div>
@@ -1519,39 +1698,110 @@
     let summaryPanelOpen = false;
 
     // ============================================
-    // APPROVE MODAL
+    // APPROVE MODAL (5x5 MULTI-DOMAIN RISK ASSESSMENT MATRIX)
     // ============================================
+    function getPriorityBadgeClass(priority) {
+        switch ((priority || '').toUpperCase()) {
+            case 'CRITICAL': return 'priority-critical';
+            case 'HIGH':     return 'priority-high';
+            case 'MEDIUM':   return 'priority-medium';
+            default:         return 'priority-low';
+        }
+    }
+
+    function computeRiskMatrixValues() {
+        const people = parseInt(document.getElementById('rmPeople')?.value || '1', 10) || 1;
+        const assets = parseInt(document.getElementById('rmAssets')?.value || '1', 10) || 1;
+        const community = parseInt(document.getElementById('rmCommunity')?.value || '1', 10) || 1;
+        const likelihood = parseInt(document.getElementById('rmLikelihood')?.value || '1', 10) || 1;
+
+        const highestSeverity = Math.max(people, assets, community);
+        const totalScore = likelihood * highestSeverity;
+        const lifeSafetyOverride = (people === 5);
+
+        let priority = 'LOW';
+        if (lifeSafetyOverride || totalScore >= 16) priority = 'CRITICAL';
+        else if (totalScore >= 10) priority = 'HIGH';
+        else if (totalScore >= 5) priority = 'MEDIUM';
+
+        return { people, assets, community, likelihood, highestSeverity, totalScore, lifeSafetyOverride, priority };
+    }
+
+    function updateRiskMatrixPreview() {
+        const res = computeRiskMatrixValues();
+        const sevEl = document.getElementById('rmHighestSeverity');
+        const scoreEl = document.getElementById('rmTotalScore');
+        const badgeEl = document.getElementById('rmPriorityBadge');
+        const overrideEl = document.getElementById('rmOverrideBadge');
+        const gridEl = document.getElementById('rmMatrixGrid');
+
+        if (sevEl) sevEl.textContent = res.highestSeverity;
+        if (scoreEl) scoreEl.textContent = res.totalScore;
+        if (badgeEl) {
+            badgeEl.textContent = res.priority;
+            badgeEl.className = 'badge-priority ' + getPriorityBadgeClass(res.priority);
+        }
+        if (overrideEl) {
+            overrideEl.style.display = res.lifeSafetyOverride ? 'inline-flex' : 'none';
+        }
+        if (gridEl) {
+            let html = '<div class="rm-hdr">L \\ S</div>';
+            for (let s = 1; s <= 5; s++) {
+                html += `<div class="rm-hdr">S${s}</div>`;
+            }
+            for (let l = 5; l >= 1; l--) {
+                html += `<div class="rm-row-lbl">L${l}</div>`;
+                for (let s = 1; s <= 5; s++) {
+                    const cellScore = l * s;
+                    const tierClass = cellScore >= 16 ? 'rm-tier-crit'
+                                    : cellScore >= 10 ? 'rm-tier-high'
+                                    : cellScore >= 5  ? 'rm-tier-med'
+                                    : 'rm-tier-low';
+                    const isActive = (l === res.likelihood && s === res.highestSeverity) ? ' is-active' : '';
+                    html += `<div class="rm-cell ${tierClass}${isActive}" title="Likelihood ${l} × Severity ${s} = ${cellScore}">${cellScore}</div>`;
+                }
+            }
+            gridEl.innerHTML = html;
+        }
+    }
+
     function openApproveModal(id) {
         document.getElementById('approvePendingId').value = id;
-        document.querySelector('input[name="approvePriority"][value="LOW"]').checked = true;
+        ['rmPeople', 'rmAssets', 'rmCommunity', 'rmLikelihood'].forEach(selId => {
+            const el = document.getElementById(selId);
+            if (el) el.value = '1';
+        });
+        updateRiskMatrixPreview();
         new bootstrap.Modal(document.getElementById('approveModal')).show();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('confirmApproveBtn').addEventListener('click', function() {
             const id = document.getElementById('approvePendingId').value;
-            const priority = document.querySelector('input[name="approvePriority"]:checked').value;
+            const res = computeRiskMatrixValues();
 
-            fetch('/safety-reports/' + id + '/priority?priority=' + priority, {
+            fetch('/safety-reports/' + id + '/approve-with-risk', {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    peopleScore: res.people,
+                    assetsScore: res.assets,
+                    communityScore: res.community,
+                    likelihoodScore: res.likelihood
+                })
             })
-            .then(res => {
-                if (!res.ok) throw new Error('Priority update failed');
-                return fetch('/safety-reports/' + id + '/status?status=APPROVED', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' }
-                });
+            .then(r => {
+                if (!r.ok) throw new Error('Approval failed');
+                return r.json();
             })
-            .then(res => {
-                if (res.ok) {
-                    bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
-                    showSuccessWithReload('Report approved successfully!');
-                } else {
-                    alert('Error approving report');
-                }
+            .then(saved => {
+                bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
+                showSuccessWithReload(`Report approved as ${saved.priority || res.priority} (Score: ${saved.riskTotalScore || res.totalScore}/25)!`);
             })
-            .catch(err => { console.error(err); alert('Error updating priority'); });
+            .catch(err => {
+                console.error(err);
+                if (typeof caAlert === 'function') caAlert('Error approving report with risk matrix.', 'Error');
+            });
         });
     });
 
@@ -1828,7 +2078,7 @@
             currentModalReportStatus = data.status;
 
             const hasLocation = data.latitude && data.longitude && data.latitude !== 0 && data.longitude !== 0;
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             const statusColor = getStatusColor(data.status);
 
             // ── Reporter badge: driven by the reporter's real account status ──
@@ -1936,8 +2186,25 @@
                                                 <i class="bi bi-circle-fill" style="font-size:7px;"></i>
                                                 ${getStatusLabel(data.status)}
                                             </span>
+                                            ${data.priority && data.priority !== 'N/A'
+                                                ? `<span class="badge-priority ${priorityClass}" style="font-size:11px;">${escapeHtml(data.priority)}</span>`
+                                                : ''}
                                         </div>
                                         <div class="vr-card-value wrap" style="margin-top:10px;">${escapeHtml(data.description) || 'No description provided.'}</div>
+                                        ${data.riskTotalScore != null ? `
+                                        <details class="rm-breakdown">
+                                            <summary>
+                                                <i class="bi bi-grid-3x3-gap-fill me-1"></i>
+                                                Risk Assessment Breakdown — Score: ${data.riskTotalScore}/25 (${escapeHtml(data.priorityLevel || data.priority)})
+                                                ${data.lifeSafetyOverride ? ' · Life-Safety Override' : ''}
+                                            </summary>
+                                            <div class="rm-breakdown-grid">
+                                                <div><strong>People (Life &amp; Safety):</strong> ${data.riskPeopleScore || '-'}/5</div>
+                                                <div><strong>Property &amp; Assets:</strong> ${data.riskAssetsScore || '-'}/5</div>
+                                                <div><strong>Community &amp; Services:</strong> ${data.riskCommunityScore || '-'}/5</div>
+                                                <div><strong>Likelihood / Urgency:</strong> ${data.riskLikelihoodScore || '-'}/5</div>
+                                            </div>
+                                        </details>` : ''}
                                         <div style="font-size:12px;color:#aaa;margin-top:10px;line-height:1.6;">
                                             <i class="bi bi-calendar3"></i> ${data.dateSubmitted || 'N/A'}
                                             ${data.timeSubmitted ? `&nbsp;&nbsp;<i class="bi bi-clock"></i> ${timeSubmittedDisplay}` : ''}
@@ -2080,7 +2347,7 @@
             document.getElementById('viewInfoTitle').textContent = data.title || 'Untitled';
             document.getElementById('viewInfoLocation').textContent = data.location || 'No location';
             document.getElementById('viewInfoType').textContent = data.type || 'Safety';
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             document.getElementById('viewInfoPriority').innerHTML = `<span class="badge-priority ${priorityClass}">${data.priority || 'LOW'}</span>`;
             document.getElementById('viewInfoReporter').textContent = data.reporterName || 'N/A';
             document.getElementById('viewInfoDate').textContent = data.dateSubmitted || 'N/A';
@@ -2100,7 +2367,7 @@
             document.getElementById('infoTitle').textContent = data.title || 'Untitled';
             document.getElementById('infoLocation').textContent = data.location || 'No location';
             document.getElementById('infoType').textContent = data.type || 'Safety';
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             document.getElementById('infoPriority').innerHTML = `<span class="badge-priority ${priorityClass}">${data.priority || 'LOW'}</span>`;
             document.getElementById('infoReporter').textContent = data.reporterName || 'N/A';
             document.getElementById('infoDate').textContent = data.dateSubmitted || 'N/A';
@@ -2510,10 +2777,11 @@ function exportMapSummaryPDF() {
 
     function getPriorityColor(priority) {
         switch ((priority || '').toUpperCase()) {
-            case 'HIGH':   return '#e74c3c';
-            case 'MEDIUM': return '#e67e22';
-            case 'LOW':    return '#27ae60';
-            default:       return '#888888';
+            case 'CRITICAL': return '#dc2626';
+            case 'HIGH':     return '#e67e22';
+            case 'MEDIUM':   return '#d4a017';
+            case 'LOW':      return '#27ae60';
+            default:         return '#888888';
         }
     }
 
@@ -2578,9 +2846,9 @@ function exportMapSummaryPDF() {
         const sortedTypes = Object.entries(byType).sort((a, b) => b[1] - a[1]);
         const maxType = sortedTypes[0]?.[1] || 1;
 
-        const byPriority = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+        const byPriority = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
         data.forEach(r => { byPriority[(r.priority || 'LOW').toUpperCase()] = (byPriority[(r.priority || 'LOW').toUpperCase()] || 0) + 1; });
-        const priorityColors = { HIGH: '#e74c3c', MEDIUM: '#e67e22', LOW: '#27ae60' };
+        const priorityColors = { CRITICAL: '#dc2626', HIGH: '#e67e22', MEDIUM: '#d4a017', LOW: '#27ae60' };
 
         const byStatus = {};
         data.forEach(r => { byStatus[r.status || 'UNKNOWN'] = (byStatus[r.status || 'UNKNOWN'] || 0) + 1; });
@@ -3051,8 +3319,9 @@ function exportMapSummaryPDF() {
             iconCreateFunction: function(cluster) {
                 const children = cluster.getAllChildMarkers();
                 const priorities = children.map(m => (m.options.reportPriority || '').toUpperCase());
-                const color = priorities.includes('HIGH') ? '#e74c3c'
-                            : priorities.includes('MEDIUM') ? '#e67e22' : '#27ae60';
+                const color = priorities.includes('CRITICAL') ? '#dc2626'
+                            : priorities.includes('HIGH') ? '#e67e22'
+                            : priorities.includes('MEDIUM') ? '#d4a017' : '#27ae60';
                 const count = cluster.getChildCount();
                 return L.divIcon({
                     html: `<div style="
@@ -3072,8 +3341,7 @@ function exportMapSummaryPDF() {
 
         filtered.forEach(report => {
             const statusColor = getStatusBadgeColor(report.status);
-            const priorityClass = (report.priority || '').toUpperCase() === 'HIGH' ? 'priority-high'
-                : (report.priority || '').toUpperCase() === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(report.priority);
             const catMeta = window.CivilAccessMap ? CivilAccessMap.getIncidentCategoryMeta(report.type) : { label: report.type || 'Safety', color: '#2d4a44', icon: 'bi-exclamation-triangle-fill' };
 
             const markerIcon = window.CivilAccessMap
