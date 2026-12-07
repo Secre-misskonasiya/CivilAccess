@@ -196,67 +196,95 @@
     }
 
     /* 5x5 Multi-Domain Risk Assessment Matrix */
+    #approveModal .modal-dialog {
+        max-width: 1080px;
+        width: 94%;
+    }
+    #approveModal .modal-content {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+    #approveModal .modal-header {
+        padding: 16px 24px;
+    }
+    #approveModal .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+    }
+    #approveModal .modal-body {
+        padding: 22px 26px;
+    }
+    #approveModal .modal-footer {
+        padding: 14px 24px;
+        gap: 10px;
+    }
+    #approveModal .form-select {
+        font-size: 14px;
+        padding: 9px 12px;
+    }
     .rm-sub {
-        font-size: 12px;
-        color: #5f6368;
-        margin-bottom: 12px;
+        font-size: 13.5px;
+        color: #4b5563;
+        margin-bottom: 18px;
         background: #f4f7f6;
-        border-left: 3px solid #2d4a44;
-        padding: 8px 10px;
-        border-radius: 6px;
+        border-left: 4px solid #2d4a44;
+        padding: 12px 14px;
+        border-radius: 8px;
+        line-height: 1.5;
     }
     .rm-selector-label {
-        font-size: 12px;
+        font-size: 13.5px;
         font-weight: 700;
         color: #2d4a44;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
     }
     .rm-tip {
-        font-size: 11px;
+        font-size: 13px;
         color: #6b7280;
         cursor: help;
     }
     .rm-summary-card {
         background: #f8faf9;
         border: 1px solid #dce5e2;
-        border-radius: 10px;
-        padding: 12px;
-        margin-top: 12px;
+        border-radius: 12px;
+        padding: 16px 18px;
+        margin-top: 18px;
     }
     .rm-grid-wrap {
-        margin-top: 10px;
+        margin-top: 14px;
         overflow-x: auto;
     }
     .rm-grid {
         display: grid;
-        grid-template-columns: 64px repeat(5, minmax(38px, 1fr));
-        gap: 4px;
-        font-size: 11px;
+        grid-template-columns: 82px repeat(5, minmax(64px, 1fr));
+        gap: 6px;
+        font-size: 13px;
         align-items: center;
     }
     .rm-hdr {
         text-align: center;
         font-weight: 700;
-        color: #4b5563;
-        padding: 3px 2px;
+        color: #374151;
+        padding: 5px 4px;
     }
     .rm-row-lbl {
         font-weight: 700;
-        color: #4b5563;
+        color: #374151;
         text-align: right;
-        padding-right: 6px;
+        padding-right: 10px;
         white-space: nowrap;
     }
     .rm-cell {
         text-align: center;
-        padding: 6px 2px;
-        border-radius: 6px;
+        padding: 10px 6px;
+        border-radius: 8px;
         font-weight: 700;
-        border: 1.5px solid transparent;
-        opacity: 0.78;
+        font-size: 13px;
+        border: 2px solid transparent;
+        opacity: 0.8;
         transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
     }
     .rm-tier-low  { background: #dcfce7; color: #166534; }
@@ -1569,7 +1597,7 @@
 
 <!-- Approve with 5x5 Multi-Domain Risk Assessment Matrix Modal -->
 <div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header" style="background:#2d4a44;color:#ffffff;border-bottom:3px solid #FED734;">
                 <h5 class="modal-title"><i class="bi bi-shield-check me-2"></i>Risk Assessment &amp; Report Approval</h5>
@@ -1588,7 +1616,7 @@
                             <span>1. People (Life &amp; Safety)</span>
                             <span class="rm-tip" title="Severity of injury or direct physical threat to residents; Rating 5 triggers automatic Critical override"><i class="bi bi-info-circle"></i></span>
                         </label>
-                        <select id="rmPeople" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                        <select id="rmPeople" class="form-select" onchange="updateRiskMatrixPreview()">
                             <option value="1">1 — Negligible (No injury)</option>
                             <option value="2">2 — Minor (First aid needed)</option>
                             <option value="3">3 — Moderate (Medical/clinic attention or localized security threat)</option>
@@ -1601,7 +1629,7 @@
                             <span>2. Property, Materials &amp; Barangay Assets</span>
                             <span class="rm-tip" title="Physical damage to homes, vehicles, roads, utilities, or barangay equipment"><i class="bi bi-info-circle"></i></span>
                         </label>
-                        <select id="rmAssets" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                        <select id="rmAssets" class="form-select" onchange="updateRiskMatrixPreview()">
                             <option value="1">1 — Negligible (None / cosmetic)</option>
                             <option value="2">2 — Minor (Single non-critical item, e.g., streetlight)</option>
                             <option value="3">3 — Moderate (Damage to home, vehicle, or barangay equipment)</option>
@@ -1614,7 +1642,7 @@
                             <span>3. Community Order &amp; Essential Services</span>
                             <span class="rm-tip" title="Disruption to traffic, power/water utilities, public peace, or barangay operations"><i class="bi bi-info-circle"></i></span>
                         </label>
-                        <select id="rmCommunity" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                        <select id="rmCommunity" class="form-select" onchange="updateRiskMatrixPreview()">
                             <option value="1">1 — Negligible (Minor nuisance)</option>
                             <option value="2">2 — Minor (Brief / localized disruption)</option>
                             <option value="3">3 — Moderate (Localized outage / blocked street needing dispatch)</option>
@@ -1627,7 +1655,7 @@
                             <span>4. Likelihood / Escalation Urgency</span>
                             <span class="rm-tip" title="Probability that this hazard worsens or causes harm without immediate action"><i class="bi bi-info-circle"></i></span>
                         </label>
-                        <select id="rmLikelihood" class="form-select form-select-sm" onchange="updateRiskMatrixPreview()">
+                        <select id="rmLikelihood" class="form-select" onchange="updateRiskMatrixPreview()">
                             <option value="1">1 — Rare (Isolated / contained)</option>
                             <option value="2">2 — Unlikely (Worsens only under unusual conditions)</option>
                             <option value="3">3 — Possible (Could escalate within hours/days)</option>
@@ -1640,7 +1668,7 @@
                 <div class="rm-summary-card">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
-                            <div style="font-size:12px;color:#555;">
+                            <div style="font-size:14px;color:#374151;">
                                 Worst-Case Severity: <strong id="rmHighestSeverity">1</strong> / 5
                                 &nbsp;·&nbsp;
                                 Computed Risk Score: <strong id="rmTotalScore">1</strong> / 25
@@ -1655,7 +1683,7 @@
                     </div>
 
                     <div class="rm-grid-wrap">
-                        <div style="font-size:11px;font-weight:700;color:#4b5563;margin-bottom:4px;">
+                        <div style="font-size:12.5px;font-weight:700;color:#4b5563;margin-bottom:8px;">
                             Interactive 5×5 Matrix Preview (Rows = Likelihood 5→1 · Columns = Highest Severity 1→5)
                         </div>
                         <div id="rmMatrixGrid" class="rm-grid"></div>
