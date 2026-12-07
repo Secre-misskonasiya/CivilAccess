@@ -989,12 +989,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" defer></script>
+<script th:src="@{/js/barangay-map.js}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Safety Reports</title>
@@ -1049,6 +1051,14 @@
 
     <!-- Search / Filter / Export -->
     <div class="search-bar-area">
+        <div class="ca-scope-toggle" role="group" aria-label="Report Scope">
+            <button type="button" class="ca-scope-btn active" data-scope="general" onclick="setReportScope('general')">
+                <i class="bi bi-exclamation-triangle-fill"></i> General Incidents
+            </button>
+            <button type="button" class="ca-scope-btn" data-scope="crime" onclick="setReportScope('crime')">
+                <i class="bi bi-shield-exclamation"></i> Crime Reports
+            </button>
+        </div>
         <div class="search-input-wrap">
             <span class="search-icon"><i class="bi bi-search"></i></span>
             <input type="text" id="report-search" placeholder="Search reports by title, location, or reporter...">
@@ -1058,17 +1068,18 @@
                 <i class="bi bi-funnel"></i> Filter by Type
             </button>
             <ul class="dropdown-menu" aria-labelledby="typeFilterDropdown" id="typeFilterMenu">
-                <li><a class="dropdown-item" href="#" data-type="all">All Types</a></li>
+                <li><a class="dropdown-item" href="#" data-type="all">All General Types</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="#" data-type="Fire Emergency">Fire Emergency</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Flood">Flood</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Earthquake">Earthquake</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Severe Weather">Severe Weather</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Medical Emergency">Medical Emergency</a></li>
-                <li><a class="dropdown-item" href="#" data-type="Crime and Security">Crime and Security</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Infrastructure and Utilities">Infrastructure and Utilities</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Environmental Hazards">Environmental Hazards</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Public Safety">Public Safety</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="#" data-type="Crime and Security" style="color:#7b1fa2;font-weight:700;"><i class="bi bi-shield-exclamation me-1"></i> Crime and Security (Crime Mode)</a></li>
             </ul>
         </div>
         <button class="export-btn" id="export-pdf-btn" onclick="exportToPDF()">Export</button>
@@ -1249,6 +1260,14 @@
         <div id="tab-incidentmap" class="panel-inner" th:classappend="${currentTab != 'incidentmap' ? 'd-none' : ''}">
             <div class="panel-header"><i class="bi bi-map me-2"></i>Incident Map — All Reports</div>
             <div class="incident-map-toolbar">
+                <div class="ca-scope-toggle" role="group" aria-label="Map Scope">
+                    <button type="button" class="ca-scope-btn active" data-scope="general" onclick="setReportScope('general')">
+                        <i class="bi bi-exclamation-triangle-fill"></i> General Incidents
+                    </button>
+                    <button type="button" class="ca-scope-btn" data-scope="crime" onclick="setReportScope('crime')">
+                        <i class="bi bi-shield-exclamation"></i> Crime Only
+                    </button>
+                </div>
                 <div class="map-legend">
                     <span style="font-size:12px;font-weight:600;color:#555;margin-right:4px;">Priority:</span>
                     <div class="map-legend-item"><span class="legend-dot" style="background:#e74c3c;"></span> High</div>
@@ -1304,7 +1323,18 @@
                     style="padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700;border:1.5px solid #2d4a44;background:white;color:#2d4a44;cursor:pointer;">
                     📊 Summary
                 </button>
-                <div class="map-stat">Showing <span id="map-visible-count">0</span> of <span id="map-total-count">0</span> reports</div>
+                <div class="map-stat">Showing <span id="map-visible-count">0</span> of <span id="map-total-count">0</span> <span id="map-scope-label">general</span> reports</div>
+                <div class="ca-category-legend" id="mapCategoryLegend">
+                    <span style="font-size:11px;font-weight:700;color:#555;margin-right:2px;">Icons:</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#7b1fa2;"><i class="bi bi-shield-exclamation"></i></span> Crime</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#e53935;"><i class="bi bi-fire"></i></span> Fire</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#1e88e5;"><i class="bi bi-water"></i></span> Flood</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#d81b60;"><i class="bi bi-heart-pulse-fill"></i></span> Medical</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#fb8c00;"><i class="bi bi-car-front-fill"></i></span> Accident</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#546e7a;"><i class="bi bi-tools"></i></span> Infrastructure</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#2e7d32;"><i class="bi bi-exclamation-triangle-fill"></i></span> Hazard</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#2d4a44;"><i class="bi bi-megaphone-fill"></i></span> Public Safety</span>
+                </div>
             </div>
 
             <!-- Map + summary panel wrapper -->
@@ -1460,6 +1490,7 @@
 <script th:inline="none">
     let currentMap = null;
     let currentTypeFilter = 'all';
+    let currentReportScope = 'general'; // 'general' | 'crime' — kept strictly separate
     let pendingActionId = null;
     let pendingActionType = null;
     let currentModalReportId = null;
@@ -1483,6 +1514,7 @@
     let currentMapStatusFilter = 'all';
     let markerClusterGroup     = null;
     let heatmapLayer           = null;
+    let heatmapDetachFn        = null;
     let heatmapVisible         = false;
     let summaryPanelOpen = false;
 
@@ -1624,8 +1656,82 @@
     }
 
     // ============================================
-    // FILTER AND SEARCH - FIXED (case-insensitive)
+    // FILTER AND SEARCH - SEPARATES CRIME vs GENERAL INCIDENTS
     // ============================================
+    function isCrimeReportType(type) {
+        if (window.CivilAccessMap) return CivilAccessMap.isCrimeType(type);
+        return String(type || '').toLowerCase().includes('crime');
+    }
+
+    function matchesCurrentScope(type) {
+        const isCrime = isCrimeReportType(type);
+        return currentReportScope === 'crime' ? isCrime : !isCrime;
+    }
+
+    function setReportScope(scope, silentInit) {
+        currentReportScope = (scope === 'crime') ? 'crime' : 'general';
+        document.querySelectorAll('.ca-scope-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.scope === currentReportScope);
+        });
+
+        const dropdownBtn = document.getElementById('typeFilterDropdown');
+        if (currentReportScope === 'crime') {
+            currentTypeFilter = 'all';
+            if (dropdownBtn) {
+                dropdownBtn.innerHTML = '<i class="bi bi-shield-exclamation"></i> Crime Only';
+            }
+        } else {
+            if (isCrimeReportType(currentTypeFilter)) {
+                currentTypeFilter = 'all';
+            }
+            if (dropdownBtn) {
+                const label = currentTypeFilter === 'all' ? 'All General Types' : currentTypeFilter;
+                dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${label}`;
+            }
+            // If switching away from crime scope while Crime Heatmap is visible, turn off heatmap cleanly
+            if (heatmapVisible && !silentInit) {
+                disableHeatmapLayer();
+            }
+        }
+
+        const scopeLabel = document.getElementById('map-scope-label');
+        if (scopeLabel) scopeLabel.textContent = currentReportScope === 'crime' ? 'crime' : 'general';
+
+        if (!silentInit) {
+            applyTypeFilter();
+            if (summaryPanelOpen) renderSummaryPanel();
+        } else {
+            filterActiveTableRows();
+        }
+    }
+
+    function filterActiveTableRows() {
+        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
+        if (!activePanel || activePanel.id === 'tab-incidentmap') return;
+
+        const rows = activePanel.querySelectorAll('tbody tr');
+        const searchValue = (document.getElementById('report-search')?.value || '').toLowerCase();
+
+        rows.forEach(row => {
+            if (row.querySelector('td[colspan]')) {
+                row.style.display = '';
+                return;
+            }
+            const typeCell = row.querySelector('.type-cell');
+            const typeText = typeCell ? typeCell.innerText.trim() : '';
+            const matchScope = matchesCurrentScope(typeText);
+
+            let matchType = true;
+            if (currentReportScope === 'general' && currentTypeFilter !== 'all') {
+                matchType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
+            }
+
+            const text = row.textContent.toLowerCase();
+            const matchesSearch = text.includes(searchValue);
+            row.style.display = (matchScope && matchesSearch && matchType) ? '' : 'none';
+        });
+    }
+
     function applyTypeFilter() {
         const activePanel = document.querySelector('.panel-inner:not(.d-none)');
         if (!activePanel) return;
@@ -1634,73 +1740,26 @@
             renderIncidentMapMarkers();
             return;
         }
-
-        const rows = activePanel.querySelectorAll('tbody tr');
-        const searchValue = document.getElementById('report-search').value.toLowerCase();
-        
-        rows.forEach(row => {
-            if (row.querySelector('td[colspan]')) {
-                row.style.display = '';
-                return;
-            }
-            
-            const typeCell = row.querySelector('.type-cell');
-            let matchType = true;
-            if (currentTypeFilter !== 'all') {
-                const typeText = typeCell ? typeCell.innerText.trim() : '';
-                matchType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
-            }
-            
-            const text = row.textContent.toLowerCase();
-            const matchesSearch = text.includes(searchValue);
-            
-            row.style.display = (matchesSearch && matchType) ? '' : 'none';
-        });
+        filterActiveTableRows();
     }
 
     document.getElementById('report-search').addEventListener('keyup', function() {
-        const searchValue = this.value.toLowerCase();
-        mapSearchValue = searchValue;
-
-        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
-        if (!activePanel) return;
-
-        if (activePanel.id === 'tab-incidentmap') {
-            renderIncidentMapMarkers();
-            return;
-        }
-
-        const rows = activePanel.querySelectorAll('tbody tr');
-        rows.forEach(row => {
-            if (row.querySelector('td[colspan]')) {
-                row.style.display = '';
-                return;
-            }
-            
-            const text = row.textContent.toLowerCase();
-            const matchesSearch = text.includes(searchValue);
-            
-            let matchesType = true;
-            if (currentTypeFilter !== 'all') {
-                const typeCell = row.querySelector('.type-cell');
-                const typeText = typeCell ? typeCell.innerText.trim() : '';
-                matchesType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
-            }
-            
-            row.style.display = (matchesSearch && matchesType) ? '' : 'none';
-        });
+        mapSearchValue = this.value.toLowerCase();
+        applyTypeFilter();
     });
 
-    // Type filter dropdown - Event delegation
+    // Type filter dropdown - Event delegation (Crime selection stays isolated from General)
     document.getElementById('typeFilterMenu').addEventListener('click', function(e) {
         const item = e.target.closest('.dropdown-item');
         if (!item) return;
         e.preventDefault();
-        currentTypeFilter = item.getAttribute('data-type');
-        const buttonText = currentTypeFilter === 'all' ? 'Filter by Type' : currentTypeFilter;
-        const dropdownBtn = document.getElementById('typeFilterDropdown');
-        dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${buttonText}`;
-        applyTypeFilter();
+        const selectedType = item.getAttribute('data-type');
+        if (isCrimeReportType(selectedType)) {
+            setReportScope('crime');
+            return;
+        }
+        currentTypeFilter = selectedType || 'all';
+        setReportScope('general');
     });
 
     // ============================================
@@ -1919,15 +1978,20 @@
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '© OpenStreetMap contributors'
                     }).addTo(map);
-                    const redIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-                        iconSize: [25, 41], iconAnchor: [12, 41],
-                        popupAnchor: [1, -34], shadowSize: [41, 41]
-                    });
-                    L.marker([data.latitude, data.longitude], { icon: redIcon })
+                    if (window.CivilAccessMap) {
+                        CivilAccessMap.applySanSebastianLock(map, { includePoint: [data.latitude, data.longitude] });
+                    }
+                    const pinIcon = window.CivilAccessMap
+                        ? CivilAccessMap.createIncidentIcon(data.type, data.priority)
+                        : L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                            iconSize: [25, 41], iconAnchor: [12, 41],
+                            popupAnchor: [1, -34], shadowSize: [41, 41]
+                        });
+                    L.marker([data.latitude, data.longitude], { icon: pinIcon })
                         .addTo(map)
-                        .bindPopup(`<b>${escapeHtml(data.title || 'Report Location')}</b>`)
+                        .bindPopup(`<b>${escapeHtml(data.title || 'Report Location')}</b><br><small>${escapeHtml(data.type || 'Safety')}</small>`)
                         .openPopup();
 
                     fetch('/Resident-census/api/priority-residents')
@@ -2487,10 +2551,15 @@ function exportMapSummaryPDF() {
         btn.classList.toggle('active', summaryPanelOpen);
         if (summaryPanelOpen) {
             renderSummaryPanel();
-            setTimeout(() => { if (incidentMapInstance) incidentMapInstance.invalidateSize(); }, 320);
-        } else {
-            setTimeout(() => { if (incidentMapInstance) incidentMapInstance.invalidateSize(); }, 320);
         }
+        setTimeout(() => {
+            if (incidentMapInstance) {
+                incidentMapInstance.invalidateSize();
+                if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
+                    heatmapLayer._reset();
+                }
+            }
+        }, 320);
     }
 
     function renderSummaryPanel() {
@@ -2673,50 +2742,106 @@ function exportMapSummaryPDF() {
 
     function flyToHotspot(lat, lng) {
         if (!incidentMapInstance) return;
-        incidentMapInstance.flyTo([lat, lng], 16, { duration: 1.2 });
+        incidentMapInstance.setView([lat, lng], 16, { animate: true });
+        if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
+            incidentMapInstance.once('moveend', () => {
+                if (heatmapLayer && typeof heatmapLayer._reset === 'function') heatmapLayer._reset();
+            });
+        }
+    }
+
+    function getCrimeHeatmapPoints() {
+        return allReportsData
+            .filter(r => {
+                if (!r.latitude || !r.longitude || r.latitude === 0 || r.longitude === 0) return false;
+                if (!isCrimeReportType(r.type)) return false;
+                if (currentMapStatusFilter !== 'all' && r.status !== currentMapStatusFilter) return false;
+                if (mapSearchValue) {
+                    const haystack = [r.title, r.location, r.reporterName, r.type, r.description]
+                        .join(' ').toLowerCase();
+                    if (!haystack.includes(mapSearchValue)) return false;
+                }
+                return true;
+            })
+            .map(r => {
+                const prio = (r.priority || '').toUpperCase();
+                const intensity = (prio === 'CRITICAL' || prio === 'HIGH') ? 1.0
+                                : prio === 'MEDIUM' ? 0.6 : 0.35;
+                return [r.latitude, r.longitude, intensity];
+            });
+    }
+
+    function disableHeatmapLayer() {
+        heatmapVisible = false;
+        if (heatmapDetachFn) { heatmapDetachFn(); heatmapDetachFn = null; }
+        if (heatmapLayer && incidentMapInstance) {
+            incidentMapInstance.removeLayer(heatmapLayer);
+        }
+        heatmapLayer = null;
+        const btn = document.getElementById('heatmap-btn');
+        if (btn) {
+            btn.style.background = 'white';
+            btn.style.color = '#8e44ad';
+        }
+        if (markerClusterGroup && incidentMapInstance && !incidentMapInstance.hasLayer(markerClusterGroup)) {
+            incidentMapInstance.addLayer(markerClusterGroup);
+        }
     }
 
     function toggleHeatmap() {
         if (!incidentMapInstance) return;
-        heatmapVisible = !heatmapVisible;
         const btn = document.getElementById('heatmap-btn');
 
-        if (heatmapVisible) {
-            const points = allReportsData
-                .filter(r => r.latitude && r.longitude &&
-                             (r.type || '').toLowerCase().includes('crime'))
-                .map(r => {
-                    const intensity = r.priority === 'HIGH' ? 1.0
-                                    : r.priority === 'MEDIUM' ? 0.6 : 0.3;
-                    return [r.latitude, r.longitude, intensity];
-                });
-
+        if (!heatmapVisible) {
+            const points = getCrimeHeatmapPoints();
             if (points.length === 0) {
-                alert('No crime reports with location data to display.');
-                heatmapVisible = false;
+                if (typeof showToast === 'function') {
+                    showToast('No crime reports with location data to display.', 'warning');
+                } else if (typeof caAlert === 'function') {
+                    caAlert('No crime reports with location data to display.', 'Crime Heatmap');
+                }
                 return;
             }
 
+            // Force Crime Only scope so general incidents are kept strictly separate
+            if (currentReportScope !== 'crime') {
+                setReportScope('crime', true);
+                renderIncidentMapMarkers();
+            }
+
+            if (heatmapDetachFn) { heatmapDetachFn(); heatmapDetachFn = null; }
+            if (heatmapLayer) { incidentMapInstance.removeLayer(heatmapLayer); heatmapLayer = null; }
+
+            heatmapVisible = true;
             heatmapLayer = L.heatLayer(points, {
-                radius: 35, blur: 25, maxZoom: 17,
+                pane: 'crimeHeatmapPane',
+                radius: 35,
+                blur: 25,
+                maxZoom: 17,
                 gradient: { 0.3: '#ffeb3b', 0.6: '#ff9800', 1.0: '#e74c3c' }
             }).addTo(incidentMapInstance);
 
+            if (window.CivilAccessMap) {
+                heatmapDetachFn = CivilAccessMap.bindAnchoredHeatmap(incidentMapInstance, heatmapLayer);
+            }
+
             if (markerClusterGroup) incidentMapInstance.removeLayer(markerClusterGroup);
-            btn.style.background = '#8e44ad';
-            btn.style.color = 'white';
+            if (btn) {
+                btn.style.background = '#8e44ad';
+                btn.style.color = 'white';
+            }
         } else {
-            if (heatmapLayer) { incidentMapInstance.removeLayer(heatmapLayer); heatmapLayer = null; }
-            if (markerClusterGroup) incidentMapInstance.addLayer(markerClusterGroup);
-            btn.style.background = 'white';
-            btn.style.color = '#8e44ad';
+            disableHeatmapLayer();
         }
     }
 
     function initIncidentMap() {
         if (incidentMapInitialized) {
             if (incidentMapInstance) {
-                setTimeout(() => incidentMapInstance.invalidateSize(), 150);
+                setTimeout(() => {
+                    incidentMapInstance.invalidateSize();
+                    if (heatmapLayer && typeof heatmapLayer._reset === 'function') heatmapLayer._reset();
+                }, 150);
             }
             return;
         }
@@ -2724,15 +2849,29 @@ function exportMapSummaryPDF() {
         const mapContainer = document.getElementById('incidentMap');
         if (!mapContainer) return;
 
+        const bounds = window.CivilAccessMap ? CivilAccessMap.SAN_SEBASTIAN_BOUNDS : [[14.4040, 120.8815], [14.4290, 120.9085]];
         incidentMapInstance = L.map('incidentMap', {
             zoomControl: true,
-            scrollWheelZoom: true
-        }).setView([14.4160, 120.8950], 14);
+            scrollWheelZoom: true,
+            minZoom: 14,
+            maxZoom: 19,
+            maxBounds: bounds,
+            maxBoundsViscosity: 1.0
+        }).setView([14.4160, 120.8950], 15);
+
+        // Dedicated non-interactive pane for anchored Crime Heatmap canvas
+        const heatPane = incidentMapInstance.createPane('crimeHeatmapPane');
+        heatPane.style.zIndex = 450;
+        heatPane.style.pointerEvents = 'none';
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors',
             maxZoom: 19
         }).addTo(incidentMapInstance);
+
+        if (window.CivilAccessMap) {
+            CivilAccessMap.applySanSebastianLock(incidentMapInstance, { drawBoundary: false });
+        }
 
         L.polygon(SAN_SEBASTIAN_POLYGON, {
             color: '#2d4a44',
@@ -2864,7 +3003,8 @@ function exportMapSummaryPDF() {
     }
 
     function reportMatchesFilters(report) {
-        if (currentTypeFilter !== 'all') {
+        if (!matchesCurrentScope(report.type)) return false;
+        if (currentReportScope === 'general' && currentTypeFilter !== 'all') {
             if ((report.type || '').toUpperCase() !== currentTypeFilter.toUpperCase()) return false;
         }
         if (mapSearchValue) {
@@ -2884,13 +3024,22 @@ function exportMapSummaryPDF() {
         }
         incidentMapMarkers = [];
 
-        const filtered = allReportsData.filter(r => {
+        const scopedReports = allReportsData.filter(r => matchesCurrentScope(r.type));
+        const totalCountEl = document.getElementById('map-total-count');
+        if (totalCountEl) totalCountEl.textContent = scopedReports.length;
+
+        const filtered = scopedReports.filter(r => {
             if (!r.latitude || !r.longitude || r.latitude === 0 || r.longitude === 0) return false;
             if (currentMapStatusFilter !== 'all' && r.status !== currentMapStatusFilter) return false;
             return reportMatchesFilters(r);
         });
 
         document.getElementById('map-visible-count').textContent = filtered.length;
+
+        if (heatmapVisible && heatmapLayer) {
+            heatmapLayer.setLatLngs(getCrimeHeatmapPoints());
+        }
+
         if (filtered.length === 0) {
             fitToBoundary();
             renderResidentMarkers();
@@ -2922,21 +3071,20 @@ function exportMapSummaryPDF() {
         });
 
         filtered.forEach(report => {
-            const color = getPriorityColor(report.priority);
             const statusColor = getStatusBadgeColor(report.status);
             const priorityClass = (report.priority || '').toUpperCase() === 'HIGH' ? 'priority-high'
                 : (report.priority || '').toUpperCase() === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const catMeta = window.CivilAccessMap ? CivilAccessMap.getIncidentCategoryMeta(report.type) : { label: report.type || 'Safety', color: '#2d4a44', icon: 'bi-exclamation-triangle-fill' };
 
-            const markerIcon = L.divIcon({
-                html: `<div style="
-                    width:22px;height:22px;border-radius:50%;
-                    background:${color};border:2.5px solid white;
-                    box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
-                className: '',
-                iconSize: [22, 22],
-                iconAnchor: [11, 11],
-                popupAnchor: [0, -14]
-            });
+            const markerIcon = window.CivilAccessMap
+                ? CivilAccessMap.createIncidentIcon(report.type, report.priority)
+                : L.divIcon({
+                    html: `<div style="width:22px;height:22px;border-radius:50%;background:${getPriorityColor(report.priority)};border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
+                    className: '',
+                    iconSize: [22, 22],
+                    iconAnchor: [11, 11],
+                    popupAnchor: [0, -14]
+                });
 
             const imageThumb = report.imageUrl
                 ? `<a href="${report.imageUrl}" target="_blank" style="display:block;margin-bottom:8px;">
@@ -2956,6 +3104,9 @@ function exportMapSummaryPDF() {
                     ${imageThumb}
                     <div style="font-weight:bold;font-size:14px;color:#1a1a1a;margin-bottom:5px;line-height:1.3;">
                         ${escapeHtml(report.title) || 'Untitled'}
+                    </div>
+                    <div style="font-size:11px;font-weight:700;color:${catMeta.color};margin-bottom:4px;">
+                        <i class="bi ${catMeta.icon}"></i> ${escapeHtml(report.type || catMeta.label)}
                     </div>
                     <div style="font-size:12px;color:#555;margin-bottom:5px;">
                         <i class="bi bi-geo-alt-fill" style="color:#e74c3c;"></i>
@@ -3009,6 +3160,7 @@ function exportMapSummaryPDF() {
         trackAllModals();
         initLastSeenId();
         startPolling();
+        setReportScope('general', true);
 
         const mapTab = document.getElementById('tab-incidentmap');
         if (mapTab && !mapTab.classList.contains('d-none')) {

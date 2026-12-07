@@ -1,0 +1,388 @@
+/**
+ * CivilAccess Shared Map Utilities (Phase 1)
+ * - Barangay San Sebastian, Kawit, Cavite strict map bounds & polygon
+ * - Category-differentiated incident markers with icons & priority indicator
+ * - Anchored heatmap helper fixing Leaflet.heat zoom/pan drift & snap-back
+ * - Live GPS user location control with accuracy circle & permission handling
+ */
+(function (global) {
+    'use strict';
+
+    const SAN_SEBASTIAN_POLYGON = [
+        [14.418865, 120.886515], [14.418666, 120.887862], [14.418969, 120.887902],
+        [14.419010, 120.889089], [14.419495, 120.890312],
+        [14.419868, 120.891458], [14.421015, 120.892997],
+        [14.420850, 120.894121], [14.421649, 120.895839],
+        [14.422202, 120.897952], [14.423068, 120.897849],
+        [14.423119, 120.901125], [14.424041, 120.901272],
+        [14.424003, 120.901537], [14.423712, 120.901693],
+        [14.423442, 120.901698], [14.422226, 120.902297],
+        [14.421938, 120.902353], [14.421616, 120.902259],
+        [14.421310, 120.901863], [14.421144, 120.901766],
+        [14.420634, 120.901951], [14.420445, 120.901895],
+        [14.420210, 120.902035], [14.420090, 120.902842],
+        [14.419753, 120.902879], [14.419026, 120.902860],
+        [14.419009, 120.903096], [14.418809, 120.903301],
+        [14.418490, 120.902674], [14.418246, 120.902392],
+        [14.417720, 120.901458], [14.416779, 120.900345],
+        [14.415834, 120.899736], [14.414386, 120.896173],
+        [14.413767, 120.895386], [14.411402, 120.895039],
+        [14.410154, 120.894599], [14.409451, 120.893831],
+        [14.408851, 120.892746], [14.409384, 120.892449],
+        [14.409930, 120.891833], [14.410030, 120.891627],
+        [14.411015, 120.890809], [14.411201, 120.890131],
+        [14.411176, 120.889748], [14.411426, 120.889479],
+        [14.411647, 120.889479], [14.414170, 120.887581],
+        [14.415289, 120.887273], [14.415541, 120.886679],
+        [14.415663, 120.886825], [14.418853, 120.886512]
+    ];
+
+    const SAN_SEBASTIAN_CENTER = [14.4164, 120.8949];
+    const SAN_SEBASTIAN_BOUNDS = [[14.4040, 120.8815], [14.4290, 120.9085]];
+
+    const INCIDENT_CATEGORIES = [
+        { key: 'crime',          label: 'Crime & Security', color: '#7b1fa2', icon: 'bi-shield-exclamation' },
+        { key: 'fire',           label: 'Fire',             color: '#e53935', icon: 'bi-fire' },
+        { key: 'flood',          label: 'Flood',            color: '#1e88e5', icon: 'bi-water' },
+        { key: 'earthquake',     label: 'Earthquake',       color: '#8d6e63', icon: 'bi-activity' },
+        { key: 'weather',        label: 'Weather',          color: '#3949ab', icon: 'bi-cloud-lightning-rain-fill' },
+        { key: 'medical',        label: 'Medical',          color: '#d81b60', icon: 'bi-heart-pulse-fill' },
+        { key: 'accident',       label: 'Accident',         color: '#fb8c00', icon: 'bi-car-front-fill' },
+        { key: 'infrastructure', label: 'Infrastructure',   color: '#546e7a', icon: 'bi-tools' },
+        { key: 'environmental',  label: 'Hazard',           color: '#2e7d32', icon: 'bi-exclamation-triangle-fill' },
+        { key: 'other',          label: 'Public Safety',    color: '#2d4a44', icon: 'bi-megaphone-fill' }
+    ];
+
+    function isCrimeType(type) {
+        return String(type || '').toLowerCase().includes('crime');
+    }
+
+    function getIncidentCategoryMeta(type) {
+        const t = String(type || '').toLowerCase();
+        if (t.includes('crime') || t.includes('theft') || t.includes('robbery') || t.includes('assault') || t.includes('security')) {
+            return INCIDENT_CATEGORIES[0];
+        }
+        if (t.includes('fire') || t.includes('burn') || t.includes('blaze')) {
+            return INCIDENT_CATEGORIES[1];
+        }
+        if (t.includes('flood') || t.includes('baha') || t.includes('water')) {
+            return INCIDENT_CATEGORIES[2];
+        }
+        if (t.includes('quake') || t.includes('seismic') || t.includes('tremor')) {
+            return INCIDENT_CATEGORIES[3];
+        }
+        if (t.includes('weather') || t.includes('typhoon') || t.includes('storm') || t.includes('wind') || t.includes('rain')) {
+            return INCIDENT_CATEGORIES[4];
+        }
+        if (t.includes('medical') || t.includes('health') || t.includes('injur') || t.includes('ambulance') || t.includes('sick')) {
+            return INCIDENT_CATEGORIES[5];
+        }
+        if (t.includes('accident') || t.includes('crash') || t.includes('traffic') || t.includes('vehicle') || t.includes('collision')) {
+            return INCIDENT_CATEGORIES[6];
+        }
+        if (t.includes('infra') || t.includes('util') || t.includes('power') || t.includes('electric') || t.includes('road') || t.includes('pole')) {
+            return INCIDENT_CATEGORIES[7];
+        }
+        if (t.includes('hazard') || t.includes('environ') || t.includes('trash') || t.includes('waste') || t.includes('tree')) {
+            return INCIDENT_CATEGORIES[8];
+        }
+        return INCIDENT_CATEGORIES[9];
+    }
+
+    function getPriorityDotColor(priority) {
+        const p = String(priority || '').toUpperCase();
+        if (p === 'CRITICAL' || p === 'HIGH') return '#e74c3c';
+        if (p === 'MEDIUM') return '#f39c12';
+        if (p === 'LOW') return '#27ae60';
+        return '#7f8c8d';
+    }
+
+    function createIncidentIcon(type, priority) {
+        const meta = getIncidentCategoryMeta(type);
+        const prioColor = getPriorityDotColor(priority);
+        const html = '<div class="ca-pin-wrapper" title="' + meta.label + '">'
+            + '<div class="ca-pin-badge" style="background:' + meta.color + ';">'
+            + '<i class="bi ' + meta.icon + '"></i>'
+            + '</div>'
+            + '<span class="ca-pin-prio-dot" style="background:' + prioColor + ';"></span>'
+            + '</div>';
+        return L.divIcon({
+            html: html,
+            className: 'ca-div-icon',
+            iconSize: [30, 36],
+            iconAnchor: [15, 34],
+            popupAnchor: [0, -32]
+        });
+    }
+
+    function applySanSebastianLock(map, opts) {
+        if (!map || typeof L === 'undefined') return null;
+        const options = opts || {};
+        const bounds = L.latLngBounds(SAN_SEBASTIAN_BOUNDS);
+        if (Array.isArray(options.includePoint) && options.includePoint.length === 2) {
+            const pLat = parseFloat(options.includePoint[0]);
+            const pLng = parseFloat(options.includePoint[1]);
+            if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
+                bounds.extend([pLat, pLng]);
+                // Give a tiny margin around included point while staying local
+                bounds.pad(0.05);
+            }
+        }
+        const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
+        const maxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 19;
+
+        map.setMinZoom(minZoom);
+        map.setMaxZoom(maxZoom);
+        map.setMaxBounds(bounds);
+        map.options.maxBoundsViscosity = 1.0;
+
+        if (map.getZoom() < minZoom) {
+            map.setZoom(minZoom);
+        }
+
+        if (options.drawBoundary !== false) {
+            L.polygon(SAN_SEBASTIAN_POLYGON, {
+                color: '#2d4a44',
+                weight: 2,
+                opacity: 0.7,
+                fillColor: '#2d4a44',
+                fillOpacity: 0.05,
+                dashArray: '6 4',
+                interactive: false
+            }).addTo(map);
+        }
+        return bounds;
+    }
+
+    /**
+     * Fixes Leaflet.heat camera pan/zoom drift & snap-back:
+     * Overrides zoom CSS transform drift on the canvas and redraws synchronously
+     * in geographic coordinates across move, zoom, zoomend, viewreset, and resize.
+     */
+    function bindAnchoredHeatmap(map, heatLayer) {
+        if (!map || !heatLayer) return function () {};
+
+        let rafId = null;
+        const redraw = function () {
+            if (!map.hasLayer(heatLayer)) return;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(function () {
+                rafId = null;
+                if (heatLayer._canvas && map.hasLayer(heatLayer)) {
+                    // Reset any leftover Leaflet CSS scale/translate before redrawing at exact pixel origin
+                    heatLayer._canvas.style.transformOrigin = '0 0';
+                    if (typeof heatLayer._reset === 'function') {
+                        heatLayer._reset();
+                    }
+                }
+            });
+        };
+
+        // Prevent Leaflet's zoom animation wrapper from scaling the stale heatmap bitmap during zoom transitions
+        if (typeof heatLayer._animateZoom === 'function' && !heatLayer._caPatchedZoom) {
+            heatLayer._caPatchedZoom = true;
+            heatLayer._animateZoom = function (e) {
+                const topLeft = map._latLngToNewLayerPoint(map.getBounds().getNorthWest(), e.zoom, e.center);
+                L.DomUtil.setPosition(this._canvas, topLeft);
+            };
+        }
+
+        const events = ['move', 'zoom', 'zoomend', 'moveend', 'viewreset', 'resize'];
+        events.forEach(function (ev) { map.on(ev, redraw); });
+
+        // Initial aligned paint
+        redraw();
+
+        return function detach() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            events.forEach(function (ev) { map.off(ev, redraw); });
+        };
+    }
+
+    /**
+     * Attaches live user GPS marker (blue pulsing dot + accuracy circle) and a
+     * "My Location / Recenter" Leaflet control to any map (especially Evacuation Maps).
+     */
+    function attachUserLocationControl(map, opts) {
+        if (!map || typeof L === 'undefined') {
+            return { locate: function () {}, destroy: function () {} };
+        }
+        const options = opts || {};
+        let userMarker = null;
+        let accuracyCircle = null;
+        let watchId = null;
+        let lastCoords = null;
+        let hasCenteredOnce = false;
+        let statusTimeout = null;
+
+        const container = map.getContainer();
+        const statusEl = document.createElement('div');
+        statusEl.className = 'ca-loc-status';
+        container.appendChild(statusEl);
+
+        function showStatus(msg, isError, autoHideMs) {
+            statusEl.textContent = msg;
+            statusEl.classList.toggle('is-error', !!isError);
+            statusEl.classList.add('is-visible');
+            if (statusTimeout) clearTimeout(statusTimeout);
+            if (autoHideMs && autoHideMs > 0) {
+                statusTimeout = setTimeout(function () {
+                    statusEl.classList.remove('is-visible');
+                }, autoHideMs);
+            }
+        }
+
+        function setBtnState(btn, state) {
+            if (!btn) return;
+            btn.classList.remove('is-active', 'is-loading');
+            if (state === 'loading') btn.classList.add('is-loading');
+            if (state === 'active') btn.classList.add('is-active');
+        }
+
+        let controlBtn = null;
+        const LocControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function () {
+                const wrap = L.DomUtil.create('div', 'ca-loc-control leaflet-bar');
+                const btn = L.DomUtil.create('button', 'ca-loc-btn', wrap);
+                btn.type = 'button';
+                btn.title = 'Show and recenter on my current GPS location';
+                btn.innerHTML = '<i class="bi bi-crosshair"></i><span>My Location</span>';
+                L.DomEvent.disableClickPropagation(wrap);
+                L.DomEvent.on(btn, 'click', function (e) {
+                    L.DomEvent.stop(e);
+                    locate(true);
+                });
+                controlBtn = btn;
+                return wrap;
+            }
+        });
+        const ctrlInstance = new LocControl().addTo(map);
+
+        function updatePosition(pos, recenter) {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const acc = Math.min(Math.max(pos.coords.accuracy || 25, 10), 500);
+            lastCoords = [lat, lng];
+
+            const userIcon = L.divIcon({
+                html: '<div class="ca-user-loc-wrap"><span class="ca-user-loc-pulse"></span><span class="ca-user-loc-dot"></span></div>',
+                className: 'ca-user-loc-icon',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+
+            if (!userMarker) {
+                userMarker = L.marker([lat, lng], {
+                    icon: userIcon,
+                    zIndexOffset: 900
+                }).addTo(map).bindPopup('<b>Your Current Location</b><br><small>Accuracy: ~' + Math.round(acc) + ' m</small>');
+            } else {
+                userMarker.setLatLng([lat, lng]);
+                userMarker.setPopupContent('<b>Your Current Location</b><br><small>Accuracy: ~' + Math.round(acc) + ' m</small>');
+            }
+
+            if (!accuracyCircle) {
+                accuracyCircle = L.circle([lat, lng], {
+                    radius: acc,
+                    color: '#1a73e8',
+                    weight: 1.5,
+                    fillColor: '#1a73e8',
+                    fillOpacity: 0.14,
+                    interactive: false
+                }).addTo(map);
+            } else {
+                accuracyCircle.setLatLng([lat, lng]);
+                accuracyCircle.setRadius(acc);
+            }
+
+            setBtnState(controlBtn, 'active');
+
+            if (recenter || (!hasCenteredOnce && options.recenterOnFirstFix)) {
+                hasCenteredOnce = true;
+                // Keep within maxBounds while showing current position
+                const maxB = map.options.maxBounds ? L.latLngBounds(map.options.maxBounds) : null;
+                if (maxB && !maxB.contains([lat, lng])) {
+                    showStatus('GPS active (you are outside Brgy. San Sebastian bounds).', false, 4500);
+                } else {
+                    map.setView([lat, lng], Math.max(map.getZoom(), 16), { animate: true });
+                    statusEl.classList.remove('is-visible');
+                }
+            }
+        }
+
+        function handleGeoError(err) {
+            setBtnState(controlBtn, 'idle');
+            if (!err) return;
+            if (err.code === 1) {
+                showStatus('Location permission denied. Enable GPS in your browser to see your position.', true, 6000);
+            } else if (err.code === 2) {
+                showStatus('Unable to determine your GPS location right now.', true, 5000);
+            } else if (err.code === 3) {
+                showStatus('Location request timed out. Tap "My Location" to retry.', true, 5000);
+            } else {
+                showStatus('Geolocation unavailable.', true, 5000);
+            }
+        }
+
+        function locate(recenterRequested) {
+            if (!navigator.geolocation) {
+                showStatus('Geolocation is not supported by your browser.', true, 6000);
+                return;
+            }
+            if (recenterRequested && lastCoords) {
+                updatePosition({ coords: { latitude: lastCoords[0], longitude: lastCoords[1], accuracy: accuracyCircle ? accuracyCircle.getRadius() : 25 } }, true);
+                return;
+            }
+            setBtnState(controlBtn, 'loading');
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    updatePosition(pos, !!recenterRequested);
+                    if (watchId === null) {
+                        watchId = navigator.geolocation.watchPosition(
+                            function (p) { updatePosition(p, false); },
+                            function () {},
+                            { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+                        );
+                    }
+                },
+                handleGeoError,
+                { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
+            );
+        }
+
+        function destroy() {
+            if (watchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            if (statusTimeout) clearTimeout(statusTimeout);
+            try { map.removeControl(ctrlInstance); } catch (e) {}
+            if (userMarker) { try { map.removeLayer(userMarker); } catch (e) {} userMarker = null; }
+            if (accuracyCircle) { try { map.removeLayer(accuracyCircle); } catch (e) {} accuracyCircle = null; }
+            if (statusEl.parentNode) statusEl.parentNode.removeChild(statusEl);
+        }
+
+        if (options.autoLocate) {
+            locate(false);
+        }
+
+        return { locate: locate, destroy: destroy };
+    }
+
+    global.CivilAccessMap = {
+        SAN_SEBASTIAN_POLYGON: SAN_SEBASTIAN_POLYGON,
+        SAN_SEBASTIAN_CENTER: SAN_SEBASTIAN_CENTER,
+        SAN_SEBASTIAN_BOUNDS: SAN_SEBASTIAN_BOUNDS,
+        INCIDENT_CATEGORIES: INCIDENT_CATEGORIES,
+        isCrimeType: isCrimeType,
+        getIncidentCategoryMeta: getIncidentCategoryMeta,
+        createIncidentIcon: createIncidentIcon,
+        applySanSebastianLock: applySanSebastianLock,
+        bindAnchoredHeatmap: bindAnchoredHeatmap,
+        attachUserLocationControl: attachUserLocationControl
+    };
+})(window);
