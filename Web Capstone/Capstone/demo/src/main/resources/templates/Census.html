@@ -12,7 +12,7 @@
 <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208b)}">
 <link rel="stylesheet" th:href="@{/css/phase4-tools.css}">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script th:src="@{/js/barangay-map.js(v=20261208b)}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261208c)}" defer></script>
 <script th:src="@{/js/address-map-picker.js}" defer></script>
 <script th:src="@{/js/id-document-scanner.js}" defer></script>
 <style>
@@ -2514,15 +2514,11 @@ function initCensusPinMap() {
     const mapContainer = document.getElementById('censusPinMap');
     if (!mapContainer) return;
 
-    // Initialize map centered on Barangay San Sebastian, Kawit
-    const censusBounds = window.CivilAccessMap ? CivilAccessMap.SAN_SEBASTIAN_BOUNDS : [ [14.3880, 120.8480], [14.4450, 120.9420] ];
+    // Initialize map centered on Barangay San Sebastian, Kawit (Free Map by default; toggleable lock)
     censusPinMap = L.map('censusPinMap', {
         zoomControl: true,
         scrollWheelZoom: true,
-        minZoom: 14,
-        maxZoom: 19,
-        maxBounds: censusBounds,
-        maxBoundsViscosity: 1.0
+        maxZoom: 19
     }).setView([14.4160, 120.8950], 15);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

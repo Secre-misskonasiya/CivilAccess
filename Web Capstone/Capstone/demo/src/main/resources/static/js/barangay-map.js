@@ -134,7 +134,7 @@
         }
         const minZoom = typeof options.minZoom === 'number' ? options.minZoom : 14;
         const maxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 19;
-        let isLocked = options.defaultLocked !== false;
+        let isLocked = options.defaultLocked === true;
 
         map.setMaxZoom(maxZoom);
 
@@ -144,13 +144,14 @@
                 map.setMinZoom(minZoom);
                 map.setMaxBounds(bounds);
                 map.options.maxBoundsViscosity = 1.0;
-                if (recenterOnLock && (!bounds.contains(map.getCenter()) || map.getZoom() < minZoom)) {
-                    map.fitBounds(bounds, { padding: [16, 16], maxZoom: Math.max(minZoom, 15) });
+                if (recenterOnLock) {
+                    map.fitBounds(L.latLngBounds(SAN_SEBASTIAN_POLYGON), { padding: [24, 24], maxZoom: 16 });
                 } else if (map.getZoom() < minZoom) {
                     map.setZoom(minZoom);
                 }
             } else {
                 map.setMaxBounds(null);
+                map.options.maxBounds = null;
                 map.options.maxBoundsViscosity = 0;
                 map.setMinZoom(2);
             }
@@ -158,11 +159,11 @@
                 toggleBtn.classList.toggle('is-locked', isLocked);
                 toggleBtn.setAttribute('aria-pressed', isLocked ? 'true' : 'false');
                 toggleBtn.title = isLocked
-                    ? 'Locked to Brgy. San Sebastian bounds — click to pan/zoom freely'
-                    : 'Free map navigation — click to lock back to Brgy. San Sebastian bounds';
+                    ? 'Locked to Brgy. San Sebastian bounds — click to switch to Free Map'
+                    : 'Free map navigation — click to lock to Brgy. San Sebastian bounds';
                 toggleBtn.innerHTML = isLocked
-                    ? '<i class="bi bi-lock-fill"></i><span>San Sebastian Lock</span>'
-                    : '<i class="bi bi-unlock"></i><span>Free Map</span>';
+                    ? '<i class="bi bi-lock-fill"></i><span>Locked: San Sebastian</span>'
+                    : '<i class="bi bi-unlock"></i><span>Lock to San Sebastian</span>';
             }
         }
 
@@ -175,8 +176,10 @@
                     const btn = L.DomUtil.create('button', 'ca-bounds-btn', wrap);
                     btn.type = 'button';
                     L.DomEvent.disableClickPropagation(wrap);
-                    L.DomEvent.on(btn, 'click', function (e) {
-                        L.DomEvent.stop(e);
+                    L.DomEvent.disableScrollPropagation(wrap);
+                    btn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
                         setLockState(!isLocked, true);
                     });
                     toggleBtn = btn;

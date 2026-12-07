@@ -11,7 +11,7 @@
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const _actx = AudioCtx ? new AudioCtx() : null;
     let activeSiren = null;
-    let isMuted = sessionStorage.getItem('ca_sos_muted') === '1';
+    try { sessionStorage.removeItem('ca_sos_muted'); } catch (_) {}
 
     function escapeHtml(str) {
         if (!str) return '';
@@ -60,7 +60,7 @@
     window.__caGetAlertStack = getOrCreateBarsStack;
 
     function showEnableSoundBanner() {
-        if (isSosPage || !_actx || isMuted) return;
+        if (isSosPage || !_actx) return;
         if (document.getElementById('sos-enable-sound-banner')) return;
         const b = document.createElement('div');
         b.id = 'sos-enable-sound-banner';
@@ -114,9 +114,8 @@
     }
 
     function playSiren() {
-        if (isMuted || !_actx) return;
+        if (!_actx) return;
         _actx.resume().then(() => {
-            if (isMuted) return;
             stopSiren();
             const now = _actx.currentTime;
             const totalDur = 5.0, cycleDur = 1.5, toneDur = 1.0;
@@ -153,35 +152,7 @@
         }).catch(() => {});
     }
 
-    function syncMuteButtons() {
-        document.querySelectorAll('.ca-sos-mute-btn').forEach(btn => {
-            btn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
-            btn.innerHTML = isMuted
-                ? '<i class="bi bi-volume-mute-fill"></i> Unmute'
-                : '<i class="bi bi-volume-up-fill"></i> Mute Siren';
-        });
-    }
 
-    function toggleMute(e) {
-        if (e && typeof e.preventDefault === 'function') {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        isMuted = !isMuted;
-        sessionStorage.setItem('ca_sos_muted', isMuted ? '1' : '0');
-        if (isMuted) {
-            stopSiren();
-        } else if (_actx && _actx.state === 'suspended') {
-            _actx.resume().catch(() => {});
-        }
-        syncMuteButtons();
-    }
-
-    // Delegated click handler so Mute/Unmute keeps working even when the top bar re-renders during polling
-    document.addEventListener('click', function (e) {
-        const btn = e.target && e.target.closest ? e.target.closest('.ca-sos-mute-btn') : null;
-        if (btn) toggleMute(e);
-    });
 
     function updateSidebarBadge(count) {
         const badge = document.getElementById('sidebar-sos-badge');
@@ -232,11 +203,9 @@
                 </div>
             </div>
             <div class="ca-alert-bar__actions">
-                <button type="button" class="ca-alert-bar__btn ca-sos-mute-btn">${isMuted ? '<i class="bi bi-volume-mute-fill"></i> Unmute' : '<i class="bi bi-volume-up-fill"></i> Mute Siren'}</button>
                 ${isSosPage ? '' : '<a href="/sos-monitoring?tab=incoming" class="ca-alert-bar__btn ca-alert-bar__btn--primary"><i class="bi bi-arrow-right-circle-fill"></i> Respond Now</a>'}
             </div>
         `;
-        syncMuteButtons();
         syncBodyTopOffset();
     }
 
@@ -283,9 +252,6 @@
                     ${items.length > 5 ? `<div style="margin-top:8px;font-size:12px;color:#7f1d1d;font-weight:700;">+${items.length - 5} more incoming SOS alert(s)</div>` : ''}
                 </div>
                 <div class="ca-urgent-modal__foot">
-                    <button type="button" class="ca-urgent-btn ca-urgent-btn--muted ca-sos-mute-btn">
-                        ${isMuted ? '<i class="bi bi-volume-mute-fill"></i> Unmute' : '<i class="bi bi-volume-up-fill"></i> Mute Siren'}
-                    </button>
                     <button type="button" class="ca-urgent-btn ca-urgent-btn--warn" id="ca-sos-ack-btn">
                         <i class="bi bi-check-lg"></i> Acknowledge
                     </button>
@@ -295,7 +261,6 @@
         `;
 
         backdrop.classList.add('is-open');
-        syncMuteButtons();
         const ackBtn = backdrop.querySelector('#ca-sos-ack-btn');
         if (ackBtn) {
             ackBtn.addEventListener('click', () => {
@@ -382,7 +347,6 @@
         showHighVisibilityAlert: showHighVisibilityAlert,
         playSiren: playSiren,
         stopSiren: stopSiren,
-        toggleMute: toggleMute,
         formatManilaTimestamp: formatManilaTimestamp
     };
 })();

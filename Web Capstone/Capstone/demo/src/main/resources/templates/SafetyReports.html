@@ -1127,7 +1127,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" defer></script>
-<script th:src="@{/js/barangay-map.js(v=20261208b)}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261208c)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Safety Reports</title>
@@ -3190,14 +3190,10 @@ function exportMapSummaryPDF() {
         const mapContainer = document.getElementById('incidentMap');
         if (!mapContainer) return;
 
-        const bounds = window.CivilAccessMap ? CivilAccessMap.SAN_SEBASTIAN_BOUNDS : [[14.3880, 120.8480], [14.4450, 120.9420]];
         incidentMapInstance = L.map('incidentMap', {
             zoomControl: true,
             scrollWheelZoom: true,
-            minZoom: 14,
-            maxZoom: 19,
-            maxBounds: bounds,
-            maxBoundsViscosity: 1.0
+            maxZoom: 19
         }).setView([14.4160, 120.8950], 15);
 
         // Dedicated non-interactive pane for anchored Crime Heatmap canvas
