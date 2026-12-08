@@ -134,6 +134,10 @@ public class MainController {
 
     private static final int MAX_OTP_ATTEMPTS = 5;
 
+    public static final String SESSION_OTP_VERIFIED_EMAIL = "loginOtpVerifiedEmail";
+    public static final String SESSION_OTP_VERIFIED_AT    = "loginOtpVerifiedAt";
+    public static final long   OTP_VERIFIED_WINDOW_MS     = 2L * 60L * 1000L;
+
     private static class OtpEntry {
         String otp;
         LocalDateTime expiry;
@@ -827,7 +831,11 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Your Account has been deactivated...");
         }
 
-        if (lastSent != null && (currentTime - lastSent) < 5000) {
+        // Always invalidate any previous login OTP verification when requesting a new OTP
+        session.removeAttribute(SESSION_OTP_VERIFIED_EMAIL);
+        session.removeAttribute(SESSION_OTP_VERIFIED_AT);
+
+        if (lastSent != null && (currentTime - lastSent) < 5000 && session.getAttribute("currentOTP") != null) {
             return ResponseEntity.ok("OTP already sent, please try again later.");
         }
 
@@ -850,9 +858,15 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
     @PostMapping("/verify-otp")
     @ResponseBody
     public ResponseEntity<String> verifyOtp(
-            @RequestParam String otp,
+            @RequestParam(required = false) String otp,
             @RequestParam(required = false) String email,
             HttpServletRequest request) {
+
+        String cleanOtp = otp != null ? otp.trim() : "";
+        if (!cleanOtp.matches("\\d{6}")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Please enter a valid 6-digit verification code.");
+        }
 
         String sessionOtp   = (String) session.getAttribute("currentOTP");
         String sessionEmail = (String) session.getAttribute("currentOTP_email");
@@ -860,11 +874,13 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
         Integer attempts    = (Integer) session.getAttribute("currentOTP_attempts");
         int attemptCount    = attempts != null ? attempts : 0;
 
-        if (sessionOtp == null || expiry == null || System.currentTimeMillis() > expiry) {
+        if (sessionOtp == null || !sessionOtp.matches("\\d{6}") || expiry == null || System.currentTimeMillis() > expiry) {
             session.removeAttribute("currentOTP");
             session.removeAttribute("currentOTP_email");
             session.removeAttribute("currentOTP_expiry");
             session.removeAttribute("currentOTP_attempts");
+            session.removeAttribute(SESSION_OTP_VERIFIED_EMAIL);
+            session.removeAttribute(SESSION_OTP_VERIFIED_AT);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("OTP has expired. Please request a new code.");
         }
 
@@ -873,14 +889,18 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
             session.removeAttribute("currentOTP_email");
             session.removeAttribute("currentOTP_expiry");
             session.removeAttribute("currentOTP_attempts");
+            session.removeAttribute(SESSION_OTP_VERIFIED_EMAIL);
+            session.removeAttribute(SESSION_OTP_VERIFIED_AT);
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body("Too many failed attempts. Please request a new code.");
         }
 
-        if (email != null && sessionEmail != null && !sessionEmail.equalsIgnoreCase(email.trim())) {
+        if (email != null && !email.isBlank() && sessionEmail != null && !sessionEmail.equalsIgnoreCase(email.trim())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid OTP");
         }
 
-        if (otp != null && otp.trim().equals(sessionOtp)) {
+        if (java.security.MessageDigest.isEqual(
+                cleanOtp.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                sessionOtp.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
             // Single-use invalidation
             session.removeAttribute("currentOTP");
             session.removeAttribute("currentOTP_email");
@@ -889,9 +909,14 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
 
             String userName = "UNKNOWN";
             String userRole = "UNKNOWN";
-            String lookupEmail = (email != null && !email.isBlank()) ? email.trim() : sessionEmail;
+            String lookupEmail = (sessionEmail != null && !sessionEmail.isBlank())
+                    ? sessionEmail
+                    : (email != null && !email.isBlank() ? email.trim().toLowerCase() : null);
 
             if (lookupEmail != null) {
+                session.setAttribute(SESSION_OTP_VERIFIED_EMAIL, lookupEmail.toLowerCase());
+                session.setAttribute(SESSION_OTP_VERIFIED_AT, System.currentTimeMillis());
+
                 AdminUser currentAdmin = adminUserService.getAdminByEmail(lookupEmail);
                 if (currentAdmin != null) {
                     userName = currentAdmin.getName();
@@ -928,7 +953,11 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
             return ResponseEntity.badRequest().body("Email is required.");
         }
 
-        AdminUser admin = adminUserService.getAdminByEmail(email.trim());
+        session.removeAttribute(SESSION_OTP_VERIFIED_EMAIL);
+        session.removeAttribute(SESSION_OTP_VERIFIED_AT);
+
+        String normalizedEmail = email.trim().toLowerCase();
+        AdminUser admin = adminUserService.getAdminByEmail(normalizedEmail);
 
         if (admin == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Not an Admin");
@@ -940,11 +969,13 @@ public ResponseEntity<?> verifyResident(@PathVariable UUID id, Principal princip
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body("Tanod accounts can only log in through the mobile app.");
         }
-        if (password != null && (admin.getPassword() == null || !passwordEncoder.matches(password, admin.getPassword()))) {
+        if (password == null || password.isBlank() || admin.getPassword() == null || !passwordEncoder.matches(password, admin.getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid email or password.");
         }
 
-        if (isOtpBypassed(email)) {
+        if (isOtpBypassed(normalizedEmail)) {
+            session.setAttribute(SESSION_OTP_VERIFIED_EMAIL, normalizedEmail);
+            session.setAttribute(SESSION_OTP_VERIFIED_AT, System.currentTimeMillis());
             return ResponseEntity.ok("BYPASS_OTP");
         }
 

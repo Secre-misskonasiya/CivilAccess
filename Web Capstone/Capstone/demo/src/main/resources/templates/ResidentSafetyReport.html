@@ -10,7 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
   <link rel="stylesheet" th:href="@{/css/sidebar2.css}">
 
   <style>
@@ -175,9 +177,10 @@
     .badge-status-resolved   { background: #44c37520; color: #1e7a46; border: 1px solid #44c375; }
     .badge-status-archived   { background: #f5f5f5; color: #666; border: 1px solid #ddd; }
 
-    .priority-high   { background: #fff0f0; color: #c0392b; border: 1px solid #f5c6c6; }
-    .priority-medium { background: #fff8ec; color: #b35900; border: 1px solid #f5ddb0; }
-    .priority-low    { background: #f0fff4; color: #1e7a46; border: 1px solid #b0e0c0; }
+    .priority-critical { background: #fdecea; color: #b91c1c; border: 1px solid #f5b7b1; }
+    .priority-high     { background: #fff3e0; color: #c0560a; border: 1px solid #fbd38d; }
+    .priority-medium   { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .priority-low      { background: #f0fff4; color: #1e7a46; border: 1px solid #b0e0c0; }
 
     .card-title {
       font-family: var(--font-h); font-size: 15.5px; font-weight: 700;
@@ -444,7 +447,7 @@
                   <span th:text="${report.location != null ? report.location : 'No location specified'}"></span>
                 </span>
                 <span th:if="${report.priority != null}"
-                      th:class="'badge ' + (${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')})"
+                      th:class="'badge ' + (${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))})"
                       th:text="${report.priority}"></span>
                 <span th:if="${report.status == 'RESOLVED' and report.resolvedBy != null}" class="resolved-badge">
                   <i class="bi bi-check-circle-fill"></i> Resolved
@@ -508,10 +511,11 @@
   function getPriorityClass(priority) {
     const p = (priority || 'MEDIUM').toUpperCase();
     switch (p) {
-      case 'HIGH':   return 'priority-high';
-      case 'MEDIUM': return 'priority-medium';
-      case 'LOW':    return 'priority-low';
-      default:       return 'priority-medium';
+      case 'CRITICAL': return 'priority-critical';
+      case 'HIGH':     return 'priority-high';
+      case 'MEDIUM':   return 'priority-medium';
+      case 'LOW':      return 'priority-low';
+      default:         return 'priority-medium';
     }
   }
 
@@ -627,15 +631,20 @@
           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors'
           }).addTo(map);
-          const redIcon = L.icon({
-            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [1, -34],
-            shadowSize: [41, 41]
-          });
-          L.marker([latitude, longitude], { icon: redIcon })
+          if (window.CivilAccessMap) {
+            CivilAccessMap.applySanSebastianLock(map, { includePoint: [latitude, longitude] });
+          }
+          const pinIcon = window.CivilAccessMap
+            ? CivilAccessMap.createIncidentIcon(type, priority)
+            : L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+              });
+          L.marker([latitude, longitude], { icon: pinIcon })
             .addTo(map)
             .bindPopup(`<b>${escapeHtml(title)}</b><br>${escapeHtml(location)}`)
             .openPopup();
@@ -735,9 +744,7 @@
   function buildCard(r) {
     const status = (r.status || 'INCOMING').toUpperCase();
     const priority = (r.priority || 'MEDIUM').toUpperCase();
-    const priorityClass = priority === 'HIGH' ? 'priority-high'
-                        : priority === 'MEDIUM' ? 'priority-medium'
-                        : 'priority-low';
+    const priorityClass = getPriorityClass(priority);
     const statusClass = 'badge-status-' + status.toLowerCase().replace(/_/g, '');
     const desc = r.description || '';
     const clamp = desc.length > 200;

@@ -172,22 +172,329 @@
         padding: 3px 12px;
         border-radius: 12px;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 700;
+    }
+    .priority-critical {
+        background-color: #fdecea;
+        color: #b91c1c;
+        border: 1px solid #f5b7b1;
     }
     .priority-high { 
-        background-color: #fff0f0; 
-        color: #e74c3c; 
-        border: 1px solid #f5c6c6; 
+        background-color: #fff3e0; 
+        color: #c0560a; 
+        border: 1px solid #fbd38d; 
     }
     .priority-medium { 
-        background-color: #fff8ec; 
-        color: #e67e22; 
-        border: 1px solid #f5ddb0;
+        background-color: #fffbeb; 
+        color: #92400e; 
+        border: 1px solid #fde68a;
     }
     .priority-low { 
         background-color: #f0fff4; 
-        color: #27ae60; 
+        color: #1e7a46; 
         border: 1px solid #b0e0c0; 
+    }
+
+    /* 5x5 Multi-Domain Risk Assessment Matrix (Streamlined Modal) */
+    #approveModal .modal-dialog {
+        max-width: 1120px;
+        width: 95%;
+    }
+    #approveModal .modal-content {
+        border-radius: 14px;
+        overflow: hidden;
+        border: none;
+    }
+    #approveModal .modal-header {
+        padding: 13px 22px;
+    }
+    #approveModal .modal-title {
+        font-size: 16.5px;
+        font-weight: 700;
+    }
+    #approveModal .modal-body {
+        padding: 14px 20px 16px;
+        overflow: visible;
+    }
+    #approveModal .modal-footer {
+        padding: 11px 20px;
+        gap: 10px;
+        background: #f9fbfa;
+    }
+    .rm-context-strip {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        background: #eef5f2;
+        border: 1px solid #d1e3dc;
+        border-radius: 9px;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+        font-size: 12.5px;
+        color: #1f2937;
+    }
+    .rm-ctx-cat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #2d4a44;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .rm-ctx-title {
+        font-weight: 700;
+        color: #111827;
+        max-width: 44%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rm-ctx-loc {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: #4b5563;
+        font-size: 12px;
+        margin-left: auto;
+        max-width: 38%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rm-presets-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .rm-presets-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .rm-presets-lbl {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #4b5563;
+        margin-right: 2px;
+    }
+    .rm-preset-chip {
+        border: 1.5px solid #d1d5db;
+        background: #ffffff;
+        color: #374151;
+        border-radius: 999px;
+        padding: 4px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        white-space: nowrap;
+    }
+    .rm-preset-chip:hover {
+        border-color: #2d4a44;
+        background: #f0f7f4;
+        color: #1d3530;
+    }
+    .rm-preset-chip.is-active[data-preset="routine"]   { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .rm-preset-chip.is-active[data-preset="dispatch"]  { background: #fef9c3; border-color: #ca8a04; color: #854d0e; }
+    .rm-preset-chip.is-active[data-preset="urgent"]    { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+    .rm-preset-chip.is-active[data-preset="emergency"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .rm-auto-hint {
+        font-size: 11.5px;
+        color: #2d4a44;
+        background: #f4f7f6;
+        border: 1px dashed #b9cfc7;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-weight: 600;
+    }
+    .rm-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+        gap: 14px;
+        align-items: stretch;
+    }
+    .rm-domains-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .rm-domain-card {
+        background: #ffffff;
+        border: 1px solid #dce5e2;
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .rm-selector-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #2d4a44;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin: 0;
+    }
+    .rm-tip {
+        font-size: 12px;
+        color: #6b7280;
+        cursor: help;
+        flex-shrink: 0;
+    }
+    .rm-seg-group {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+    }
+    .rm-seg-btn {
+        border: 1.5px solid #d1d5db;
+        background: #f9fafb;
+        color: #374151;
+        border-radius: 8px;
+        padding: 6px 0;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.12s ease;
+        line-height: 1;
+    }
+    .rm-seg-btn:hover {
+        border-color: #2d4a44;
+        background: #eef5f2;
+    }
+    .rm-seg-btn.is-active[data-val="1"] { background: #16a34a; border-color: #15803d; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="2"] { background: #65a30d; border-color: #4d7c0f; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="3"] { background: #d97706; border-color: #b45309; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="4"] { background: #ea580c; border-color: #c2410c; color: #ffffff; }
+    .rm-seg-btn.is-active[data-val="5"] { background: #dc2626; border-color: #b91c1c; color: #ffffff; }
+    .rm-seg-caption {
+        font-size: 11.5px;
+        line-height: 1.38;
+        color: #4b5563;
+        background: #f8faf9;
+        border-radius: 6px;
+        padding: 6px 8px;
+        min-height: 44px;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .rm-seg-caption strong {
+        color: #1f2937;
+    }
+    .rm-summary-card {
+        background: #f8faf9;
+        border: 1px solid #dce5e2;
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .rm-grid-wrap {
+        margin-top: 10px;
+        overflow: hidden;
+    }
+    .rm-grid {
+        display: grid;
+        grid-template-columns: 36px repeat(5, minmax(0, 1fr));
+        gap: 5px;
+        font-size: 12px;
+        align-items: center;
+        width: 100%;
+    }
+    .rm-hdr {
+        text-align: center;
+        font-weight: 700;
+        color: #4b5563;
+        padding: 2px 0;
+        font-size: 11px;
+    }
+    .rm-row-lbl {
+        font-weight: 700;
+        color: #4b5563;
+        text-align: right;
+        padding-right: 5px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+    .rm-cell {
+        text-align: center;
+        padding: 7px 2px;
+        border-radius: 7px;
+        font-weight: 700;
+        font-size: 12px;
+        border: 2px solid transparent;
+        opacity: 0.82;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
+    }
+    .rm-cell:hover {
+        opacity: 1;
+    }
+    @media (max-width: 960px) {
+        .rm-workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .rm-domains-grid { grid-template-columns: 1fr; }
+        .rm-ctx-loc { margin-left: 0; max-width: 100%; }
+        .rm-ctx-title { max-width: 100%; }
+    }
+    .rm-tier-low  { background: #dcfce7; color: #166534; }
+    .rm-tier-med  { background: #fef9c3; color: #854d0e; }
+    .rm-tier-high { background: #ffedd5; color: #9a3412; }
+    .rm-tier-crit { background: #fee2e2; color: #991b1b; }
+    .rm-cell.is-active {
+        opacity: 1;
+        border-color: #111827;
+        transform: scale(1.06);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .rm-override-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+    .rm-breakdown {
+        margin-top: 10px;
+        background: #f8faf9;
+        border: 1px solid #dbe5e1;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    .rm-breakdown summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #2d4a44;
+        user-select: none;
+    }
+    .rm-breakdown-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 12px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e5ece9;
     }
     
     /* Status badges - simplified, no icons */
@@ -940,6 +1247,23 @@
         transition: background 0.15s;
     }
     .hotspot-item:hover { background: #eaf2f0; }
+    .hs-report {
+        display: flex; align-items: center; gap: 7px;
+        padding: 4px 6px; margin-top: 3px;
+        background: #ffffff; border: 1px solid #e3ece8; border-radius: 6px;
+        cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    }
+    .hs-report:hover { background: #eaf6f1; border-color: #2d4a44; }
+    .hs-ico {
+        width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 10px;
+    }
+    .hs-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+    .hs-txt b { font-size: 11.5px; color: #1f2d2a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hs-txt small { font-size: 10px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hs-prio { font-size: 9.5px; font-weight: 800; flex-shrink: 0; }
+    .hs-toggle { font-size: 11px; font-weight: 700; color: #2d4a44; text-align: center; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
     .hotspot-rank {
         display: inline-flex;
         align-items: center;
@@ -989,12 +1313,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Safety Reports</title>
@@ -1065,10 +1391,11 @@
                 <li><a class="dropdown-item" href="#" data-type="Earthquake">Earthquake</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Severe Weather">Severe Weather</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Medical Emergency">Medical Emergency</a></li>
-                <li><a class="dropdown-item" href="#" data-type="Crime and Security">Crime and Security</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Infrastructure and Utilities">Infrastructure and Utilities</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Environmental Hazards">Environmental Hazards</a></li>
                 <li><a class="dropdown-item" href="#" data-type="Public Safety">Public Safety</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="#" data-type="Crime and Security" style="color:#7b1fa2;font-weight:700;"><i class="bi bi-shield-exclamation me-1"></i> Crime and Security (Crime Mode)</a></li>
             </ul>
         </div>
         <button class="export-btn" id="export-pdf-btn" onclick="exportToPDF()">Export</button>
@@ -1140,7 +1467,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><div class="d-flex gap-2">
@@ -1171,7 +1498,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><div class="d-flex gap-2"><button class="view-btn" th:onclick="'viewReport(' + ${report.id} + ')'">View</button>
@@ -1201,7 +1528,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td th:text="${report.timeSubmitted != null ? #temporals.format(report.timeSubmitted, 'h:mm a') : 'N/A'}"></td>
                             <td><span th:if="${report.resolvedBy != null}" class="badge-status status-resolved" th:text="${report.resolvedBy}"></span><span th:if="${report.resolvedBy == null}" class="text-muted">—</span></td>
@@ -1230,7 +1557,7 @@
                             <td><div class="report-title" th:text="${report.title != null ? report.title : 'Untitled'}"></div><div class="report-location" th:text="${report.location != null ? report.location : 'No location'}"></div></td>
                             <td th:text="${report.reporterName != null ? report.reporterName : 'N/A'}"></td>
                             <td class="type-cell"><span class="badge-type" th:text="${report.type != null ? report.type : 'Safety'}"></span></td>
-                            <td><span class="badge-priority" th:classappend="${report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low')}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
+                            <td><span class="badge-priority" th:classappend="${report.priority == 'CRITICAL' ? 'priority-critical' : (report.priority == 'HIGH' ? 'priority-high' : (report.priority == 'MEDIUM' ? 'priority-medium' : 'priority-low'))}" th:text="${report.priority != null ? report.priority : 'LOW'}"></span></td>
                             <td th:text="${report.dateSubmitted != null ? report.dateSubmitted : 'N/A'}"></td>
                             <td>
                                 <span th:if="${report.status == 'REJECTED'}" class="badge-status status-rejected">Rejected</span>
@@ -1249,10 +1576,19 @@
         <div id="tab-incidentmap" class="panel-inner" th:classappend="${currentTab != 'incidentmap' ? 'd-none' : ''}">
             <div class="panel-header"><i class="bi bi-map me-2"></i>Incident Map — All Reports</div>
             <div class="incident-map-toolbar">
+                <div class="ca-scope-toggle" role="group" aria-label="Map Scope">
+                    <button type="button" class="ca-scope-btn active" data-scope="general" onclick="setReportScope('general')">
+                        <i class="bi bi-exclamation-triangle-fill"></i> General Incidents
+                    </button>
+                    <button type="button" class="ca-scope-btn" data-scope="crime" onclick="setReportScope('crime')">
+                        <i class="bi bi-shield-exclamation"></i> Crime Only
+                    </button>
+                </div>
                 <div class="map-legend">
                     <span style="font-size:12px;font-weight:600;color:#555;margin-right:4px;">Priority:</span>
-                    <div class="map-legend-item"><span class="legend-dot" style="background:#e74c3c;"></span> High</div>
-                    <div class="map-legend-item"><span class="legend-dot" style="background:#e67e22;"></span> Medium</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Critical</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#e67e22;"></span> High</div>
+                    <div class="map-legend-item"><span class="legend-dot" style="background:#d4a017;"></span> Medium</div>
                     <div class="map-legend-item"><span class="legend-dot" style="background:#27ae60;"></span> Low</div>
                     <span style="font-size:12px;font-weight:600;color:#555;margin-left:10px;margin-right:4px;">Boundary:</span>
                     <div class="map-legend-item">
@@ -1304,7 +1640,18 @@
                     style="padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700;border:1.5px solid #2d4a44;background:white;color:#2d4a44;cursor:pointer;">
                     📊 Summary
                 </button>
-                <div class="map-stat">Showing <span id="map-visible-count">0</span> of <span id="map-total-count">0</span> reports</div>
+                <div class="map-stat">Showing <span id="map-visible-count">0</span> of <span id="map-total-count">0</span> <span id="map-scope-label">general</span> reports</div>
+                <div class="ca-category-legend" id="mapCategoryLegend">
+                    <span style="font-size:11px;font-weight:700;color:#555;margin-right:2px;">Icons:</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#7b1fa2;"><i class="bi bi-shield-exclamation"></i></span> Crime</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#e53935;"><i class="bi bi-fire"></i></span> Fire</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#1e88e5;"><i class="bi bi-water"></i></span> Flood</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#d81b60;"><i class="bi bi-heart-pulse-fill"></i></span> Medical</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#fb8c00;"><i class="bi bi-car-front-fill"></i></span> Accident</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#546e7a;"><i class="bi bi-tools"></i></span> Infrastructure</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#2e7d32;"><i class="bi bi-exclamation-triangle-fill"></i></span> Hazard</span>
+                    <span class="ca-cat-pill"><span class="ca-cat-dot" style="background:#2d4a44;"><i class="bi bi-megaphone-fill"></i></span> Public Safety</span>
+                </div>
             </div>
 
             <!-- Map + summary panel wrapper -->
@@ -1413,41 +1760,139 @@
     </div>
 </div>
 
-<!-- Approve with Priority Modal -->
+<!-- Approve with 5x5 Multi-Domain Risk Assessment Matrix Modal -->
 <div class="modal fade" id="approveModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-check-circle me-2"></i>Approve Report</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header" style="background:#2d4a44;color:#ffffff;border-bottom:3px solid #FED734;">
+                <h5 class="modal-title"><i class="bi bi-shield-check me-2"></i>Risk Assessment &amp; Report Approval</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p style="font-size:13px;color:#555;margin-bottom:14px;">
-                    Set the priority level before approving this report.
-                </p>
                 <input type="hidden" id="approvePendingId">
-                <div style="display:flex;flex-direction:column;gap:10px;">
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #f5c6c6;background:#fff0f0;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="HIGH" style="accent-color:#e74c3c;">
-                        <span class="badge-priority priority-high" style="pointer-events:none;">HIGH</span>
-                        <span style="font-size:12px;color:#888;">Urgent — immediate action needed</span>
-                    </label>
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #f5ddb0;background:#fff8ec;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="MEDIUM" style="accent-color:#e67e22;">
-                        <span class="badge-priority priority-medium" style="pointer-events:none;">MEDIUM</span>
-                        <span style="font-size:12px;color:#888;">Moderate — address soon</span>
-                    </label>
-                    <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;border:1.5px solid #b0e0c0;background:#f0fff4;cursor:pointer;">
-                        <input type="radio" name="approvePriority" value="LOW" checked style="accent-color:#27ae60;">
-                        <span class="badge-priority priority-low" style="pointer-events:none;">LOW</span>
-                        <span style="font-size:12px;color:#888;">Routine — no rush</span>
-                    </label>
+                <input type="hidden" id="rmPeople" value="1">
+                <input type="hidden" id="rmAssets" value="1">
+                <input type="hidden" id="rmCommunity" value="1">
+                <input type="hidden" id="rmLikelihood" value="1">
+
+                <!-- 1. Compact Report Context Strip -->
+                <div class="rm-context-strip" id="rmContextStrip">
+                    <span class="rm-ctx-cat" id="rmCtxCategory"><i class="bi bi-tag-fill"></i> General</span>
+                    <span class="rm-ctx-title" id="rmCtxTitle">Loading report details…</span>
+                    <span class="rm-ctx-loc" id="rmCtxLocation"><i class="bi bi-geo-alt-fill text-danger"></i> <span>—</span></span>
+                </div>
+
+                <!-- 2. One-Click Scenario Preset Chips + Auto-Suggested Hint -->
+                <div class="rm-presets-bar">
+                    <div class="rm-presets-group">
+                        <span class="rm-presets-lbl"><i class="bi bi-lightning-charge-fill text-warning"></i> Quick Presets:</span>
+                        <button type="button" class="rm-preset-chip" data-preset="routine" onclick="applyRiskPreset('routine')">Routine (Low)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="dispatch" onclick="applyRiskPreset('dispatch')">Dispatch Needed (Medium)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="urgent" onclick="applyRiskPreset('urgent')">Urgent (High)</button>
+                        <button type="button" class="rm-preset-chip" data-preset="emergency" onclick="applyRiskPreset('emergency')">Emergency (Critical)</button>
+                    </div>
+                    <span class="rm-auto-hint" id="rmAutoHint" style="display:none;"></span>
+                </div>
+
+                <!-- 3. Main 2-Column Workspace: 2x2 Segmented Pill Cards (Left) + Always-Visible Summary & 5x5 Matrix (Right) -->
+                <div class="rm-workspace">
+                    <div class="rm-domains-grid">
+                        <!-- People -->
+                        <div class="rm-domain-card" data-domain="people">
+                            <div class="rm-selector-label">
+                                <span>1. People (Life &amp; Safety)</span>
+                                <span class="rm-tip" title="Severity of injury or direct physical threat to residents; Rating 5 triggers automatic Critical override"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegPeople">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapPeople"></div>
+                        </div>
+
+                        <!-- Assets -->
+                        <div class="rm-domain-card" data-domain="assets">
+                            <div class="rm-selector-label">
+                                <span>2. Property, Materials &amp; Assets</span>
+                                <span class="rm-tip" title="Physical damage to homes, vehicles, roads, utilities, or barangay equipment"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegAssets">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapAssets"></div>
+                        </div>
+
+                        <!-- Community -->
+                        <div class="rm-domain-card" data-domain="community">
+                            <div class="rm-selector-label">
+                                <span>3. Community Order &amp; Services</span>
+                                <span class="rm-tip" title="Disruption to traffic, power/water utilities, public peace, or barangay operations"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegCommunity">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapCommunity"></div>
+                        </div>
+
+                        <!-- Likelihood -->
+                        <div class="rm-domain-card" data-domain="likelihood">
+                            <div class="rm-selector-label">
+                                <span>4. Likelihood / Escalation</span>
+                                <span class="rm-tip" title="Probability that this hazard worsens or causes harm without immediate action"><i class="bi bi-info-circle"></i></span>
+                            </div>
+                            <div class="rm-seg-group" id="rmSegLikelihood">
+                                <button type="button" class="rm-seg-btn" data-val="1">1</button>
+                                <button type="button" class="rm-seg-btn" data-val="2">2</button>
+                                <button type="button" class="rm-seg-btn" data-val="3">3</button>
+                                <button type="button" class="rm-seg-btn" data-val="4">4</button>
+                                <button type="button" class="rm-seg-btn" data-val="5">5</button>
+                            </div>
+                            <div class="rm-seg-caption" id="rmCapLikelihood"></div>
+                        </div>
+                    </div>
+
+                    <!-- Always-Visible Summary + Scroll-Free 5x5 Matrix -->
+                    <div class="rm-summary-card">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2" style="border-bottom:1px solid #e2eae7;">
+                                <div style="font-size:12.5px;color:#374151;">
+                                    Severity: <strong id="rmHighestSeverity">1</strong>/5
+                                    &nbsp;·&nbsp;
+                                    Score: <strong id="rmTotalScore">1</strong>/25
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span id="rmOverrideBadge" class="rm-override-pill" style="display:none;">
+                                        <i class="bi bi-shield-exclamation"></i> Life-Safety Override
+                                    </span>
+                                    <span id="rmPriorityBadge" class="badge-priority priority-low">LOW</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rm-grid-wrap">
+                            <div style="font-size:11px;font-weight:700;color:#4b5563;margin-bottom:6px;">
+                                5×5 Matrix (Rows = Likelihood L5→L1 · Cols = Severity S1→S5)
+                            </div>
+                            <div id="rmMatrixGrid" class="rm-grid"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-success" id="confirmApproveBtn">
-                    <i class="bi bi-check-lg me-1"></i> Approve
+                    <i class="bi bi-check-lg me-1"></i> Confirm &amp; Approve Report
                 </button>
             </div>
         </div>
@@ -1460,6 +1905,7 @@
 <script th:inline="none">
     let currentMap = null;
     let currentTypeFilter = 'all';
+    let currentReportScope = 'general'; // 'general' | 'crime' — kept strictly separate
     let pendingActionId = null;
     let pendingActionType = null;
     let currentModalReportId = null;
@@ -1483,43 +1929,317 @@
     let currentMapStatusFilter = 'all';
     let markerClusterGroup     = null;
     let heatmapLayer           = null;
+    let heatmapDetachFn        = null;
     let heatmapVisible         = false;
     let summaryPanelOpen = false;
 
     // ============================================
-    // APPROVE MODAL
+    // APPROVE MODAL (5x5 MULTI-DOMAIN RISK ASSESSMENT MATRIX)
     // ============================================
+    const RM_DESCRIPTIONS = {
+        people: {
+            1: ['1 — Negligible', 'No injury or direct physical risk'],
+            2: ['2 — Minor', 'First aid needed'],
+            3: ['3 — Moderate', 'Medical/clinic attention or localized security threat'],
+            4: ['4 — Major', 'Serious injury/hospitalization or active threat to multiple residents'],
+            5: ['5 — Catastrophic', 'Life-threatening, fatality, mass casualty, or armed/violent crime']
+        },
+        assets: {
+            1: ['1 — Negligible', 'None / cosmetic only'],
+            2: ['2 — Minor', 'Single non-critical item (e.g., streetlight)'],
+            3: ['3 — Moderate', 'Damage to home, vehicle, or barangay equipment'],
+            4: ['4 — Major', 'Multiple homes, utility poles, or critical barangay assets'],
+            5: ['5 — Catastrophic', 'Structural collapse, spreading fire, or total critical infrastructure loss']
+        },
+        community: {
+            1: ['1 — Negligible', 'Minor nuisance'],
+            2: ['2 — Minor', 'Brief / localized disruption'],
+            3: ['3 — Moderate', 'Localized outage / blocked street needing dispatch'],
+            4: ['4 — Major', 'Major road impassable, flooding, outage, or escalating disturbance'],
+            5: ['5 — Catastrophic', 'Barangay-wide emergency or mandatory evacuation']
+        },
+        likelihood: {
+            1: ['1 — Rare', 'Isolated / contained'],
+            2: ['2 — Unlikely', 'Worsens only under unusual conditions'],
+            3: ['3 — Possible', 'Could escalate within hours/days'],
+            4: ['4 — Likely', 'High chance of escalating soon or recurring'],
+            5: ['5 — Almost Certain / Ongoing', 'Actively happening or imminent harm']
+        }
+    };
+
+    const RM_DOMAIN_MAP = {
+        people:     { input: 'rmPeople',     seg: 'rmSegPeople',     cap: 'rmCapPeople' },
+        assets:     { input: 'rmAssets',     seg: 'rmSegAssets',     cap: 'rmCapAssets' },
+        community:  { input: 'rmCommunity',  seg: 'rmSegCommunity',  cap: 'rmCapCommunity' },
+        likelihood: { input: 'rmLikelihood', seg: 'rmSegLikelihood', cap: 'rmCapLikelihood' }
+    };
+
+    const RM_PRESETS = {
+        routine:   [1, 2, 1, 2],
+        dispatch:  [2, 2, 3, 3],
+        urgent:    [3, 3, 3, 4],
+        emergency: [5, 4, 5, 5]
+    };
+
+    function getPriorityBadgeClass(priority) {
+        switch ((priority || '').toUpperCase()) {
+            case 'CRITICAL': return 'priority-critical';
+            case 'HIGH':     return 'priority-high';
+            case 'MEDIUM':   return 'priority-medium';
+            default:         return 'priority-low';
+        }
+    }
+
+    function getSuggestedRiskScores(type, title, desc) {
+        const t = String(type || '').toLowerCase();
+        const combined = (t + ' ' + String(title || '') + ' ' + String(desc || '')).toLowerCase();
+
+        if (/fire|arson|armed|violent|shooting|stabbing|weapon|assault|homicide|robbery/.test(combined)) {
+            return { scores: [5, 4, 4, 5], label: type || 'Fire / Violent Incident' };
+        }
+        if (/medical|accident|injury|ambulance|crash|collision|emergency/.test(t) || /medical|accident|crash/.test(combined)) {
+            return { scores: [4, 2, 3, 4], label: type || 'Medical / Accident' };
+        }
+        if (/flood|earthquake|weather|typhoon|storm|landslide|structural|collapse|hazard/.test(t) || /flood|earthquake|structural/.test(combined)) {
+            return { scores: [3, 3, 4, 4], label: type || 'Natural / Structural Hazard' };
+        }
+        if (/crime|theft|burglary|vandal|disturbance|security|trespass|scam/.test(t) || /theft|crime|disturbance/.test(combined)) {
+            return { scores: [2, 3, 3, 3], label: type || 'Crime / Disturbance' };
+        }
+        if (/infra|streetlight|drainage|road|pothole|garbage|waste|utility|other|public/.test(t)) {
+            return { scores: [1, 2, 2, 2], label: type || 'Infrastructure / Minor' };
+        }
+        return { scores: [1, 2, 2, 2], label: type || 'General Incident' };
+    }
+
+    function setDomainCaption(domain, val) {
+        const cfg = RM_DOMAIN_MAP[domain];
+        const capEl = cfg && document.getElementById(cfg.cap);
+        const info = RM_DESCRIPTIONS[domain] && RM_DESCRIPTIONS[domain][val];
+        if (capEl && info) {
+            capEl.innerHTML = `<strong>${info[0]}:</strong> ${info[1]}`;
+        }
+    }
+
+    function syncSegmentedControls() {
+        Object.keys(RM_DOMAIN_MAP).forEach(domain => {
+            const cfg = RM_DOMAIN_MAP[domain];
+            const val = parseInt(document.getElementById(cfg.input)?.value || '1', 10) || 1;
+            const segEl = document.getElementById(cfg.seg);
+            if (segEl) {
+                segEl.querySelectorAll('.rm-seg-btn').forEach(btn => {
+                    const active = parseInt(btn.dataset.val, 10) === val;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+            setDomainCaption(domain, val);
+        });
+    }
+
+    function syncActivePresetHighlight() {
+        const res = computeRiskMatrixValues();
+        const cur = [res.people, res.assets, res.community, res.likelihood];
+        document.querySelectorAll('.rm-preset-chip').forEach(chip => {
+            const p = RM_PRESETS[chip.dataset.preset];
+            const match = p && p[0] === cur[0] && p[1] === cur[1] && p[2] === cur[2] && p[3] === cur[3];
+            chip.classList.toggle('is-active', !!match);
+        });
+    }
+
+    function setRiskScores(people, assets, community, likelihood) {
+        document.getElementById('rmPeople').value = String(people);
+        document.getElementById('rmAssets').value = String(assets);
+        document.getElementById('rmCommunity').value = String(community);
+        document.getElementById('rmLikelihood').value = String(likelihood);
+        syncSegmentedControls();
+        syncActivePresetHighlight();
+        updateRiskMatrixPreview();
+    }
+
+    function applyRiskPreset(presetKey) {
+        const scores = RM_PRESETS[presetKey];
+        if (!scores) return;
+        setRiskScores(scores[0], scores[1], scores[2], scores[3]);
+    }
+
+    function setDomainScore(domain, val) {
+        const cfg = RM_DOMAIN_MAP[domain];
+        if (!cfg) return;
+        document.getElementById(cfg.input).value = String(val);
+        syncSegmentedControls();
+        syncActivePresetHighlight();
+        updateRiskMatrixPreview();
+    }
+
+    function selectMatrixCell(likelihood, targetSeverity) {
+        const res = computeRiskMatrixValues();
+        let p = res.people, a = res.assets, c = res.community;
+        if (targetSeverity > res.highestSeverity) {
+            if (p >= a && p >= c) p = targetSeverity;
+            else if (a >= p && a >= c) a = targetSeverity;
+            else c = targetSeverity;
+        } else if (targetSeverity < res.highestSeverity) {
+            p = Math.min(p, targetSeverity);
+            a = Math.min(a, targetSeverity);
+            c = Math.min(c, targetSeverity);
+        }
+        setRiskScores(p, a, c, likelihood);
+    }
+
+    function populateApproveContext(report) {
+        const catEl = document.getElementById('rmCtxCategory');
+        const titleEl = document.getElementById('rmCtxTitle');
+        const locEl = document.getElementById('rmCtxLocation');
+        const hintEl = document.getElementById('rmAutoHint');
+        if (!report) return;
+
+        const category = report.type || 'General';
+        const snippet = [report.title, report.description].filter(Boolean).join(' — ');
+        const location = report.location || 'Brgy. San Sebastian';
+
+        if (catEl) catEl.innerHTML = `<i class="bi bi-tag-fill"></i> ${escapeHtml(category)}`;
+        if (titleEl) {
+            titleEl.textContent = snippet || 'Safety Report #' + report.id;
+            titleEl.title = snippet || '';
+        }
+        if (locEl) {
+            locEl.innerHTML = `<i class="bi bi-geo-alt-fill text-danger"></i> <span>${escapeHtml(location)}</span>`;
+            locEl.title = location;
+        }
+
+        const suggested = getSuggestedRiskScores(report.type, report.title, report.description);
+        setRiskScores(suggested.scores[0], suggested.scores[1], suggested.scores[2], suggested.scores[3]);
+        if (hintEl) {
+            hintEl.textContent = `Auto-suggested for ${suggested.label} — adjust if needed`;
+            hintEl.style.display = 'inline-block';
+        }
+    }
+
+    function computeRiskMatrixValues() {
+        const people = parseInt(document.getElementById('rmPeople')?.value || '1', 10) || 1;
+        const assets = parseInt(document.getElementById('rmAssets')?.value || '1', 10) || 1;
+        const community = parseInt(document.getElementById('rmCommunity')?.value || '1', 10) || 1;
+        const likelihood = parseInt(document.getElementById('rmLikelihood')?.value || '1', 10) || 1;
+
+        const highestSeverity = Math.max(people, assets, community);
+        const totalScore = likelihood * highestSeverity;
+        const lifeSafetyOverride = (people === 5);
+
+        let priority = 'LOW';
+        if (lifeSafetyOverride || totalScore >= 16) priority = 'CRITICAL';
+        else if (totalScore >= 10) priority = 'HIGH';
+        else if (totalScore >= 5) priority = 'MEDIUM';
+
+        return { people, assets, community, likelihood, highestSeverity, totalScore, lifeSafetyOverride, priority };
+    }
+
+    function updateRiskMatrixPreview() {
+        const res = computeRiskMatrixValues();
+        const sevEl = document.getElementById('rmHighestSeverity');
+        const scoreEl = document.getElementById('rmTotalScore');
+        const badgeEl = document.getElementById('rmPriorityBadge');
+        const overrideEl = document.getElementById('rmOverrideBadge');
+        const gridEl = document.getElementById('rmMatrixGrid');
+
+        if (sevEl) sevEl.textContent = res.highestSeverity;
+        if (scoreEl) scoreEl.textContent = res.totalScore;
+        if (badgeEl) {
+            badgeEl.textContent = res.priority;
+            badgeEl.className = 'badge-priority ' + getPriorityBadgeClass(res.priority);
+        }
+        if (overrideEl) {
+            overrideEl.style.display = res.lifeSafetyOverride ? 'inline-flex' : 'none';
+        }
+        if (gridEl) {
+            let html = '<div class="rm-hdr">L\\S</div>';
+            for (let s = 1; s <= 5; s++) {
+                html += `<div class="rm-hdr">S${s}</div>`;
+            }
+            for (let l = 5; l >= 1; l--) {
+                html += `<div class="rm-row-lbl">L${l}</div>`;
+                for (let s = 1; s <= 5; s++) {
+                    const cellScore = l * s;
+                    const tierClass = cellScore >= 16 ? 'rm-tier-crit'
+                                    : cellScore >= 10 ? 'rm-tier-high'
+                                    : cellScore >= 5  ? 'rm-tier-med'
+                                    : 'rm-tier-low';
+                    const isActive = (l === res.likelihood && s === res.highestSeverity) ? ' is-active' : '';
+                    html += `<div class="rm-cell ${tierClass}${isActive}" onclick="selectMatrixCell(${l}, ${s})" title="Click to set Likelihood ${l} × Severity ${s} = ${cellScore}">${cellScore}</div>`;
+                }
+            }
+            gridEl.innerHTML = html;
+        }
+    }
+
     function openApproveModal(id) {
         document.getElementById('approvePendingId').value = id;
-        document.querySelector('input[name="approvePriority"][value="LOW"]').checked = true;
-        new bootstrap.Modal(document.getElementById('approveModal')).show();
+        const cached = Array.isArray(allReportsData)
+            ? allReportsData.find(r => String(r.id) === String(id))
+            : null;
+
+        if (cached) {
+            populateApproveContext(cached);
+        } else {
+            setRiskScores(1, 2, 2, 2);
+            const titleEl = document.getElementById('rmCtxTitle');
+            if (titleEl) titleEl.textContent = 'Loading report #' + id + '…';
+            fetch('/safety-reports/' + id)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && String(document.getElementById('approvePendingId').value) === String(id)) {
+                        populateApproveContext(data);
+                    }
+                })
+                .catch(() => {});
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('approveModal')).show();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        // Wire 1-5 segmented pill buttons (click + hover preview)
+        Object.keys(RM_DOMAIN_MAP).forEach(domain => {
+            const cfg = RM_DOMAIN_MAP[domain];
+            const segEl = document.getElementById(cfg.seg);
+            if (!segEl) return;
+            segEl.querySelectorAll('.rm-seg-btn').forEach(btn => {
+                const v = parseInt(btn.dataset.val, 10);
+                btn.addEventListener('click', () => setDomainScore(domain, v));
+                btn.addEventListener('mouseenter', () => setDomainCaption(domain, v));
+                btn.addEventListener('focus', () => setDomainCaption(domain, v));
+            });
+            segEl.addEventListener('mouseleave', () => {
+                const curVal = parseInt(document.getElementById(cfg.input)?.value || '1', 10) || 1;
+                setDomainCaption(domain, curVal);
+            });
+        });
+
         document.getElementById('confirmApproveBtn').addEventListener('click', function() {
             const id = document.getElementById('approvePendingId').value;
-            const priority = document.querySelector('input[name="approvePriority"]:checked').value;
+            const res = computeRiskMatrixValues();
 
-            fetch('/safety-reports/' + id + '/priority?priority=' + priority, {
+            fetch('/safety-reports/' + id + '/approve-with-risk', {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    peopleScore: res.people,
+                    assetsScore: res.assets,
+                    communityScore: res.community,
+                    likelihoodScore: res.likelihood
+                })
             })
-            .then(res => {
-                if (!res.ok) throw new Error('Priority update failed');
-                return fetch('/safety-reports/' + id + '/status?status=APPROVED', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' }
-                });
+            .then(r => {
+                if (!r.ok) throw new Error('Approval failed');
+                return r.json();
             })
-            .then(res => {
-                if (res.ok) {
-                    bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
-                    showSuccessWithReload('Report approved successfully!');
-                } else {
-                    alert('Error approving report');
-                }
+            .then(saved => {
+                bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
+                showSuccessWithReload(`Report approved as ${saved.priority || res.priority} (Score: ${saved.riskTotalScore || res.totalScore}/25)!`);
             })
-            .catch(err => { console.error(err); alert('Error updating priority'); });
+            .catch(err => {
+                console.error(err);
+                if (typeof caAlert === 'function') caAlert('Error approving report with risk matrix.', 'Error');
+            });
         });
     });
 
@@ -1624,8 +2344,77 @@
     }
 
     // ============================================
-    // FILTER AND SEARCH - FIXED (case-insensitive)
+    // FILTER AND SEARCH - SEPARATES CRIME vs GENERAL INCIDENTS
     // ============================================
+    function isCrimeReportType(type) {
+        if (window.CivilAccessMap) return CivilAccessMap.isCrimeType(type);
+        return String(type || '').toLowerCase().includes('crime');
+    }
+
+    function matchesCurrentScope(type) {
+        const isCrime = isCrimeReportType(type);
+        return currentReportScope === 'crime' ? isCrime : !isCrime;
+    }
+
+    function setReportScope(scope, silentInit) {
+        currentReportScope = (scope === 'crime') ? 'crime' : 'general';
+        document.querySelectorAll('.ca-scope-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.scope === currentReportScope);
+        });
+
+        const dropdownBtn = document.getElementById('typeFilterDropdown');
+        if (currentReportScope === 'crime') {
+            if (dropdownBtn && document.querySelector('#tab-incidentmap:not(.d-none)')) {
+                dropdownBtn.innerHTML = '<i class="bi bi-shield-exclamation"></i> Crime Only';
+            }
+        } else {
+            if (dropdownBtn && document.querySelector('#tab-incidentmap:not(.d-none)')) {
+                const label = currentTypeFilter === 'all' ? 'All General Types' : currentTypeFilter;
+                dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${label}`;
+            }
+            // If switching away from crime scope while Crime Heatmap is visible, turn off heatmap cleanly
+            if (heatmapVisible && !silentInit) {
+                disableHeatmapLayer();
+            }
+        }
+
+        const scopeLabel = document.getElementById('map-scope-label');
+        if (scopeLabel) scopeLabel.textContent = currentReportScope === 'crime' ? 'crime' : 'general';
+
+        if (!silentInit) {
+            applyTypeFilter();
+            if (summaryPanelOpen) renderSummaryPanel();
+        } else {
+            filterActiveTableRows();
+        }
+    }
+
+    function filterActiveTableRows() {
+        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
+        if (!activePanel || activePanel.id === 'tab-incidentmap') return;
+
+        const rows = activePanel.querySelectorAll('tbody tr');
+        const searchValue = (document.getElementById('report-search')?.value || '').toLowerCase();
+
+        rows.forEach(row => {
+            if (row.querySelector('td[colspan]')) {
+                row.style.display = '';
+                return;
+            }
+            const typeCell = row.querySelector('.type-cell');
+            const typeText = typeCell ? typeCell.innerText.trim() : '';
+
+            let matchType = true;
+            if (currentTypeFilter !== 'all') {
+                matchType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
+            }
+
+            const text = row.textContent.toLowerCase();
+            const matchesSearch = text.includes(searchValue);
+            row.style.display = (matchesSearch && matchType) ? '' : 'none';
+        });
+    }
+
     function applyTypeFilter() {
         const activePanel = document.querySelector('.panel-inner:not(.d-none)');
         if (!activePanel) return;
@@ -1634,61 +2423,12 @@
             renderIncidentMapMarkers();
             return;
         }
-
-        const rows = activePanel.querySelectorAll('tbody tr');
-        const searchValue = document.getElementById('report-search').value.toLowerCase();
-        
-        rows.forEach(row => {
-            if (row.querySelector('td[colspan]')) {
-                row.style.display = '';
-                return;
-            }
-            
-            const typeCell = row.querySelector('.type-cell');
-            let matchType = true;
-            if (currentTypeFilter !== 'all') {
-                const typeText = typeCell ? typeCell.innerText.trim() : '';
-                matchType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
-            }
-            
-            const text = row.textContent.toLowerCase();
-            const matchesSearch = text.includes(searchValue);
-            
-            row.style.display = (matchesSearch && matchType) ? '' : 'none';
-        });
+        filterActiveTableRows();
     }
 
     document.getElementById('report-search').addEventListener('keyup', function() {
-        const searchValue = this.value.toLowerCase();
-        mapSearchValue = searchValue;
-
-        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
-        if (!activePanel) return;
-
-        if (activePanel.id === 'tab-incidentmap') {
-            renderIncidentMapMarkers();
-            return;
-        }
-
-        const rows = activePanel.querySelectorAll('tbody tr');
-        rows.forEach(row => {
-            if (row.querySelector('td[colspan]')) {
-                row.style.display = '';
-                return;
-            }
-            
-            const text = row.textContent.toLowerCase();
-            const matchesSearch = text.includes(searchValue);
-            
-            let matchesType = true;
-            if (currentTypeFilter !== 'all') {
-                const typeCell = row.querySelector('.type-cell');
-                const typeText = typeCell ? typeCell.innerText.trim() : '';
-                matchesType = typeText.toUpperCase() === currentTypeFilter.toUpperCase();
-            }
-            
-            row.style.display = (matchesSearch && matchesType) ? '' : 'none';
-        });
+        mapSearchValue = this.value.toLowerCase();
+        applyTypeFilter();
     });
 
     // Type filter dropdown - Event delegation
@@ -1696,11 +2436,23 @@
         const item = e.target.closest('.dropdown-item');
         if (!item) return;
         e.preventDefault();
-        currentTypeFilter = item.getAttribute('data-type');
-        const buttonText = currentTypeFilter === 'all' ? 'Filter by Type' : currentTypeFilter;
+        const selectedType = item.getAttribute('data-type') || 'all';
+        currentTypeFilter = selectedType;
         const dropdownBtn = document.getElementById('typeFilterDropdown');
-        dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${buttonText}`;
-        applyTypeFilter();
+        if (dropdownBtn) {
+            const label = selectedType === 'all' ? 'Filter by Type' : selectedType;
+            dropdownBtn.innerHTML = `<i class="bi bi-funnel"></i> ${label}`;
+        }
+        const activePanel = document.querySelector('.panel-inner:not(.d-none)');
+        if (activePanel && activePanel.id === 'tab-incidentmap') {
+            if (isCrimeReportType(selectedType)) {
+                setReportScope('crime');
+            } else {
+                setReportScope('general');
+            }
+        } else {
+            applyTypeFilter();
+        }
     });
 
     // ============================================
@@ -1769,7 +2521,7 @@
             currentModalReportStatus = data.status;
 
             const hasLocation = data.latitude && data.longitude && data.latitude !== 0 && data.longitude !== 0;
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             const statusColor = getStatusColor(data.status);
 
             // ── Reporter badge: driven by the reporter's real account status ──
@@ -1877,8 +2629,25 @@
                                                 <i class="bi bi-circle-fill" style="font-size:7px;"></i>
                                                 ${getStatusLabel(data.status)}
                                             </span>
+                                            ${data.priority && data.priority !== 'N/A'
+                                                ? `<span class="badge-priority ${priorityClass}" style="font-size:11px;">${escapeHtml(data.priority)}</span>`
+                                                : ''}
                                         </div>
                                         <div class="vr-card-value wrap" style="margin-top:10px;">${escapeHtml(data.description) || 'No description provided.'}</div>
+                                        ${data.riskTotalScore != null ? `
+                                        <details class="rm-breakdown">
+                                            <summary>
+                                                <i class="bi bi-grid-3x3-gap-fill me-1"></i>
+                                                Risk Assessment Breakdown — Score: ${data.riskTotalScore}/25 (${escapeHtml(data.priorityLevel || data.priority)})
+                                                ${data.lifeSafetyOverride ? ' · Life-Safety Override' : ''}
+                                            </summary>
+                                            <div class="rm-breakdown-grid">
+                                                <div><strong>People (Life &amp; Safety):</strong> ${data.riskPeopleScore || '-'}/5</div>
+                                                <div><strong>Property &amp; Assets:</strong> ${data.riskAssetsScore || '-'}/5</div>
+                                                <div><strong>Community &amp; Services:</strong> ${data.riskCommunityScore || '-'}/5</div>
+                                                <div><strong>Likelihood / Urgency:</strong> ${data.riskLikelihoodScore || '-'}/5</div>
+                                            </div>
+                                        </details>` : ''}
                                         <div style="font-size:12px;color:#aaa;margin-top:10px;line-height:1.6;">
                                             <i class="bi bi-calendar3"></i> ${data.dateSubmitted || 'N/A'}
                                             ${data.timeSubmitted ? `&nbsp;&nbsp;<i class="bi bi-clock"></i> ${timeSubmittedDisplay}` : ''}
@@ -1919,15 +2688,20 @@
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '© OpenStreetMap contributors'
                     }).addTo(map);
-                    const redIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-                        iconSize: [25, 41], iconAnchor: [12, 41],
-                        popupAnchor: [1, -34], shadowSize: [41, 41]
-                    });
-                    L.marker([data.latitude, data.longitude], { icon: redIcon })
+                    if (window.CivilAccessMap) {
+                        CivilAccessMap.applySanSebastianLock(map, { includePoint: [data.latitude, data.longitude] });
+                    }
+                    const pinIcon = window.CivilAccessMap
+                        ? CivilAccessMap.createIncidentIcon(data.type, data.priority)
+                        : L.icon({
+                            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                            iconSize: [25, 41], iconAnchor: [12, 41],
+                            popupAnchor: [1, -34], shadowSize: [41, 41]
+                        });
+                    L.marker([data.latitude, data.longitude], { icon: pinIcon })
                         .addTo(map)
-                        .bindPopup(`<b>${escapeHtml(data.title || 'Report Location')}</b>`)
+                        .bindPopup(`<b>${escapeHtml(data.title || 'Report Location')}</b><br><small>${escapeHtml(data.type || 'Safety')}</small>`)
                         .openPopup();
 
                     fetch('/Resident-census/api/priority-residents')
@@ -2016,7 +2790,7 @@
             document.getElementById('viewInfoTitle').textContent = data.title || 'Untitled';
             document.getElementById('viewInfoLocation').textContent = data.location || 'No location';
             document.getElementById('viewInfoType').textContent = data.type || 'Safety';
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             document.getElementById('viewInfoPriority').innerHTML = `<span class="badge-priority ${priorityClass}">${data.priority || 'LOW'}</span>`;
             document.getElementById('viewInfoReporter').textContent = data.reporterName || 'N/A';
             document.getElementById('viewInfoDate').textContent = data.dateSubmitted || 'N/A';
@@ -2036,7 +2810,7 @@
             document.getElementById('infoTitle').textContent = data.title || 'Untitled';
             document.getElementById('infoLocation').textContent = data.location || 'No location';
             document.getElementById('infoType').textContent = data.type || 'Safety';
-            const priorityClass = data.priority === 'HIGH' ? 'priority-high' : data.priority === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(data.priority);
             document.getElementById('infoPriority').innerHTML = `<span class="badge-priority ${priorityClass}">${data.priority || 'LOW'}</span>`;
             document.getElementById('infoReporter').textContent = data.reporterName || 'N/A';
             document.getElementById('infoDate').textContent = data.dateSubmitted || 'N/A';
@@ -2446,10 +3220,11 @@ function exportMapSummaryPDF() {
 
     function getPriorityColor(priority) {
         switch ((priority || '').toUpperCase()) {
-            case 'HIGH':   return '#e74c3c';
-            case 'MEDIUM': return '#e67e22';
-            case 'LOW':    return '#27ae60';
-            default:       return '#888888';
+            case 'CRITICAL': return '#dc2626';
+            case 'HIGH':     return '#e67e22';
+            case 'MEDIUM':   return '#d4a017';
+            case 'LOW':      return '#27ae60';
+            default:         return '#888888';
         }
     }
 
@@ -2487,10 +3262,15 @@ function exportMapSummaryPDF() {
         btn.classList.toggle('active', summaryPanelOpen);
         if (summaryPanelOpen) {
             renderSummaryPanel();
-            setTimeout(() => { if (incidentMapInstance) incidentMapInstance.invalidateSize(); }, 320);
-        } else {
-            setTimeout(() => { if (incidentMapInstance) incidentMapInstance.invalidateSize(); }, 320);
         }
+        setTimeout(() => {
+            if (incidentMapInstance) {
+                incidentMapInstance.invalidateSize();
+                if (heatmapLayer && typeof heatmapLayer._reset === 'function') {
+                    heatmapLayer._reset();
+                }
+            }
+        }, 320);
     }
 
     function renderSummaryPanel() {
@@ -2509,9 +3289,9 @@ function exportMapSummaryPDF() {
         const sortedTypes = Object.entries(byType).sort((a, b) => b[1] - a[1]);
         const maxType = sortedTypes[0]?.[1] || 1;
 
-        const byPriority = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+        const byPriority = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
         data.forEach(r => { byPriority[(r.priority || 'LOW').toUpperCase()] = (byPriority[(r.priority || 'LOW').toUpperCase()] || 0) + 1; });
-        const priorityColors = { HIGH: '#e74c3c', MEDIUM: '#e67e22', LOW: '#27ae60' };
+        const priorityColors = { CRITICAL: '#dc2626', HIGH: '#e67e22', MEDIUM: '#d4a017', LOW: '#27ae60' };
 
         const byStatus = {};
         data.forEach(r => { byStatus[r.status || 'UNKNOWN'] = (byStatus[r.status || 'UNKNOWN'] || 0) + 1; });
@@ -2528,13 +3308,18 @@ function exportMapSummaryPDF() {
             const gx = Math.round(r.latitude / GRID);
             const gy = Math.round(r.longitude / GRID);
             const key = `${gx}_${gy}`;
-            if (!gridMap[key]) gridMap[key] = { lat: gx * GRID, lng: gy * GRID, reports: [] };
+            if (!gridMap[key]) gridMap[key] = { sumLat: 0, sumLng: 0, lat: gx * GRID, lng: gy * GRID, reports: [] };
+            gridMap[key].sumLat += Number(r.latitude);
+            gridMap[key].sumLng += Number(r.longitude);
             gridMap[key].reports.push(r);
+            gridMap[key].lat = gridMap[key].sumLat / gridMap[key].reports.length;
+            gridMap[key].lng = gridMap[key].sumLng / gridMap[key].reports.length;
         });
         const hotspots = Object.values(gridMap)
             .filter(g => g.reports.length > 0)
             .sort((a, b) => b.reports.length - a.reports.length)
-            .slice(0, 5);
+            .slice(0, 8);
+        window._hotspotGroups = hotspots;
 
         function topLocation(reports) {
             const locCount = {};
@@ -2632,91 +3417,201 @@ function exportMapSummaryPDF() {
                     ? '<div style="color:#aaa;font-size:12px;font-style:italic;">No location data available</div>'
                     : hotspots.map((h, i) => {
                         const loc  = topLocation(h.reports);
-                        const type = dominantType(h.reports);
                         const prio = dominantPriority(h.reports);
-                        const crimeHere = h.reports.filter(r => 
-                            (r.type || '').toLowerCase().includes('crime')
-                        ).length;
+                        const sorted = h.reports.slice().sort((a, b) => String(b.dateSubmitted || '').localeCompare(String(a.dateSubmitted || '')));
+                        const rowHtml = r => {
+                            const meta = window.CivilAccessMap ? CivilAccessMap.getIncidentCategoryMeta(r.type) : { color: '#2d4a44', icon: 'bi-exclamation-triangle-fill' };
+                            const pc = getPriorityColor(r.priority);
+                            return `<div class="hs-report" onclick="event.stopPropagation();focusReport(${r.id})" title="Zoom to this report">
+                                <span class="hs-ico" style="background:${meta.color};"><i class="bi ${meta.icon}"></i></span>
+                                <span class="hs-txt"><b>${escapeHtml(r.title) || 'Untitled'}</b><small>${escapeHtml(r.type || '')} · ${getStatusLabel(r.status)}</small></span>
+                                <span class="hs-prio" style="color:${pc};">${escapeHtml((r.priority || 'LOW').toUpperCase())}</span>
+                            </div>`;
+                        };
+                        const first = sorted.slice(0, 3).map(rowHtml).join('');
+                        const rest = sorted.slice(3);
+                        const moreHtml = rest.length ? `<div id="hs-more-${i}" style="display:none;">${rest.map(rowHtml).join('')}</div>
+                            <div class="hs-toggle" data-label="Show ${rest.length} more" onclick="event.stopPropagation();toggleHotspotMore(${i}, this)">Show ${rest.length} more</div>` : '';
                         return `
-                            <div class="hotspot-item" onclick="flyToHotspot(${h.lat}, ${h.lng})"
-                                 title="Click to zoom to this area">
-                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <div class="hotspot-item" onclick="zoomToHotspot(${i})" title="Click to zoom to this group">
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                                     <span class="hotspot-rank">${i + 1}</span>
                                     <div class="hotspot-name">${escapeHtml(loc)}</div>
-                                    <span style="margin-left:auto;font-size:11px;font-weight:700;color:${prio.color};">
-                                        ${h.reports.length} reports
-                                    </span>
+                                    <span style="margin-left:auto;font-size:11px;font-weight:700;color:${prio.color};white-space:nowrap;">${h.reports.length} report${h.reports.length > 1 ? 's' : ''}</span>
                                 </div>
-                                <div class="hotspot-meta">
-                                    ${type ? `<i class="bi bi-exclamation-triangle-fill" style="color:${prio.color};font-size:10px;"></i> ${escapeHtml(type)}` : ''}
-                                    ${crimeHere > 0 ? `&nbsp;·&nbsp;<i class="bi bi-shield-exclamation" style="color:#e74c3c;font-size:10px;"></i> ${crimeHere} crime${crimeHere > 1 ? 's' : ''}` : ''}
-                                </div>
-                                <div class="hotspot-pills">
-                                    <span class="hotspot-pill" style="background:${prio.color}22;color:${prio.color};border:1px solid ${prio.color}55;">
-                                        ${prio.label}
-                                    </span>
-                                    ${h.reports.filter(r => r.status === 'INCOMING' || r.status === 'IN_PROGRESS').length > 0
-                                        ? `<span class="hotspot-pill" style="background:#fdecea;color:#c0392b;border:1px solid #f5c6cb;">
-                                            ${h.reports.filter(r => r.status === 'INCOMING' || r.status === 'IN_PROGRESS').length} active
-                                           </span>` : ''}
-                                </div>
+                                ${first}${moreHtml}
                             </div>`;
                     }).join('')
                 }
             </div>
 
             <div style="font-size:10px;color:#bbb;text-align:center;padding-top:4px;padding-bottom:8px;">
-                Click a hotspot to zoom to that area
+                Click a group to fit it, or a report to zoom straight to it
             </div>
         `;
     }
 
-    function flyToHotspot(lat, lng) {
+    function openReportPopupAt(report, ll) {
+        const entry = incidentMapMarkers.find(m => String(m.id) === String(report.id));
+        const content = entry && entry.marker.getPopup() ? entry.marker.getPopup().getContent() : escapeHtml(report.title || 'Report');
+        L.popup({ maxWidth: 260 }).setLatLng(ll).setContent(content).openOn(incidentMapInstance);
+    }
+
+    // Zoom to ONE selected report (used by the clickable report rows in the summary)
+    function focusReport(id) {
         if (!incidentMapInstance) return;
-        incidentMapInstance.flyTo([lat, lng], 16, { duration: 1.2 });
+        const report = allReportsData.find(r => String(r.id) === String(id));
+        if (!report || !report.latitude || !report.longitude) return;
+        const ll = [report.latitude, report.longitude];
+        const entry = incidentMapMarkers.find(m => String(m.id) === String(id));
+        incidentMapInstance.closePopup();
+        if (entry && markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
+            incidentMapInstance.setView(ll, 18, { animate: false });
+            markerClusterGroup.zoomToShowLayer(entry.marker, () => entry.marker.openPopup());
+        } else {
+            incidentMapInstance.setView(ll, 18, { animate: false });
+            openReportPopupAt(report, ll);
+        }
+    }
+
+    // Zoom to fit every report of a hotspot group
+    function zoomToHotspot(idx) {
+        if (!incidentMapInstance) return;
+        const g = (window._hotspotGroups || [])[idx];
+        if (!g) return;
+        const pts = g.reports.map(r => [r.latitude, r.longitude]);
+        incidentMapInstance.closePopup();
+        if (pts.length === 1) {
+            focusReport(g.reports[0].id);
+            return;
+        }
+        incidentMapInstance.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 18, animate: false });
+    }
+
+    function toggleHotspotMore(idx, el) {
+        const box = document.getElementById('hs-more-' + idx);
+        if (!box) return;
+        const open = box.style.display !== 'none';
+        box.style.display = open ? 'none' : 'block';
+        el.textContent = open ? el.dataset.label : 'Show less';
+    }
+
+    function getCrimeHeatmapPoints() {
+        return allReportsData
+            .filter(r => {
+                if (!r.latitude || !r.longitude || r.latitude === 0 || r.longitude === 0) return false;
+                if (!isCrimeReportType(r.type)) return false;
+                if (currentMapStatusFilter !== 'all' && r.status !== currentMapStatusFilter) return false;
+                if (mapSearchValue) {
+                    const haystack = [r.title, r.location, r.reporterName, r.type, r.description]
+                        .join(' ').toLowerCase();
+                    if (!haystack.includes(mapSearchValue)) return false;
+                }
+                return true;
+            })
+            .map(r => [r.latitude, r.longitude, 1]); // every crime counts equally
+    }
+
+    // The busiest ~55 m cell becomes "fully dark"
+    function getHeatmapMax(points) {
+        const CELL = 0.0012; // ~130 m, roughly the size of one heat blob
+        const cells = {};
+        let peak = 1;
+        points.forEach(p => {
+            const key = Math.round(p[0] / CELL) + '_' + Math.round(p[1] / CELL);
+            cells[key] = (cells[key] || 0) + 1;
+            if (cells[key] > peak) peak = cells[key];
+        });
+        return Math.max(peak, 4); // a lone crime stays pale yellow/orange
+    }
+
+    function disableHeatmapLayer() {
+        heatmapVisible = false;
+        if (heatmapDetachFn) { heatmapDetachFn(); heatmapDetachFn = null; }
+        if (heatmapLayer && incidentMapInstance) {
+            incidentMapInstance.removeLayer(heatmapLayer);
+        }
+        heatmapLayer = null;
+        const btn = document.getElementById('heatmap-btn');
+        if (btn) {
+            btn.style.background = 'white';
+            btn.style.color = '#8e44ad';
+        }
+        if (markerClusterGroup && incidentMapInstance && !incidentMapInstance.hasLayer(markerClusterGroup)) {
+            incidentMapInstance.addLayer(markerClusterGroup);
+        }
     }
 
     function toggleHeatmap() {
         if (!incidentMapInstance) return;
-        heatmapVisible = !heatmapVisible;
         const btn = document.getElementById('heatmap-btn');
 
-        if (heatmapVisible) {
-            const points = allReportsData
-                .filter(r => r.latitude && r.longitude &&
-                             (r.type || '').toLowerCase().includes('crime'))
-                .map(r => {
-                    const intensity = r.priority === 'HIGH' ? 1.0
-                                    : r.priority === 'MEDIUM' ? 0.6 : 0.3;
-                    return [r.latitude, r.longitude, intensity];
-                });
-
+        if (!heatmapVisible) {
+            const points = getCrimeHeatmapPoints();
             if (points.length === 0) {
-                alert('No crime reports with location data to display.');
-                heatmapVisible = false;
+                if (typeof showToast === 'function') {
+                    showToast('No crime reports with location data to display.', 'warning');
+                } else if (typeof caAlert === 'function') {
+                    caAlert('No crime reports with location data to display.', 'Crime Heatmap');
+                }
                 return;
             }
 
-            heatmapLayer = L.heatLayer(points, {
-                radius: 35, blur: 25, maxZoom: 17,
-                gradient: { 0.3: '#ffeb3b', 0.6: '#ff9800', 1.0: '#e74c3c' }
-            }).addTo(incidentMapInstance);
+            heatmapVisible = true;
+            if (markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
+                incidentMapInstance.removeLayer(markerClusterGroup);
+            }
 
-            if (markerClusterGroup) incidentMapInstance.removeLayer(markerClusterGroup);
-            btn.style.background = '#8e44ad';
-            btn.style.color = 'white';
-        } else {
+            // Force Crime Only scope so general incidents stay separate
+            if (currentReportScope !== 'crime') {
+                setReportScope('crime', true);
+                renderIncidentMapMarkers();
+            }
+
+            if (markerClusterGroup && incidentMapInstance.hasLayer(markerClusterGroup)) {
+                incidentMapInstance.removeLayer(markerClusterGroup);
+            }
+
+            if (heatmapDetachFn) { heatmapDetachFn(); heatmapDetachFn = null; }
             if (heatmapLayer) { incidentMapInstance.removeLayer(heatmapLayer); heatmapLayer = null; }
-            if (markerClusterGroup) incidentMapInstance.addLayer(markerClusterGroup);
-            btn.style.background = 'white';
-            btn.style.color = '#8e44ad';
+
+            const heatMax = getHeatmapMax(points);
+
+            if (window.CivilAccessMap && typeof CivilAccessMap.createStableHeatLayer === 'function') {
+                heatmapLayer = CivilAccessMap.createStableHeatLayer(points, {
+                    pane: 'crimeHeatmapPane',
+                    radius: 38,
+                    blur: 24,
+                    max: heatMax,
+                    gradient: { 0.0: '#fff59d', 0.25: '#ffeb3b', 0.55: '#ff9800', 0.82: '#e53935', 1.0: '#b71c1c' }
+                }).addTo(incidentMapInstance);
+            } else if (typeof L.heatLayer === 'function') {
+                heatmapLayer = L.heatLayer(points, {
+                    pane: 'crimeHeatmapPane',
+                    radius: 38,
+                    blur: 24,
+                    maxZoom: 17,
+                    max: heatMax,
+                    gradient: { 0.25: '#ffeb3b', 0.55: '#ff9800', 0.85: '#e53935', 1.0: '#b71c1c' }
+                }).addTo(incidentMapInstance);
+            }
+
+            if (btn) {
+                btn.style.background = '#8e44ad';
+                btn.style.color = 'white';
+            }
+        } else {
+            disableHeatmapLayer();
         }
     }
 
     function initIncidentMap() {
         if (incidentMapInitialized) {
             if (incidentMapInstance) {
-                setTimeout(() => incidentMapInstance.invalidateSize(), 150);
+                setTimeout(() => {
+                    incidentMapInstance.invalidateSize();
+                    if (heatmapLayer && typeof heatmapLayer._reset === 'function') heatmapLayer._reset();
+                }, 150);
             }
             return;
         }
@@ -2726,13 +3621,23 @@ function exportMapSummaryPDF() {
 
         incidentMapInstance = L.map('incidentMap', {
             zoomControl: true,
-            scrollWheelZoom: true
-        }).setView([14.4160, 120.8950], 14);
+            scrollWheelZoom: true,
+            maxZoom: 19
+        }).setView([14.4160, 120.8950], 15);
+
+        // Dedicated non-interactive pane for anchored Crime Heatmap canvas
+        const heatPane = incidentMapInstance.createPane('crimeHeatmapPane');
+        heatPane.style.zIndex = 450;
+        heatPane.style.pointerEvents = 'none';
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors',
             maxZoom: 19
         }).addTo(incidentMapInstance);
+
+        if (window.CivilAccessMap) {
+            CivilAccessMap.applySanSebastianLock(incidentMapInstance, { drawBoundary: false, lockControlPosition: 'topleft' });
+        }
 
         L.polygon(SAN_SEBASTIAN_POLYGON, {
             color: '#2d4a44',
@@ -2864,7 +3769,8 @@ function exportMapSummaryPDF() {
     }
 
     function reportMatchesFilters(report) {
-        if (currentTypeFilter !== 'all') {
+        if (!matchesCurrentScope(report.type)) return false;
+        if (currentReportScope === 'general' && currentTypeFilter !== 'all') {
             if ((report.type || '').toUpperCase() !== currentTypeFilter.toUpperCase()) return false;
         }
         if (mapSearchValue) {
@@ -2884,13 +3790,26 @@ function exportMapSummaryPDF() {
         }
         incidentMapMarkers = [];
 
-        const filtered = allReportsData.filter(r => {
+        const scopedReports = allReportsData.filter(r => matchesCurrentScope(r.type));
+        const totalCountEl = document.getElementById('map-total-count');
+        if (totalCountEl) totalCountEl.textContent = scopedReports.length;
+
+        const filtered = scopedReports.filter(r => {
             if (!r.latitude || !r.longitude || r.latitude === 0 || r.longitude === 0) return false;
             if (currentMapStatusFilter !== 'all' && r.status !== currentMapStatusFilter) return false;
             return reportMatchesFilters(r);
         });
 
         document.getElementById('map-visible-count').textContent = filtered.length;
+
+        if (heatmapVisible && heatmapLayer) {
+            const pts = getCrimeHeatmapPoints();
+            if (typeof heatmapLayer.setOptions === 'function') {
+                heatmapLayer.setOptions({ max: getHeatmapMax(pts) });
+            }
+            heatmapLayer.setLatLngs(pts);
+        }
+
         if (filtered.length === 0) {
             fitToBoundary();
             renderResidentMarkers();
@@ -2902,8 +3821,9 @@ function exportMapSummaryPDF() {
             iconCreateFunction: function(cluster) {
                 const children = cluster.getAllChildMarkers();
                 const priorities = children.map(m => (m.options.reportPriority || '').toUpperCase());
-                const color = priorities.includes('HIGH') ? '#e74c3c'
-                            : priorities.includes('MEDIUM') ? '#e67e22' : '#27ae60';
+                const color = priorities.includes('CRITICAL') ? '#dc2626'
+                            : priorities.includes('HIGH') ? '#e67e22'
+                            : priorities.includes('MEDIUM') ? '#d4a017' : '#27ae60';
                 const count = cluster.getChildCount();
                 return L.divIcon({
                     html: `<div style="
@@ -2922,21 +3842,19 @@ function exportMapSummaryPDF() {
         });
 
         filtered.forEach(report => {
-            const color = getPriorityColor(report.priority);
             const statusColor = getStatusBadgeColor(report.status);
-            const priorityClass = (report.priority || '').toUpperCase() === 'HIGH' ? 'priority-high'
-                : (report.priority || '').toUpperCase() === 'MEDIUM' ? 'priority-medium' : 'priority-low';
+            const priorityClass = getPriorityBadgeClass(report.priority);
+            const catMeta = window.CivilAccessMap ? CivilAccessMap.getIncidentCategoryMeta(report.type) : { label: report.type || 'Safety', color: '#2d4a44', icon: 'bi-exclamation-triangle-fill' };
 
-            const markerIcon = L.divIcon({
-                html: `<div style="
-                    width:22px;height:22px;border-radius:50%;
-                    background:${color};border:2.5px solid white;
-                    box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
-                className: '',
-                iconSize: [22, 22],
-                iconAnchor: [11, 11],
-                popupAnchor: [0, -14]
-            });
+            const markerIcon = window.CivilAccessMap
+                ? CivilAccessMap.createIncidentIcon(report.type, report.priority)
+                : L.divIcon({
+                    html: `<div style="width:22px;height:22px;border-radius:50%;background:${getPriorityColor(report.priority)};border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
+                    className: '',
+                    iconSize: [22, 22],
+                    iconAnchor: [11, 11],
+                    popupAnchor: [0, -14]
+                });
 
             const imageThumb = report.imageUrl
                 ? `<a href="${report.imageUrl}" target="_blank" style="display:block;margin-bottom:8px;">
@@ -2956,6 +3874,9 @@ function exportMapSummaryPDF() {
                     ${imageThumb}
                     <div style="font-weight:bold;font-size:14px;color:#1a1a1a;margin-bottom:5px;line-height:1.3;">
                         ${escapeHtml(report.title) || 'Untitled'}
+                    </div>
+                    <div style="font-size:11px;font-weight:700;color:${catMeta.color};margin-bottom:4px;">
+                        <i class="bi ${catMeta.icon}"></i> ${escapeHtml(report.type || catMeta.label)}
                     </div>
                     <div style="font-size:12px;color:#555;margin-bottom:5px;">
                         <i class="bi bi-geo-alt-fill" style="color:#e74c3c;"></i>
@@ -2980,7 +3901,7 @@ function exportMapSummaryPDF() {
             `, { maxWidth: 260 });
 
             markerClusterGroup.addLayer(marker);
-            incidentMapMarkers.push({ marker });
+            incidentMapMarkers.push({ marker, id: report.id });
         });
 
         if (!heatmapVisible) {
@@ -3009,6 +3930,7 @@ function exportMapSummaryPDF() {
         trackAllModals();
         initLastSeenId();
         startPolling();
+        setReportScope('general', true);
 
         const mapTab = document.getElementById('tab-incidentmap');
         if (mapTab && !mapTab.classList.contains('d-none')) {

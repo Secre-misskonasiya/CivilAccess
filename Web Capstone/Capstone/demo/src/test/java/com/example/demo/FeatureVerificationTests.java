@@ -378,4 +378,45 @@ class FeatureVerificationTests {
                     .as("reporterVerified must mirror the resident's real account_status").isTrue();
         }
     }
+
+    @Test
+    void testOtpVerificationRejectsBlankAndEnforcesLoginGate() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("currentOTP", "654321");
+        session.setAttribute("currentOTP_email", activeAdmin.getEmail().toLowerCase());
+        session.setAttribute("currentOTP_expiry", System.currentTimeMillis() + 600_000L);
+        session.setAttribute("currentOTP_attempts", 0);
+
+        // Blank and malformed OTPs must be rejected with 400
+        mockMvc.perform(post("/verify-otp").session(session)
+                        .param("otp", "")
+                        .param("email", activeAdmin.getEmail()))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/verify-otp").session(session)
+                        .param("otp", "   ")
+                        .param("email", activeAdmin.getEmail()))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/verify-otp").session(session)
+                        .param("otp", "111111")
+                        .param("email", activeAdmin.getEmail()))
+                .andExpect(status().isBadRequest());
+
+        // Direct POST /login without prior server-side OTP verification must be blocked
+        MvcResult blockedLogin = mockMvc.perform(post("/login").session(session)
+                        .param("email", activeAdmin.getEmail())
+                        .param("password", "anything"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        assertThat(blockedLogin.getResponse().getRedirectedUrl())
+                .as("POST /login without verified OTP must redirect to /login?otpRequired")
+                .contains("/login?otpRequired");
+
+        // Resident forgot-password stub endpoint must never blindly return 200 OK on blank OTP
+        mockMvc.perform(post("/api/resident/forgot-password/verify-otp")
+                        .contentType("application/json")
+                        .content("{\"email\":\"test@example.com\",\"otp\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

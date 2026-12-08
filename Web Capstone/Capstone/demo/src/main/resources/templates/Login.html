@@ -844,6 +844,9 @@
       <p th:if="${param.error}" class="error-message show">
         Invalid email or password.
       </p>
+      <p th:if="${param.otpRequired}" class="error-message show">
+        Verification code required. Please enter the 6-digit OTP sent to your email.
+      </p>
       <p class="error-message" id="loginErrorMsg"></p>
     </form>
   </div>
@@ -1016,6 +1019,7 @@
     try {
       const response = await fetch('/check-admin-email', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email, password: password })
       });
@@ -1048,12 +1052,16 @@
 
   async function handleAdmin2FA(email) {
     try {
-      const res = await fetch('/send-otp?email=' + encodeURIComponent(email), { method: 'POST' });
+      const res = await fetch('/send-otp?email=' + encodeURIComponent(email), { method: 'POST', credentials: 'same-origin' });
       if (res.ok) {
         document.getElementById('displayEmail').innerText = email;
+        const otpInput = document.getElementById('otp-single-input');
+        otpInput.value = '';
         document.getElementById('otpModal').classList.add('show');
+        setTimeout(() => otpInput.focus(), 50);
       } else {
-        showError("Failed to send verification code. Please try again.");
+        const msg = (await res.text()).trim();
+        showError(msg || "Failed to send verification code. Please try again.");
         resetLoginButton();
       }
     } catch (err) {
@@ -1064,21 +1072,33 @@
   }
 
   function verifyLoginOTP() {
-    const otp   = document.getElementById('otp-single-input').value;
-    const email = document.getElementById('displayEmail').innerText;
+    const otpInput = document.getElementById('otp-single-input');
+    const otp   = (otpInput.value || '').trim();
+    const email = document.getElementById('displayEmail').innerText.trim();
     const btn   = document.getElementById('otpVerifyBtn');
 
-    btn.innerText = "Loading...";
+    if (!/^\d{6}$/.test(otp)) {
+      showError("Please enter the complete 6-digit verification code.");
+      otpInput.focus();
+      return;
+    }
+
+    btn.innerText = "Verifying...";
     btn.disabled = true;
 
-    fetch('/verify-otp?otp=' + encodeURIComponent(otp) + '&email=' + encodeURIComponent(email), { method: 'POST' })
-      .then(response => {
+    fetch('/verify-otp?otp=' + encodeURIComponent(otp) + '&email=' + encodeURIComponent(email), {
+      method: 'POST',
+      credentials: 'same-origin'
+    })
+      .then(async response => {
         if (response.ok) {
           isOtpVerified = true;
           loginForm.submit();
         } else {
-          showError("Invalid verification code. Please try again.");
+          const msg = (await response.text()).trim();
+          showError(msg || "Invalid verification code. Please try again.");
           resetOtpButton();
+          otpInput.focus();
         }
       })
       .catch(err => {
@@ -1282,6 +1302,11 @@
       });
 
       input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          actionCallback();
+          return;
+        }
         if (e.ctrlKey || e.altKey || e.metaKey) return;
         if (e.key.length === 1 && /\D/.test(e.key)) {
           e.preventDefault();

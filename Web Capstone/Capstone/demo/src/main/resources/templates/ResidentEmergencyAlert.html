@@ -10,7 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
 <link rel="stylesheet" th:href="@{/css/sidebar2.css}">   
 
   <style>
@@ -198,9 +200,13 @@
     .overlay.open { display: flex; }
     .modal-box {
       background: var(--card); border-radius: 16px;
-      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
       box-shadow: 0 24px 60px rgba(0,0,0,.3);
       animation: popIn .25s ease both;
+      transition: max-width .2s ease;
+    }
+    .modal-box.has-map {
+      max-width: 960px;
     }
     @keyframes popIn {
       from { opacity:0; transform:scale(.95) translateY(10px); }
@@ -210,17 +216,50 @@
       background: var(--brand-dark); border-bottom: 3px solid var(--gold);
       padding: 14px 18px;
       display: flex; align-items: center; justify-content: space-between;
-      position: sticky; top: 0;
+      position: sticky; top: 0; z-index: 10;
     }
     .modal-top h2 { font-family: var(--font-h); font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
     .modal-x { background: none; border: none; color: rgba(255,255,255,.65); font-size: 22px; cursor: pointer; line-height: 1; }
     .modal-x:hover { color: #fff; }
     .modal-body-custom { padding: 20px; }
-    .modal-location { display: flex; align-items: center; gap: 6px; margin: 12px 0; padding: 10px; background: #f5f5f5; border-radius: 8px; font-size: 13px; }
-    .modal-map { height: 200px; border-radius: 8px; margin-top: 12px; overflow: hidden; }
+    .modal-alert-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .modal-alert-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .modal-alert-right {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .modal-alert-msg {
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f8faf9;
+      border: 1px solid #e4ece9;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .modal-location { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 10px 12px; background: #eef5f2; border-radius: 8px; font-size: 13px; color: #2d4a44; font-weight: 600; }
+    .modal-map { width: 100%; flex: 1; min-height: 410px; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
     .modal-footer-custom { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
     .btn-close-m { padding: 8px 24px; background: var(--brand-dark); color: #fff; border: none; border-radius: 40px; font-family: var(--font-h); font-weight: 600; font-size: 13px; cursor: pointer; }
     .btn-close-m:hover { background: var(--brand-mid); }
+    @media(max-width:768px){
+      .modal-alert-split { grid-template-columns: 1fr; }
+      .modal-map { min-height: 280px; }
+    }
 
     @media(max-width:480px){
       .page { padding: 16px 12px 48px; }
@@ -361,6 +400,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
   let currentTab = 'alerts';
   let currentMap = null;
+  let currentLocControl = null;
   let lastEtag = '';
 
   function getPriorityClass(priority, type) {
@@ -463,28 +503,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const modalContent = document.getElementById('modalContent');
     if (!modalContent) return;
+    const modalBox = modalContent.closest('.modal-box');
+    if (modalBox) modalBox.classList.toggle('has-map', !!hasLocation);
 
-    modalContent.innerHTML = `
-      <div class="modal-body-custom">
-        <div style="text-align: center; margin-bottom: 16px;">
-          <div style="background: ${priorityClass === 'critical' ? '#E35248' : priorityClass === 'warning' ? '#F2A03D' : '#2D9CDB'}; width: 60px; height: 60px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;">
-            <i class="bi bi-exclamation-triangle-fill" style="font-size: 28px; color: white;"></i>
+    const badgeColor = priorityClass === 'critical' ? '#E35248' : priorityClass === 'warning' ? '#F2A03D' : '#2D9CDB';
+    const infoHtml = `
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+          <div style="background: ${badgeColor}; width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="bi bi-exclamation-triangle-fill" style="font-size: 22px; color: white;"></i>
+          </div>
+          <div style="min-width: 0;">
+            <h3 style="font-family: var(--font-h); font-size: 17px; margin-bottom: 5px; line-height: 1.3;">${escapeHtml(title)}</h3>
+            <div>
+              <span style="background: ${badgeColor}; color: white; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;">${priorityLabel}</span>
+              <span style="margin-left: 8px; font-size: 12px; color: #666; font-weight: 600;">${escapeHtml(type)}</span>
+            </div>
           </div>
         </div>
-        <h3 style="font-family: var(--font-h); font-size: 18px; margin-bottom: 8px; text-align: center;">${escapeHtml(title)}</h3>
-        <div style="text-align: center; margin-bottom: 16px;">
-          <span style="background: ${priorityClass === 'critical' ? '#E35248' : priorityClass === 'warning' ? '#F2A03D' : '#2D9CDB'}; color: white; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700;">${priorityLabel}</span>
-          <span style="margin-left: 8px; font-size: 12px; color: #888;">${escapeHtml(type)}</span>
-        </div>
-        <p style="font-size: 14px; line-height: 1.6; margin-bottom: 12px;">${escapeHtml(message)}</p>
+        <div class="modal-alert-msg">${escapeHtml(message)}</div>
         <div class="modal-location">
           <i class="bi bi-geo-alt-fill" style="color: #e74c3c;"></i>
           <span>${escapeHtml(location || 'San Sebastian, Kawit')}</span>
         </div>
-        <div style="font-size: 11px; color: #888; margin-top: 8px;">
+        <div style="font-size: 11px; color: #777; margin-top: 4px;">
           <i class="bi bi-calendar3"></i> Created: ${escapeHtml(dateFormatted)}
         </div>
-        ${hasLocation ? `<div id="modalMap" class="modal-map"></div>` : ''}
+    `;
+
+    modalContent.innerHTML = `
+      <div class="modal-body-custom">
+        ${hasLocation ? `
+          <div class="modal-alert-split">
+            <div class="modal-alert-left">${infoHtml}</div>
+            <div class="modal-alert-right">
+              <div id="modalMap" class="modal-map"></div>
+            </div>
+          </div>
+        ` : infoHtml}
       </div>
       <div class="modal-footer-custom">
         <button class="btn-close-m" onclick="closeModal()">Close</button>
@@ -496,20 +551,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (hasLocation) {
       setTimeout(() => {
+        if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
         if (currentMap) currentMap.remove();
         const mapContainer = document.getElementById('modalMap');
         if (mapContainer) {
-          const map = L.map('modalMap').setView([latitude, longitude], 14);
+          const map = L.map('modalMap').setView([latitude, longitude], 15);
           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors'
           }).addTo(map);
-          const redIcon = L.icon({
-            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41]
-          });
-          L.marker([latitude, longitude], { icon: redIcon }).addTo(map).bindPopup(`<b>${escapeHtml(title)}</b>`).openPopup();
+          if (window.CivilAccessMap) {
+            CivilAccessMap.applySanSebastianLock(map, { includePoint: [latitude, longitude] });
+          }
+          const isEvac = (type || '').toLowerCase().includes('evac');
+          const markerIcon = isEvac
+            ? L.divIcon({
+                html: '<div class="ca-pin-wrapper" title="Evacuation Center"><svg class="ca-pin-svg" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg"><path d="M16 1C8.27 1 2 7.27 2 15c0 9.8 11.4 21.8 13.3 23.7a1 1 0 0 0 1.4 0C18.6 36.8 30 24.8 30 15 30 7.27 23.73 1 16 1z" fill="#2e7d32" stroke="#ffffff" stroke-width="2.2"/></svg><i class="bi bi-signpost-split-fill ca-pin-icon-glyph"></i></div>',
+                className: 'ca-div-icon', iconSize: [32, 40], iconAnchor: [16, 39], popupAnchor: [0, -36]
+              })
+            : (window.CivilAccessMap ? CivilAccessMap.createIncidentIcon(type, priority) : new L.Icon.Default());
+          L.marker([latitude, longitude], { icon: markerIcon }).addTo(map)
+            .bindPopup(`<b>${escapeHtml(title)}</b>${isEvac ? '<br><small>Evacuation Center</small>' : ''}`).openPopup();
+          if (window.CivilAccessMap) {
+            currentLocControl = CivilAccessMap.attachUserLocationControl(map, { autoLocate: isEvac });
+          }
           map.invalidateSize();
           currentMap = map;
         }
@@ -520,6 +584,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function closeModal() {
     document.getElementById('overlay').classList.remove('open');
     document.body.style.overflow = '';
+    if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
     if (currentMap) { currentMap.remove(); currentMap = null; }
   }
 
@@ -692,6 +757,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Initial weather fetch (pre-warm cache)
   fetchWeather();
+
+  // Auto-open Evacuation Map modal when navigated from Evacuation Alert banner
+  document.addEventListener('DOMContentLoaded', function() {
+    const evacId = new URLSearchParams(window.location.search).get('evacId');
+    if (evacId) {
+      const targetCard = document.getElementById('alert-' + evacId);
+      if (targetCard) {
+        setTimeout(() => openAlertModal(targetCard), 150);
+      }
+    }
+  });
 </script>
 
 </body>

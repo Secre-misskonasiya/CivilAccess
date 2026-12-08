@@ -92,6 +92,33 @@ public class EmergencyAlertsController {
         if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
         return ResponseEntity.ok(emergencyAlertService.countByArchivedState());
     }
+
+    @GetMapping("/api/active-evacuations")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> getActiveEvacuations(Principal principal) {
+        if (getAuthorizedUser(principal, ALLOWED_ROLES) == null) return ResponseEntity.status(403).build();
+        List<Map<String, Object>> evacuations = emergencyAlertService.getAllAlerts().stream()
+                .filter(a -> !a.isArchived()
+                        && a.getType() != null
+                        && a.getType().toLowerCase().contains("evac"))
+                .sorted(java.util.Comparator.comparing(EmergencyAlerts::getDateCreated,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .map(a -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", a.getId());
+                    m.put("title", a.getTitle());
+                    m.put("message", a.getMessage());
+                    m.put("location", a.getLocation());
+                    m.put("type", a.getType());
+                    m.put("priority", a.getPriority());
+                    m.put("dateCreated", a.getDateCreated() != null ? a.getDateCreated().toString() : null);
+                    m.put("latitude", a.getLatitude());
+                    m.put("longitude", a.getLongitude());
+                    return m;
+                })
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(evacuations);
+    }
     @GetMapping("/{id}")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> getAlert(@PathVariable UUID id, Principal principal) {

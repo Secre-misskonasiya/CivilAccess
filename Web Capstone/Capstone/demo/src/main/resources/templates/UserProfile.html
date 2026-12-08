@@ -8,6 +8,12 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
+    <link rel="stylesheet" th:href="@{/css/phase4-tools.css}">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
+    <script th:src="@{/js/address-map-picker.js}" defer></script>
 
 <style>
     * { box-sizing: border-box; }
@@ -811,6 +817,9 @@
 
         
     window.addEventListener('load', () => {
+        if (window.CivilAccessAddressPicker && document.getElementById('address')) {
+            CivilAccessAddressPicker.attach({ inputId: 'address' });
+        }
         ['fullname','username','email','phone'].forEach(id => document.getElementById(id)?.dispatchEvent(new Event('input')));
         if (birthdateEl) birthdateEl.dispatchEvent(new Event('input'));
         if (addressEl) addressEl.dispatchEvent(new Event('input'));

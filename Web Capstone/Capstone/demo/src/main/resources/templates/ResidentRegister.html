@@ -117,6 +117,13 @@
         }
     </style>
     <link rel="stylesheet" th:href="@{/css/buttons.css}" href="/css/buttons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}" href="/css/map-enhancements.css?v=20261208d">
+    <link rel="stylesheet" th:href="@{/css/phase4-tools.css}" href="/css/phase4-tools.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script th:src="@{/js/barangay-map.js(v=20261208e)}" src="/js/barangay-map.js?v=20261208e" defer></script>
+    <script th:src="@{/js/address-map-picker.js}" src="/js/address-map-picker.js" defer></script>
+    <script th:src="@{/js/id-document-scanner.js}" src="/js/id-document-scanner.js" defer></script>
     <script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 <body>
@@ -175,6 +182,26 @@
             <div class="error-banner" id="errorBanner"></div>
 
             <div class="form-step active" id="formStep1">
+                <div class="ca-id-scan-card" id="idScanCard">
+                    <div class="ca-id-scan-top">
+                        <div>
+                            <div class="ca-id-scan-title"><i class="bi bi-person-vcard-fill"></i> Quick Fill with Valid Philippine ID</div>
+                            <div class="ca-id-scan-sub">Upload &amp; frame your valid ID (PhilSys, Driver's License, UMID, etc.) to auto-fill details for review.</div>
+                        </div>
+                        <button type="button" class="ca-id-scan-btn" id="idScanBtn">
+                            <i class="bi bi-camera-fill"></i> Scan Valid ID
+                        </button>
+                        <input type="file" id="regIdScanInput" accept="image/*" style="display:none;">
+                    </div>
+                    <div class="ca-id-scan-progress" id="idScanProgress">
+                        <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#f4c542;font-weight:700;">
+                            <span id="idScanStatusText">Preparing ID image...</span>
+                            <span id="idScanPctText">0%</span>
+                        </div>
+                        <div class="ca-id-scan-bar-track"><div class="ca-id-scan-bar-fill" id="idScanBarFill"></div></div>
+                    </div>
+                    <div class="ca-id-scan-result" id="idScanResultBanner"></div>
+                </div>
                 <div class="form-row">
                     <div class="form-group"><label for="firstName">First Name <span style="color:#ff8a8a">*</span></label><input type="text" name="firstName" id="firstName" placeholder="Juan"><div class="field-error" id="err-firstName">First name is required.</div></div>
                     <div class="form-group"><label for="lastName">Last Name <span style="color:#ff8a8a">*</span></label><input type="text" name="lastName" id="lastName" placeholder="dela Cruz"><div class="field-error" id="err-lastName">Last name is required.</div></div>
@@ -365,7 +392,104 @@
                 console.error('[register.html] Could not find #birthDate.');
             }
 
+            // Address Map Pin & Current Location Picker (#10)
+            if (window.CivilAccessAddressPicker) {
+                CivilAccessAddressPicker.attach({ inputId: 'address', dark: true });
+            }
+
+            // Philippine ID Upload Preprocessor + OCR Auto-Fill (#11, #12)
+            bindClick('idScanBtn', function() {
+                const inp = document.getElementById('regIdScanInput');
+                if (inp) { inp.value = ''; inp.click(); }
+            });
+            const idScanInput = document.getElementById('regIdScanInput');
+            if (idScanInput) {
+                idScanInput.addEventListener('change', function() {
+                    if (!this.files || !this.files[0]) return;
+                    const rawFile = this.files[0];
+                    if (!window.CivilAccessDocScanner) return;
+                    CivilAccessDocScanner.openPreprocessor(rawFile, {
+                        ocrMode: true,
+                        confirmLabel: 'Enhance & Scan ID',
+                        onApply: function(enhancedFile, enhancedDataUrl) {
+                            runRegistrationIdOcr(enhancedDataUrl || enhancedFile);
+                        }
+                    });
+                });
+            }
+
             console.log('[register.html] Form controls initialized.');
+        }
+
+        function runRegistrationIdOcr(imageSource) {
+            const progWrap = document.getElementById('idScanProgress');
+            const barFill = document.getElementById('idScanBarFill');
+            const statusText = document.getElementById('idScanStatusText');
+            const pctText = document.getElementById('idScanPctText');
+            const banner = document.getElementById('idScanResultBanner');
+            if (progWrap) progWrap.classList.add('is-visible');
+            if (banner) banner.classList.remove('is-visible', 'ca-id-scan-result--ok', 'ca-id-scan-result--warn');
+
+            CivilAccessDocScanner.scanPhilippineId(imageSource, function(pct, status) {
+                if (barFill) barFill.style.width = pct + '%';
+                if (pctText) pctText.textContent = pct + '%';
+                if (statusText) statusText.textContent = status || 'Reading Philippine ID...';
+            })
+            .then(function(parsed) {
+                if (progWrap) progWrap.classList.remove('is-visible');
+                const filled = [];
+                if (parsed.firstName) {
+                    const el = document.getElementById('firstName');
+                    if (el) { el.value = parsed.firstName; hide('err-firstName'); filled.push('First Name'); }
+                }
+                if (parsed.lastName) {
+                    const el = document.getElementById('lastName');
+                    if (el) { el.value = parsed.lastName; hide('err-lastName'); filled.push('Last Name'); }
+                }
+                if (parsed.birthDate) {
+                    const el = document.getElementById('birthDate');
+                    if (el) { el.value = parsed.birthDate; hide('err-birthDate'); filled.push('Birth Date'); }
+                }
+                if (parsed.gender === 'Male' || parsed.gender === 'Female') {
+                    selectGender(parsed.gender);
+                    filled.push('Gender');
+                }
+                if (parsed.address) {
+                    const el = document.getElementById('address');
+                    if (el) { el.value = parsed.address; hide('err-address'); filled.push('Address'); }
+                }
+                if (parsed.idNumber) {
+                    if (parsed.idType === 'PWD ID') {
+                        setToggle('pwd', true);
+                        const pEl = document.getElementById('pwdIdUri');
+                        if (pEl) pEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber;
+                        filled.push('PWD ID #');
+                    } else if (parsed.idType === 'Senior Citizen ID') {
+                        setToggle('senior', true);
+                        const sEl = document.getElementById('seniorIdUri');
+                        if (sEl) sEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber;
+                        filled.push('Senior ID #');
+                    }
+                }
+                if (banner) {
+                    banner.classList.add('is-visible');
+                    if (filled.length > 0) {
+                        banner.classList.add('ca-id-scan-result--ok');
+                        banner.textContent = 'Detected ' + parsed.idType + (parsed.idNumber ? ' (' + parsed.idNumber + ')' : '')
+                            + '. Auto-filled: ' + filled.join(', ') + '. Please review and correct any field if needed.';
+                    } else {
+                        banner.classList.add('ca-id-scan-result--warn');
+                        banner.textContent = 'ID image enhanced, but text was hard to read automatically. Please try rotating/increasing contrast or enter your details manually.';
+                    }
+                }
+            })
+            .catch(function(err) {
+                if (progWrap) progWrap.classList.remove('is-visible');
+                if (banner) {
+                    banner.classList.add('is-visible', 'ca-id-scan-result--warn');
+                    banner.textContent = (err && err.message) ? err.message + ' — You can still fill the form manually.' : 'OCR scan unavailable; please enter details manually.';
+                }
+            });
         }
 
         // Run init now if the DOM is already parsed (e.g. this script was
@@ -726,9 +850,9 @@
             }
 
             const otpInputs = document.querySelectorAll('.otp-input');
-            const otp = Array.from(otpInputs).map(input => input.value).join('');
+            const otp = Array.from(otpInputs).map(input => (input.value || '').replace(/\D/g, '')).join('');
 
-            if (otp.length !== 6) {
+            if (!/^\d{6}$/.test(otp)) {
                 document.getElementById('otpError').textContent = 'Please enter the complete 6-digit code.';
                 document.getElementById('otpError').classList.add('show');
                 return;

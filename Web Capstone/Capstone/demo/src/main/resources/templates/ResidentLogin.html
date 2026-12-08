@@ -1018,7 +1018,7 @@
 
     function getOtp() {
       var otp = '';
-      otpBoxes.forEach(function(b) { otp += b.value; });
+      otpBoxes.forEach(function(b) { otp += (b.value || '').replace(/\D/g, ''); });
       return otp;
     }
 
@@ -1027,7 +1027,7 @@
     if (fpVerifyOtpBtn) {
       fpVerifyOtpBtn.addEventListener('click', async function() {
         var otp = getOtp();
-        if (otp.length !== 6) {
+        if (!/^\d{6}$/.test(otp)) {
           document.getElementById('fp2Error').textContent = 'Please enter the complete 6-digit code.';
           document.getElementById('fp2Error').classList.add('show');
           return;

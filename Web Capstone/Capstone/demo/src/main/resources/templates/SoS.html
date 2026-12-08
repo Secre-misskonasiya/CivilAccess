@@ -182,6 +182,8 @@
         100% { background-color: transparent; }
     }
     .new-sos-row { animation: sosFlash 2s ease-out; }
+    tr.sos-incoming-active { background-color: #fff5f5 !important; }
+    tr.sos-incoming-active td:first-child { border-left: 4px solid #dc2626 !important; }
 
     @keyframes cancelFlash {
         0%   { background-color: rgba(231, 76, 60, 0.18); }
@@ -397,7 +399,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 <title>SoS Monitoring</title>
 </head>
@@ -490,13 +494,13 @@
                 <table class="table table-bordered table-hover mb-0" id="sos-table-incoming">
                     <thead><tr><th>Resident</th><th>Phone Number</th><th>SoS Type</th><th>Date/TimeStamp</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody id="incoming-tbody">
-                        <tr th:each="report : ${incomingReports}" th:if="${not #lists.isEmpty(incomingReports)}" th:attr="data-id=${report.id}">
+                        <tr th:each="report : ${incomingReports}" th:if="${not #lists.isEmpty(incomingReports)}" class="sos-incoming-active" th:attr="data-id=${report.id}">
                             <td><div class="sos-name" th:text="${report.reporterName != null ? report.reporterName : 'Unknown'}"></div><div class="sos-id" th:text="'ID: ' + ${report.id}"></div></td>
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-incoming">Incoming</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -535,8 +539,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-processing">Processing</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -575,8 +579,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-resolved">Resolved</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -609,8 +613,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-archived">Archived</span></td>
                             <td><button class="view-btn" th:onclick="'viewReport(' + ${report.id} + ')'">View</button></td>
                         </tr>
@@ -635,8 +639,8 @@
                             <td th:text="${report.phoneNumber != null ? report.phoneNumber : 'N/A'}"></td>
                             <td class="sos-type-cell"><span class="badge-sos" th:text="${report.sosType != null ? report.sosType : 'General'}"></span></td>
                             <td class="date-cell"
-                                th:attr="data-iso=${report.dateReported != null ? #temporals.formatISO(report.dateReported) : ''}"
-                                th:text="${report.dateReported != null ? #temporals.formatISO(report.dateReported) : 'N/A'}"></td>
+                                th:attr="data-iso=${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : ''}"
+                                th:text="${report.dateReported != null ? #temporals.format(report.dateReported, 'yyyy-MM-dd''T''HH:mm:ss''Z''') : 'N/A'}"></td>
                             <td><span class="status-cancelled">Cancelled</span></td>
                             <td>
                                 <div class="d-flex gap-2">
@@ -862,6 +866,10 @@ function getAudioCtx() {
 );
 
 function playSiren() {
+    if (window.CivilAccessSosAlert && typeof window.CivilAccessSosAlert.playSiren === 'function') {
+        window.CivilAccessSosAlert.playSiren();
+        return;
+    }
     const _actx = getAudioCtx();
     _actx.resume().then(() => {
         const now = _actx.currentTime;
@@ -882,7 +890,6 @@ function playSiren() {
         for (let i = 0; i < totalDur / cycleDur; i++) {
             const tStart = now + (i * cycleDur);
             const tEnd = tStart + toneDur;
-            // short ramps instead of instant jumps — avoids audible clicks
             master.gain.exponentialRampToValueAtTime(0.5, tStart + 0.02);
             master.gain.setValueAtTime(0.5, tEnd - 0.05);
             master.gain.exponentialRampToValueAtTime(0.0001, tEnd);
@@ -947,17 +954,23 @@ async function pollIncoming() {
         const data = await res.json();
         const badge = document.getElementById('badge-incoming');
         if (badge && data.count != null) badge.textContent = data.count;
+        if (window.CivilAccessSosAlert) {
+            window.CivilAccessSosAlert.updatePersistentSosState(data.reports || [], data.count);
+        }
         if (data.newSos && data.newSos.length > 0) {
             lastSeenIncomingId = Math.max(lastSeenIncomingId, ...data.newSos.map(r => r.id));
             playSiren();
             showToast('🚨 New SoS Alert received! ' + data.newSos.length + ' new alert(s)');
+            if (window.CivilAccessSosAlert) {
+                window.CivilAccessSosAlert.showHighVisibilityAlert(data.newSos);
+            }
             const tbody = document.getElementById('incoming-tbody');
             const empty = document.getElementById('incoming-empty');
             if (empty) empty.style.display = 'none';
             data.newSos.forEach(r => {
                 if (!tbody || tbody.querySelector('[data-id="' + r.id + '"]')) return;
                 const tr = document.createElement('tr');
-                tr.className = 'new-sos-row';
+                tr.className = 'new-sos-row sos-incoming-active';
                 tr.setAttribute('data-id', r.id);
                 tr.innerHTML = buildIncomingRow(r);
                 tbody.prepend(tr);
@@ -1064,7 +1077,7 @@ function buildIncomingRow(r) {
     return `<td><div class="sos-name">${escapeHtml(r.reporterName) || 'Unknown'}</div><div class="sos-id">ID: ${r.id}</div></td>
             <td>${escapeHtml(r.phoneNumber) || 'N/A'}</td>
             <td class="sos-type-cell"><span class="badge-sos">${escapeHtml(r.sosType) || 'General'}</span></td>
-            <td>${fmtDate(r.dateReported)}</td>
+            <td class="date-cell" data-iso="${escapeHtml(r.dateReported || '')}">${fmtDate(r.dateReported)}</td>
             <td><span class="status-incoming">Incoming</span></td>
             <td><div class="d-flex gap-2"><button class="view-btn" onclick="viewReport(${r.id})">View</button>${processBtn}${archiveBtnHtml(r.id)}</div></td>`;
 }
@@ -1076,7 +1089,7 @@ function buildProcessingRow(r) {
     return `<td><div class="sos-name">${escapeHtml(r.reporterName) || 'Unknown'}</div><div class="sos-id">ID: ${r.id}</div></td>
             <td>${escapeHtml(r.phoneNumber) || 'N/A'}</td>
             <td class="sos-type-cell"><span class="badge-sos">${escapeHtml(r.sosType) || 'General'}</span></td>
-            <td>${fmtDate(r.dateReported)}</td>
+            <td class="date-cell" data-iso="${escapeHtml(r.dateReported || '')}">${fmtDate(r.dateReported)}</td>
             <td><span class="status-processing">Processing</span></td>
             <td><div class="d-flex gap-2"><button class="view-btn" onclick="viewReport(${r.id})">View</button>${resolveBtn}${archiveBtnHtml(r.id)}</div></td>`;
 }
@@ -1085,7 +1098,7 @@ function buildCancelledRow(r) {
     return `<td><div class="sos-name">${escapeHtml(r.reporterName) || 'Unknown'}</div><div class="sos-id">ID: ${r.id}</div></td>
             <td>${escapeHtml(r.phoneNumber) || 'N/A'}</td>
             <td class="sos-type-cell"><span class="badge-sos">${escapeHtml(r.sosType) || 'General'}</span></td>
-            <td>${fmtDate(r.dateReported)}</td>
+            <td class="date-cell" data-iso="${escapeHtml(r.dateReported || '')}">${fmtDate(r.dateReported)}</td>
             <td><span class="status-cancelled">Cancelled</span></td>
             <td><div class="d-flex gap-2"><button class="view-btn" onclick="viewReport(${r.id})">View</button>${archiveBtnHtml(r.id)}</div></td>`;
 }
@@ -1149,10 +1162,10 @@ function viewReport(id) {
                                     </div>
                                     <div class="vm-card-value wrap">${escapeHtml(data.description) || 'No description provided.'}</div>
                                     <div class="vm-meta-row">
-                                        <i class="bi bi-calendar3"></i> ${data.dateReported ? new Date(data.dateReported).toLocaleString() : 'N/A'}
+                                        <i class="bi bi-calendar3"></i> ${fmtDate(data.dateReported)}
                                         ${data.responderName ? `&nbsp;&nbsp;<i class="bi bi-person-check-fill"></i> Responder: ${escapeHtml(data.responderName)}` : ''}
                                     </div>
-                                    ${data.dateResolved ? `<div class="vm-meta-row"><i class="bi bi-check-circle-fill" style="color:#44C375;"></i> Resolved: ${new Date(data.dateResolved).toLocaleString()}</div>` : ''}
+                                    ${data.dateResolved ? `<div class="vm-meta-row"><i class="bi bi-check-circle-fill" style="color:#44C375;"></i> Resolved: ${fmtDate(data.dateResolved)}</div>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -1183,6 +1196,9 @@ function viewReport(id) {
                 if (!mapContainer) return;
                 const map = L.map('viewMap').setView([data.latitude, data.longitude], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+                if (window.CivilAccessMap) {
+                    CivilAccessMap.applySanSebastianLock(map, { includePoint: [data.latitude, data.longitude] });
+                }
                 const redIcon = L.icon({
                     iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
                     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
@@ -1207,6 +1223,12 @@ function viewReport(id) {
                 }
                 map.invalidateSize();
                 currentMap = map;
+                setTimeout(() => {
+                    if (currentMap === map) {
+                        map.invalidateSize();
+                        map.setView([data.latitude, data.longitude], 16, { animate: false });
+                    }
+                }, 200);
             };
 
             if (hasLocation) {
@@ -1333,13 +1355,19 @@ function applyFilters() {
 
 function fmtDate(iso) {
     if (!iso) return 'N/A';
-    const d = new Date(iso);
+    const raw = String(iso).trim();
+    // Server-rendered naive LocalDateTime strings from sos_reports are stored in UTC in Supabase PostgreSQL.
+    // Append 'Z' so Date parses them as UTC before converting to Asia/Manila (UTC+8).
+    const normalized = (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) && !(/[zZ]|[+\-]\d{2}:?\d{2}$/.test(raw)))
+        ? raw + 'Z'
+        : raw;
+    const d = new Date(normalized);
     if (isNaN(d)) return 'N/A';
-    return new Intl.DateTimeFormat('en-CA', {
+    return new Intl.DateTimeFormat('en-PH', {
         timeZone: 'Asia/Manila',
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false
-    }).format(d).replace(',', '');
+        year: 'numeric', month: 'short', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+    }).format(d);
 }
 
 // Server-rendered date cells carry the raw ISO string in data-iso (see
@@ -1502,25 +1530,28 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // TAB SWITCHING — client-side, so the search / date filter survives
+    // TAB SWITCHING — navigate to server route so each tab's paginated records load properly
     document.querySelectorAll('.tabbar .tab').forEach(tab => {
         tab.addEventListener('click', function () {
             const target = this.dataset.tab;
-            if (!target) return;
-
-            document.querySelectorAll('.tabbar .tab').forEach(t => t.classList.toggle('active', t === this));
-            document.querySelectorAll('.panel-inner').forEach(p => p.classList.add('d-none'));
-            const panel = document.getElementById('tab-' + target);
-            if (panel) panel.classList.remove('d-none');
-
-            history.replaceState({}, '', '/sos-monitoring?tab=' + target);
-            applyFilters();
+            if (!target || this.classList.contains('active')) return;
+            window.location.href = '/sos-monitoring?tab=' + encodeURIComponent(target);
         });
     });
 
     formatDateCells();
     applyFilters();
     initLastSeenIds();
+    if (window.CivilAccessSosAlert) {
+        const badgeCount = parseInt(document.getElementById('badge-incoming')?.textContent || '0', 10) || 0;
+        const rowSnapshots = Array.from(document.querySelectorAll('#incoming-tbody tr[data-id]')).map(tr => ({
+            id: tr.getAttribute('data-id'),
+            reporterName: tr.querySelector('.sos-name')?.textContent?.trim() || 'Resident',
+            sosType: tr.querySelector('.badge-sos')?.textContent?.trim() || 'Emergency SOS',
+            dateReported: tr.querySelector('.date-cell')?.dataset?.iso || ''
+        }));
+        window.CivilAccessSosAlert.updatePersistentSosState(rowSnapshots, badgeCount);
+    }
     setInterval(pollIncoming, 5000);
     setInterval(pollProcessing, 5000);
     setInterval(pollCancelled, 5000);

@@ -1,0 +1,303 @@
+/* ============================================================================
+   CivilAccess High-Visibility SOS & Evacuation Notification Styles (Phase 2)
+   ============================================================================ */
+
+@keyframes caAlertPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+    50%      { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+}
+
+@keyframes caSosRingPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+    50%      { transform: scale(1.06); box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+}
+
+@keyframes caSlideDownBar {
+    from { transform: translateY(-100%); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+}
+
+/* Persistent top alert bars container */
+.ca-alert-bars-stack {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 19500;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+}
+
+.ca-alert-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 18px;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    animation: caSlideDownBar 0.25s ease-out;
+}
+
+.ca-alert-bar--sos {
+    background: linear-gradient(90deg, #991b1b 0%, #c62828 50%, #991b1b 100%);
+    border-bottom: 2px solid #FED734;
+}
+
+.ca-alert-bar--evac {
+    background: linear-gradient(90deg, #7c1313 0%, #b71c1c 100%);
+    border-top: 3px solid #FED734;
+    border-bottom: 2px solid rgba(254, 215, 52, 0.85);
+}
+
+.ca-alert-bar__left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.ca-alert-bar__dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #FED734;
+    flex-shrink: 0;
+    animation: caAlertPulse 1.3s ease-in-out infinite;
+}
+
+.ca-alert-bar__text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.ca-alert-bar__badge {
+    background: #FED734;
+    color: #1f2937;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.ca-alert-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.ca-alert-bar__btn {
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ca-alert-bar__btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.ca-alert-bar__btn--primary {
+    background: #FED734;
+    color: #1e322f;
+    border-color: #FED734;
+}
+
+.ca-alert-bar__btn--primary:hover {
+    background: #ffe05c;
+    color: #1e322f;
+}
+
+/* Sidebar pulsing badge on SOS Monitoring */
+.ca-sidebar-sos-badge {
+    margin-left: auto;
+    background: #dc2626;
+    color: #ffffff;
+    border: 1.5px solid #FED734;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.35;
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6);
+    animation: caSosRingPulse 1.6s ease-in-out infinite;
+}
+
+/* High-visibility incoming SOS & Evacuation modal overlays */
+.ca-urgent-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 21, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 25000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    font-family: Arial, sans-serif;
+}
+
+.ca-urgent-modal-backdrop.is-open {
+    display: flex;
+}
+
+.ca-urgent-modal {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    border: 3px solid #dc2626;
+}
+
+.ca-urgent-modal--evac {
+    border-color: #b71c1c;
+}
+
+.ca-urgent-modal__head {
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+    color: #ffffff;
+    padding: 16px 20px;
+    border-bottom: 3px solid #FED734;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ca-urgent-modal__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    border: 2px solid #FED734;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    flex-shrink: 0;
+    animation: caSosRingPulse 1.4s ease-in-out infinite;
+}
+
+.ca-urgent-modal__title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.ca-urgent-modal__sub {
+    font-size: 12px;
+    opacity: 0.92;
+    margin-top: 2px;
+}
+
+.ca-urgent-modal__body {
+    padding: 18px 20px;
+    max-height: 55vh;
+    overflow-y: auto;
+    color: #1f2937;
+}
+
+.ca-urgent-item {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+
+.ca-urgent-item:last-child {
+    margin-bottom: 0;
+}
+
+.ca-urgent-item__title {
+    font-weight: 700;
+    font-size: 14px;
+    color: #7f1d1d;
+}
+
+.ca-urgent-item__meta {
+    font-size: 12px;
+    color: #4b5563;
+    margin-top: 3px;
+    line-height: 1.45;
+}
+
+.ca-urgent-modal__foot {
+    padding: 12px 20px;
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.ca-urgent-btn {
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ca-urgent-btn--muted {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.ca-urgent-btn--warn {
+    background: #FED734;
+    color: #1e322f;
+}
+
+.ca-urgent-btn--danger {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.ca-urgent-btn--danger:hover {
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+@media (max-width: 640px) {
+    .ca-alert-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 8px 12px;
+        gap: 6px;
+    }
+    .ca-alert-bar__actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
