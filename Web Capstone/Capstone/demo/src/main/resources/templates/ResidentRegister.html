@@ -94,6 +94,38 @@
         .otp-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; }
         .otp-overlay.show { display: flex; }
         .otp-modal { background: #fff; border-radius: 24px; padding: 40px; max-width: 460px; width: 90%; text-align: center; }
+        .addr-struct-row {
+            display: grid;
+            grid-template-columns: 76px 72px minmax(110px, 1.35fr) minmax(130px, 1.2fr);
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .addr-struct-row input,
+        .addr-struct-row select {
+            width: 100%;
+            padding: 10px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.1);
+            color: #ffffff;
+            font-size: 0.88rem;
+            outline: none;
+        }
+        .addr-struct-row select option {
+            color: #1f2937;
+            background: #ffffff;
+        }
+        .addr-struct-row input::placeholder {
+            color: rgba(255,255,255,0.58);
+        }
+        .addr-struct-row input:focus,
+        .addr-struct-row select:focus {
+            border-color: #f4c542;
+            background: rgba(255,255,255,0.16);
+        }
+        @media (max-width: 600px) {
+            .addr-struct-row { grid-template-columns: 1fr 1fr; }
+        }
         .otp-modal h2 { color: #2d5049; margin-bottom: 10px; }
         .otp-modal p { color: #7a9d94; margin-bottom: 25px; }
         .otp-inputs { display: flex; gap: 12px; justify-content: center; margin-bottom: 25px; }
@@ -245,7 +277,25 @@
                     <div class="field-error" id="err-gender">Please select a gender.</div>
                 </div>
                 <div class="form-group"><label for="birthDate">Birth Date <span style="color:#ff8a8a">*</span></label><input type="date" name="birthDate" id="birthDate"><div class="field-error" id="err-birthDate">Please enter your birth date. You must be at least 16 years old.</div></div>
-                <div class="form-group"><label for="address">Address <span style="color:#ff8a8a">*</span></label><input type="text" name="address" id="address" placeholder="House No., Street, Barangay"><div class="field-error" id="err-address">Address is required.</div></div>
+                <div class="form-group">
+                    <label for="addrStreet">Address <span style="color:#ff8a8a">*</span></label>
+                    <div class="addr-struct-row">
+                        <input type="text" id="addrBlock" placeholder="Block #" aria-label="Block Number">
+                        <input type="text" id="addrLot" placeholder="Lot #" aria-label="Lot Number">
+                        <input type="text" id="addrStreet" placeholder="Street Name" aria-label="Street Name">
+                        <select id="addrVillage" aria-label="Village">
+                            <option value="">Village</option>
+                            <option value="Lancaster Village 1">Lancaster Village 1</option>
+                            <option value="Lancaster Village 2">Lancaster Village 2</option>
+                            <option value="Lancaster Village 3">Lancaster Village 3</option>
+                            <option value="Lancaster Village 4">Lancaster Village 4</option>
+                            <option value="Lancaster Village 5">Lancaster Village 5</option>
+                            <option value="San Sebastian Proper">San Sebastian Proper</option>
+                        </select>
+                    </div>
+                    <input type="text" name="address" id="address" placeholder="Full address preview (auto-filled from fields above, ID scan, or map pin)">
+                    <div class="field-error" id="err-address">Address is required.</div>
+                </div>
                 <div class="section-divider"><span>Special Classifications</span></div>
                 <div class="toggle-row"><span class="toggle-label"><i class="bi bi-person-wheelchair"></i>Are you a PWD?</span>
                     <div class="toggle-switch"><button type="button" class="toggle-opt yes" id="pwdYes">YES</button><button type="button" class="toggle-opt no active" id="pwdNo">NO</button></div>
@@ -422,9 +472,76 @@
                 console.error('[register.html] Could not find #birthDate.');
             }
 
+            // Structured Address fields (Block #, Lot #, Street Name, Village) synced cleanly to #address
+            function syncStructuredAddress() {
+                const block = (document.getElementById('addrBlock')?.value || '').trim();
+                const lot = (document.getElementById('addrLot')?.value || '').trim();
+                const street = (document.getElementById('addrStreet')?.value || '').trim();
+                const village = (document.getElementById('addrVillage')?.value || '').trim();
+                const headParts = [];
+                if (block) headParts.push(/^blk|block/i.test(block) ? block : ('Block ' + block));
+                if (lot) headParts.push(/^lot/i.test(lot) ? lot : ('Lot ' + lot));
+                if (street) headParts.push(street);
+                const segments = [];
+                if (headParts.length) segments.push(headParts.join(' '));
+                if (village) segments.push(village);
+                const addrInput = document.getElementById('address');
+                if (addrInput && segments.length > 0) {
+                    addrInput.value = segments.join(', ') + ', San Sebastian, Kawit, Cavite';
+                    hide('err-address');
+                }
+            }
+
+            window._syncStructuredFromAddress = function(addrStr) {
+                const raw = String(addrStr || '').trim();
+                if (!raw) return;
+                const blkM = raw.match(/\b(?:Block|Blk\.?)\s*([A-Za-z0-9\-]+)/i);
+                const lotM = raw.match(/\bLot\.?\s*([A-Za-z0-9\-]+)/i);
+                const vilM = raw.match(/(Lancaster Village [1-5]|San Sebastian Proper)/i);
+                const blkEl = document.getElementById('addrBlock');
+                const lotEl = document.getElementById('addrLot');
+                const stEl  = document.getElementById('addrStreet');
+                const vilEl = document.getElementById('addrVillage');
+                if (blkEl && blkM) blkEl.value = blkM[1];
+                if (lotEl && lotM) lotEl.value = lotM[1];
+                if (vilEl && vilM) {
+                    const matched = Array.from(vilEl.options).find(o => o.value.toLowerCase() === vilM[1].toLowerCase());
+                    if (matched) vilEl.value = matched.value;
+                }
+                if (stEl) {
+                    let st = raw
+                        .replace(/\b(?:Block|Blk\.?)\s*[A-Za-z0-9\-]+,?/ig, '')
+                        .replace(/\bLot\.?\s*[A-Za-z0-9\-]+,?/ig, '')
+                        .replace(/(?:Lancaster Village [1-5]|San Sebastian Proper),?/ig, '')
+                        .replace(/(?:Brgy\.?\s*)?San Sebastian,?/ig, '')
+                        .replace(/Kawit,?/ig, '')
+                        .replace(/Cavite,?/ig, '')
+                        .replace(/Philippines,?/ig, '')
+                        .replace(/^\s*[,.\-]+\s*|\s*[,.\-]+\s*$/g, '')
+                        .replace(/\s{2,}/g, ' ')
+                        .trim();
+                    if (st) stEl.value = st;
+                }
+            };
+
+            ['addrBlock', 'addrLot', 'addrStreet'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', syncStructuredAddress);
+            });
+            const vilSelect = document.getElementById('addrVillage');
+            if (vilSelect) vilSelect.addEventListener('change', syncStructuredAddress);
+
             // Address Map Pin & Current Location Picker (#10)
             if (window.CivilAccessAddressPicker) {
                 CivilAccessAddressPicker.attach({ inputId: 'address', dark: true });
+            }
+            const addrMainInput = document.getElementById('address');
+            if (addrMainInput) {
+                addrMainInput.addEventListener('change', function() {
+                    if (typeof window._syncStructuredFromAddress === 'function') {
+                        window._syncStructuredFromAddress(this.value);
+                    }
+                });
             }
 
             // Philippine ID Upload Preprocessor + OCR Auto-Fill (#11, #12) with RA 10173 Data Privacy Notice
@@ -524,7 +641,15 @@
                 }
                 if (parsed.address) {
                     const el = document.getElementById('address');
-                    if (el) { el.value = parsed.address; hide('err-address'); markAutofilledField(el); filled.push('Address'); }
+                    if (el) {
+                        el.value = parsed.address;
+                        hide('err-address');
+                        markAutofilledField(el);
+                        if (typeof window._syncStructuredFromAddress === 'function') {
+                            window._syncStructuredFromAddress(parsed.address);
+                        }
+                        filled.push('Address');
+                    }
                 }
                 if (parsed.idNumber) {
                     if (parsed.idType === 'PWD ID') {
