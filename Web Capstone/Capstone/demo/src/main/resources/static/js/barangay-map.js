@@ -740,8 +740,7 @@
             hasActiveRoute = true;
             clearBtn.style.display = 'inline-flex';
             destNameEl.innerHTML = '<i class="bi bi-signpost-split-fill text-success"></i> ' + escapeHtmlSafe(dest.name);
-            metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(meters) + ' (direct)</span>'
-                + '<span class="ca-route-pill">~' + formatDuration(estSeconds) + ' ' + (currentMode === 'driving' ? 'drive' : 'walk') + '</span>';
+            metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(meters) + ' (direct)</span>';
             summaryEl.style.display = 'flex';
             stepsToggleBtn.style.display = 'none';
             stepsListEl.style.display = 'none';
@@ -823,8 +822,7 @@
                         clearBtn.style.display = 'inline-flex';
                         setNotice('');
                         destNameEl.innerHTML = '<i class="bi bi-signpost-split-fill text-success"></i> ' + escapeHtmlSafe(selectedDest.name);
-                        metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(route.distance) + '</span>'
-                            + '<span class="ca-route-pill">' + formatDuration(route.duration) + ' ' + (profile === 'driving' ? 'drive' : 'walk') + '</span>';
+                        metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(route.distance) + '</span>';
                         summaryEl.style.display = 'flex';
 
                         const steps = (route.legs && route.legs[0] && Array.isArray(route.legs[0].steps))
