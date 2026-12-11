@@ -425,3 +425,46 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Highlighted auto-filled registration fields from ID OCR */
+.ca-ocr-autofilled {
+    border-color: #f4c542 !important;
+    box-shadow: 0 0 0 2.5px rgba(244, 197, 66, 0.28) !important;
+    background-color: rgba(244, 197, 66, 0.1) !important;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.ca-id-scan-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ca-id-scan-thumb {
+    width: 68px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1.5px solid rgba(254, 215, 52, 0.65);
+    flex-shrink: 0;
+}
+
+.ca-id-rescan-link {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    margin-top: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ca-id-rescan-link:hover {
+    background: rgba(244, 197, 66, 0.28);
+    border-color: #f4c542;
+}

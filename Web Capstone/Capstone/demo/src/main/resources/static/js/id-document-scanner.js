@@ -336,7 +336,11 @@
 
     function openPreprocessor(file, opts) {
         if (!file || !file.type || !file.type.startsWith('image/')) {
-            if (typeof caAlert === 'function') caAlert('Please select an image file (JPG, PNG, or WEBP).', 'Upload Check');
+            if (typeof caAlert === 'function') caAlert('Please select a valid image file (JPG, PNG, or WEBP).', 'Upload Check');
+            return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+            if (typeof caAlert === 'function') caAlert('Image file exceeds the 10 MB limit. Please choose a smaller photo.', 'Upload Check');
             return;
         }
         sourceFile = file;
@@ -452,26 +456,40 @@
         }
 
         let firstName = '';
+        let middleName = '';
         let lastName = '';
         for (let i = 0; i < lines.length; i++) {
             const u = lines[i].toUpperCase();
-            if (!lastName && /(?:LAST\s*NAME|SURNAME|APELYIDO)/i.test(u)) {
+            if (!lastName && /(?:LAST\s*NAME|SURNAME|APELYIDO)/i.test(u) && !/MIDDLE|GITNANG/i.test(u)) {
                 const after = lines[i].split(/[:\-]/).slice(1).join(' ').trim();
                 lastName = (after && !/LAST|SURNAME|APELYIDO/i.test(after)) ? after : (lines[i + 1] || '');
             } else if (!firstName && /(?:FIRST\s*NAME|GIVEN\s*NAMES?|MGA\s*PANGALAN)/i.test(u)) {
                 const after = lines[i].split(/[:\-]/).slice(1).join(' ').trim();
                 firstName = (after && !/FIRST|GIVEN|PANGALAN/i.test(after)) ? after : (lines[i + 1] || '');
+            } else if (!middleName && /(?:MIDDLE\s*NAME|GITNANG\s*APELYIDO|MIDDLE\s*INITIAL)/i.test(u)) {
+                const after = lines[i].split(/[:\-]/).slice(1).join(' ').trim();
+                middleName = (after && !/MIDDLE|GITNANG/i.test(after)) ? after : (lines[i + 1] || '');
             } else if (!lastName && !firstName && /^(?:NAME|FULL\s*NAME)\s*[:\-]/i.test(u)) {
                 const full = lines[i].replace(/^(?:FULL\s*)?NAME\s*[:\-]\s*/i, '').trim();
                 if (full.includes(',')) {
                     const parts = full.split(',');
                     lastName = parts[0].trim();
-                    firstName = (parts[1] || '').trim().split(/\s+/).slice(0, 2).join(' ');
+                    const rest = (parts[1] || '').trim().split(/\s+/).filter(Boolean);
+                    if (rest.length >= 2) {
+                        firstName = rest.slice(0, -1).join(' ');
+                        middleName = rest[rest.length - 1];
+                    } else {
+                        firstName = rest.join(' ');
+                    }
                 } else {
-                    const words = full.split(/\s+/);
-                    if (words.length >= 2) {
-                        firstName = words.slice(0, -1).join(' ');
+                    const words = full.split(/\s+/).filter(Boolean);
+                    if (words.length >= 3) {
+                        firstName = words[0];
+                        middleName = words.slice(1, -1).join(' ');
                         lastName = words[words.length - 1];
+                    } else if (words.length === 2) {
+                        firstName = words[0];
+                        lastName = words[1];
                     }
                 }
             }
@@ -480,6 +498,7 @@
         // Clean extracted names (remove stray punctuation)
         const cleanName = s => String(s || '').replace(/[^a-zA-Z\s.\-']/g, '').replace(/\s+/g, ' ').trim();
         firstName = cleanName(firstName);
+        middleName = cleanName(middleName);
         lastName = cleanName(lastName);
 
         let address = '';
@@ -498,7 +517,7 @@
             if (addrLine) address = addrLine;
         }
 
-        return { idType, idNumber, firstName, lastName, birthDate, gender, address, rawText: text };
+        return { idType, idNumber, firstName, middleName, lastName, birthDate, gender, address, rawText: text };
     }
 
     function scanPhilippineId(fileOrDataUrl, onProgress) {

@@ -119,11 +119,11 @@
     <link rel="stylesheet" th:href="@{/css/buttons.css}" href="/css/buttons.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}" href="/css/map-enhancements.css?v=20261208d">
-    <link rel="stylesheet" th:href="@{/css/phase4-tools.css}" href="/css/phase4-tools.css">
+    <link rel="stylesheet" th:href="@{/css/phase4-tools.css(v=20261211b)}" href="/css/phase4-tools.css?v=20261211b">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
     <script th:src="@{/js/barangay-map.js(v=20261208e)}" src="/js/barangay-map.js?v=20261208e" defer></script>
     <script th:src="@{/js/address-map-picker.js}" src="/js/address-map-picker.js" defer></script>
-    <script th:src="@{/js/id-document-scanner.js}" src="/js/id-document-scanner.js" defer></script>
+    <script th:src="@{/js/id-document-scanner.js(v=20261211b)}" src="/js/id-document-scanner.js?v=20261211b" defer></script>
     <script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 <body>
@@ -403,16 +403,19 @@
                 if (inp) { inp.value = ''; inp.click(); }
             });
             const idScanInput = document.getElementById('regIdScanInput');
+            let lastRawIdFile = null;
             if (idScanInput) {
                 idScanInput.addEventListener('change', function() {
                     if (!this.files || !this.files[0]) return;
                     const rawFile = this.files[0];
+                    lastRawIdFile = rawFile;
+                    this.value = ''; // allow re-selecting the same image to re-crop/re-scan
                     if (!window.CivilAccessDocScanner) return;
                     CivilAccessDocScanner.openPreprocessor(rawFile, {
                         ocrMode: true,
                         confirmLabel: 'Enhance & Scan ID',
                         onApply: function(enhancedFile, enhancedDataUrl) {
-                            runRegistrationIdOcr(enhancedDataUrl || enhancedFile);
+                            runRegistrationIdOcr(enhancedDataUrl || enhancedFile, enhancedDataUrl, lastRawIdFile);
                         }
                     });
                 });
@@ -421,7 +424,18 @@
             console.log('[register.html] Form controls initialized.');
         }
 
-        function runRegistrationIdOcr(imageSource) {
+        function markAutofilledField(el) {
+            if (!el) return;
+            el.classList.add('ca-ocr-autofilled');
+            if (!el.dataset.ocrClearBound) {
+                el.dataset.ocrClearBound = '1';
+                el.addEventListener('input', function() {
+                    el.classList.remove('ca-ocr-autofilled');
+                }, { once: true });
+            }
+        }
+
+        function runRegistrationIdOcr(imageSource, previewDataUrl, rawFileRef) {
             const progWrap = document.getElementById('idScanProgress');
             const barFill = document.getElementById('idScanBarFill');
             const statusText = document.getElementById('idScanStatusText');
@@ -440,15 +454,20 @@
                 const filled = [];
                 if (parsed.firstName) {
                     const el = document.getElementById('firstName');
-                    if (el) { el.value = parsed.firstName; hide('err-firstName'); filled.push('First Name'); }
+                    if (el) {
+                        el.value = parsed.middleName ? (parsed.firstName + ' ' + parsed.middleName) : parsed.firstName;
+                        hide('err-firstName');
+                        markAutofilledField(el);
+                        filled.push(parsed.middleName ? 'First & Middle Name' : 'First Name');
+                    }
                 }
                 if (parsed.lastName) {
                     const el = document.getElementById('lastName');
-                    if (el) { el.value = parsed.lastName; hide('err-lastName'); filled.push('Last Name'); }
+                    if (el) { el.value = parsed.lastName; hide('err-lastName'); markAutofilledField(el); filled.push('Last Name'); }
                 }
                 if (parsed.birthDate) {
                     const el = document.getElementById('birthDate');
-                    if (el) { el.value = parsed.birthDate; hide('err-birthDate'); filled.push('Birth Date'); }
+                    if (el) { el.value = parsed.birthDate; hide('err-birthDate'); markAutofilledField(el); filled.push('Birth Date'); }
                 }
                 if (parsed.gender === 'Male' || parsed.gender === 'Female') {
                     selectGender(parsed.gender);
@@ -456,30 +475,49 @@
                 }
                 if (parsed.address) {
                     const el = document.getElementById('address');
-                    if (el) { el.value = parsed.address; hide('err-address'); filled.push('Address'); }
+                    if (el) { el.value = parsed.address; hide('err-address'); markAutofilledField(el); filled.push('Address'); }
                 }
                 if (parsed.idNumber) {
                     if (parsed.idType === 'PWD ID') {
                         setToggle('pwd', true);
                         const pEl = document.getElementById('pwdIdUri');
-                        if (pEl) pEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber;
+                        if (pEl) { pEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber; markAutofilledField(pEl); }
                         filled.push('PWD ID #');
                     } else if (parsed.idType === 'Senior Citizen ID') {
                         setToggle('senior', true);
                         const sEl = document.getElementById('seniorIdUri');
-                        if (sEl) sEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber;
+                        if (sEl) { sEl.value = parsed.idNumber.replace(/\D/g, '') || parsed.idNumber; markAutofilledField(sEl); }
                         filled.push('Senior ID #');
                     }
                 }
                 if (banner) {
                     banner.classList.add('is-visible');
+                    const safeEsc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                    const thumbHtml = previewDataUrl ? `<img class="ca-id-scan-thumb" src="${previewDataUrl}" alt="Scanned ID preview">` : '';
+                    const rescanBtnHtml = rawFileRef ? `<button type="button" class="ca-id-rescan-link" id="caRescanIdBtn"><i class="bi bi-crop"></i> Re-crop / Rescan</button>` : '';
                     if (filled.length > 0) {
                         banner.classList.add('ca-id-scan-result--ok');
-                        banner.textContent = 'Detected ' + parsed.idType + (parsed.idNumber ? ' (' + parsed.idNumber + ')' : '')
-                            + '. Auto-filled: ' + filled.join(', ') + '. Please review and correct any field if needed.';
+                        banner.innerHTML = `<div class="ca-id-scan-preview-row">${thumbHtml}<div>`
+                            + `<div><strong>Detected ${safeEsc(parsed.idType)}</strong>${parsed.idNumber ? ' · ID #: <code>' + safeEsc(parsed.idNumber) + '</code>' : ''}</div>`
+                            + `<div>Auto-filled: <strong>${safeEsc(filled.join(', '))}</strong>. Highlighted fields were filled from your ID — please review &amp; edit if needed.</div>`
+                            + `${rescanBtnHtml}</div></div>`;
                     } else {
                         banner.classList.add('ca-id-scan-result--warn');
-                        banner.textContent = 'ID image enhanced, but text was hard to read automatically. Please try rotating/increasing contrast or enter your details manually.';
+                        banner.innerHTML = `<div class="ca-id-scan-preview-row">${thumbHtml}<div>`
+                            + `<div>ID image enhanced, but text was hard to read automatically. Try rotating/boosting contrast or enter your details manually.</div>`
+                            + `${rescanBtnHtml}</div></div>`;
+                    }
+                    const rescanBtn = document.getElementById('caRescanIdBtn');
+                    if (rescanBtn && rawFileRef) {
+                        rescanBtn.addEventListener('click', function() {
+                            CivilAccessDocScanner.openPreprocessor(rawFileRef, {
+                                ocrMode: true,
+                                confirmLabel: 'Enhance & Scan ID',
+                                onApply: function(enhancedFile, enhancedDataUrl) {
+                                    runRegistrationIdOcr(enhancedDataUrl || enhancedFile, enhancedDataUrl, rawFileRef);
+                                }
+                            });
+                        });
                     }
                 }
             })
