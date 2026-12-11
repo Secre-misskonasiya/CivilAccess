@@ -1113,6 +1113,28 @@
         if (e.target === this) closeTimeConflictModal();
     });
 
+    function getManilaTodayIso() {
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        } catch (e) {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+    }
+
+    function applyReservationDateMinGuard() {
+        const dateEl = document.getElementById('date');
+        if (dateEl) dateEl.setAttribute('min', getManilaTodayIso());
+    }
+
+    document.addEventListener('DOMContentLoaded', applyReservationDateMinGuard);
+    document.getElementById('createReservationModal')?.addEventListener('show.bs.modal', applyReservationDateMinGuard);
+
     function createReservation() {
         const reservation = {
             fullName: document.getElementById('fullName').value,
@@ -1126,6 +1148,11 @@
         
         if (!reservation.fullName || !reservation.date || !reservation.timeFrom || !reservation.timeTo) {
             showError('Missing Fields', 'Please fill in all required fields.');
+            return;
+        }
+
+        if (reservation.date < getManilaTodayIso()) {
+            showError('Invalid Date', 'Reservation date cannot be in the past.');
             return;
         }
         

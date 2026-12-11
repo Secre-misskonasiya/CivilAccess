@@ -1,10 +1,15 @@
 package com.example.demo.controller;
 
+import java.io.IOException;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,6 +30,8 @@ import com.example.demo.services.BlotterService;
 @Controller
 @RequestMapping("/requests-blotter")
 public class BlotterController {
+
+    private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
 
     private final BlotterService service;
     private final AdminUserServices adminUserService;
@@ -69,9 +76,17 @@ public class BlotterController {
     @PostMapping("/{id}/update")
     public String updateBlotter(@PathVariable Long id, 
                                @ModelAttribute Blotter updatedBlotter,
-                               Principal principal) {
+                               Principal principal,
+                               HttpServletResponse response) throws IOException {
         if (isArchived(principal)) return "redirect:/logout";
         if (isCaptain(principal)) return "redirect:/home";
+        if (updatedBlotter.getIncidentDate() != null
+                && updatedBlotter.getIncidentDate().isAfter(LocalDate.now(MANILA_ZONE))) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("Incident date cannot be in the future.");
+            return null;
+        }
         Blotter existing = service.getBlotterById(id);
         if (existing != null) {
             existing.setComplainantName(updatedBlotter.getComplainantName());
@@ -102,9 +117,18 @@ public class BlotterController {
     }
 
     @PostMapping("/submit")
-    public String submitBlotter(@ModelAttribute("newBlotter") Blotter blotter, Principal principal) {
+    public String submitBlotter(@ModelAttribute("newBlotter") Blotter blotter,
+                                Principal principal,
+                                HttpServletResponse response) throws IOException {
         if (isArchived(principal)) return "redirect:/logout";
         if (isCaptain(principal)) return "redirect:/home";
+        if (blotter.getIncidentDate() != null
+                && blotter.getIncidentDate().isAfter(LocalDate.now(MANILA_ZONE))) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.setContentType("text/plain;charset=UTF-8");
+            response.getWriter().write("Incident date cannot be in the future.");
+            return null;
+        }
         blotter.setStatus("INCOMING");
         blotter.setCreatedBy(getCurrentUserName(principal));
         blotter.setCreatedAt(LocalDateTime.now());

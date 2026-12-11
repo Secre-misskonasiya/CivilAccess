@@ -336,9 +336,20 @@
 
     /* ── Date helpers ── */
     const todayStr = () => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        } catch (e) {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
     };
+    const dateInputEl = document.getElementById('date');
+    if (dateInputEl) dateInputEl.setAttribute('min', todayStr());
     const parseLocalDate = (val) => {
         if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return null;
         const [y,m,d] = val.split('-').map(Number);
