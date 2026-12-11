@@ -298,6 +298,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261211a)}">
+<link rel="stylesheet" th:href="@{/css/phase4-tools.css(v=20261211b)}">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261211a)}" defer></script>
+<script th:src="@{/js/address-map-picker.js}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Accounts</title>
@@ -981,23 +987,9 @@
                         <small class="error-msg" id="role-error" style="color:#e74c3c;display:none;font-size:11px;">Role is required</small>
                     </div>
                     <div class="input-wrapper full-width">
-                        <label>Address</label>
-                        <div class="address-grid">
-                            <input type="text" id="edit-block" placeholder="Block #" maxlength="10" oninput="buildAddress()">
-                            <input type="text" id="edit-lot" placeholder="Lot #" maxlength="10" oninput="buildAddress()">
-                            <input type="text" id="edit-street" placeholder="Street Name" oninput="buildAddress()">
-                            <select id="edit-village" class="modal-select" onchange="buildAddress()">
-                                <option value="" disabled selected>Village</option>
-                                <option value="Lancaster Village 1">Lancaster Village 1</option>
-                                <option value="Lancaster Village 2">Lancaster Village 2</option>
-                                <option value="Lancaster Village 3">Lancaster Village 3</option>
-                                <option value="Lancaster Village 4">Lancaster Village 4</option>
-                                <option value="Lancaster Village 5">Lancaster Village 5</option>
-                            </select>
-                            <span class="address-suffix">San Sebastian, Kawit, Cavite (auto-appended)</span>
-                        </div>
-                        <input type="hidden" th:field="*{address}" id="edit-address">
-                        <small class="error-msg" id="address-error" style="color:#e74c3c;display:none;font-size:12px;">Please fill in all address fields</small>
+                        <label for="edit-address">Address</label>
+                        <input type="text" th:field="*{address}" id="edit-address" placeholder="House/Block/Lot No., Street, Subdivision, Brgy. San Sebastian, Kawit" required oninput="buildAddress()">
+                        <small class="error-msg" id="address-error" style="color:#e74c3c;display:none;font-size:12px;">Address is required</small>
                     </div>
                     <div class="modal-section-title">Account Credentials</div>
                     <div class="input-wrapper">
@@ -1189,7 +1181,6 @@
         <form id="residentForm" th:action="@{/residents/register}" method="post" enctype="multipart/form-data"
               onsubmit="handleResidentFormSubmit(event)">
             <input type="hidden" id="res-id" name="id">
-            <input type="hidden" id="res-address" name="address">
             <div class="modal-form-body">
                 <div class="modal-profile-row">
                     <div class="employee-id-area">
@@ -1216,22 +1207,9 @@
                     <div class="input-wrapper"><label>Mobile Number</label><input type="text" id="res-mobileNumber" name="mobileNumber" placeholder="09XXXXXXXXX" maxlength="11" oninput="enforcePhoneFormat(this)" required></div>
                     <div class="input-wrapper"><label>Email</label><input type="email" id="res-email" name="email" placeholder="Email address" required></div>
                     <div class="input-wrapper full-width">
-                        <label>Address</label>
-                        <div class="address-grid">
-                            <input type="text" id="res-block" placeholder="Block #" maxlength="10" oninput="buildResAddress()">
-                            <input type="text" id="res-lot" placeholder="Lot #" maxlength="10" oninput="buildResAddress()">
-                            <input type="text" id="res-street" placeholder="Street Name" oninput="buildResAddress()">
-                            <select id="res-village" class="modal-select" onchange="buildResAddress()">
-                                <option value="" disabled selected>Village</option>
-                                <option value="Lancaster Village 1">Lancaster Village 1</option>
-                                <option value="Lancaster Village 2">Lancaster Village 2</option>
-                                <option value="Lancaster Village 3">Lancaster Village 3</option>
-                                <option value="Lancaster Village 4">Lancaster Village 4</option>
-                                <option value="Lancaster Village 5">Lancaster Village 5</option>
-                            </select>
-                            <span class="address-suffix">San Sebastian, Kawit, Cavite (auto-appended)</span>
-                        </div>
-                        <small class="error-msg" id="res-address-error" style="color:#e74c3c;display:none;font-size:12px;">Please fill in all address fields</small>
+                        <label for="res-address">Address</label>
+                        <input type="text" id="res-address" name="address" placeholder="House/Block/Lot No., Street, Subdivision, Brgy. San Sebastian, Kawit" required oninput="buildResAddress()">
+                        <small class="error-msg" id="res-address-error" style="color:#e74c3c;display:none;font-size:12px;">Address is required</small>
                     </div>
                 </div>
                 <div class="modal-submit-row" style="margin-top:16px;">
@@ -1606,26 +1584,25 @@ function validatePhoneNumber(input) {
     updateFieldValidation(input, null, null, true);
 }
 
-// ─── Address builders ───────────────────────────────────────
+// ─── Address validation & Map Pin attachment ────────────────
 function buildAddress() {
-    const block = document.getElementById('edit-block').value.trim();
-    const lot = document.getElementById('edit-lot').value.trim();
-    const street = document.getElementById('edit-street').value.trim();
-    const village = document.getElementById('edit-village').value;
-    document.getElementById('edit-address').value = (block && lot && street && village)
-        ? `Block ${block} Lot ${lot} ${street}, ${village}, San Sebastian, Kawit, Cavite` : '';
-    if (block && lot && street && village) document.getElementById('address-error').style.display = 'none';
+    const val = (document.getElementById('edit-address')?.value || '').trim();
+    const err = document.getElementById('address-error');
+    if (err && val) err.style.display = 'none';
 }
 
 function buildResAddress() {
-    const block = document.getElementById('res-block').value.trim();
-    const lot = document.getElementById('res-lot').value.trim();
-    const street = document.getElementById('res-street').value.trim();
-    const village = document.getElementById('res-village').value;
-    document.getElementById('res-address').value = (block && lot && street && village)
-        ? `Block ${block} Lot ${lot} ${street}, ${village}, San Sebastian, Kawit, Cavite` : '';
-    if (block && lot && street && village) document.getElementById('res-address-error').style.display = 'none';
+    const val = (document.getElementById('res-address')?.value || '').trim();
+    const err = document.getElementById('res-address-error');
+    if (err && val) err.style.display = 'none';
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.CivilAccessAddressPicker) {
+        CivilAccessAddressPicker.attach({ inputId: 'edit-address' });
+        CivilAccessAddressPicker.attach({ inputId: 'res-address' });
+    }
+});
 
 // ─── Validation helpers ─────────────────────────────────────
 function updateFieldValidation(input, iconId, errorId, isValid) {
@@ -1699,10 +1676,8 @@ function openModal() {
     document.getElementById('password-actual').value = pwd;
     document.getElementById('edit-password-display').value = pwd;
     
-    ['edit-block','edit-lot','edit-street','edit-village'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
+    const editAddrEl = document.getElementById('edit-address');
+    if (editAddrEl) editAddrEl.value = '';
     resetProfilePreview();
     document.getElementById('removePhotoFlag').value = 'false';
     resetFormStyles();
@@ -1713,10 +1688,8 @@ function closeModal() {
     if (document.getElementById('sendPasswordModal').style.display === 'block') return;
     modal.style.display = "none";
     adminForm.reset();
-    ['edit-block','edit-lot','edit-street','edit-village'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-    });
+    const editAddrEl = document.getElementById('edit-address');
+    if (editAddrEl) editAddrEl.value = '';
     resetProfilePreview();
     document.getElementById('removePhotoFlag').value = 'false';
     resetFormStyles();
@@ -1750,17 +1723,7 @@ function openEditModal(id, employee, fName, lName, username, email, role, gender
     originalEmail = email || '';
     originalPhone = phone || '';
     
-    const addrStr = address || '';
-    const blockMatch = addrStr.match(/Block\s+(\S+)/i);
-    const lotMatch = addrStr.match(/Lot\s+(\S+)/i);
-    const villageMatch = addrStr.match(/(Lancaster Village \d)/i);
-    const streetMatch = addrStr.match(/Lot\s+\S+\s+(.+?),\s*Lancaster/i);
-    
-    document.getElementById('edit-block').value = blockMatch ? blockMatch[1] : '';
-    document.getElementById('edit-lot').value = lotMatch ? lotMatch[1] : '';
-    document.getElementById('edit-street').value = streetMatch ? streetMatch[1].trim() : '';
-    document.getElementById('edit-village').value = villageMatch ? villageMatch[1] : '';
-    document.getElementById('edit-address').value = addrStr;
+    document.getElementById('edit-address').value = address || '';
     document.getElementById("edit-gender").value = gender || '';
     document.getElementById("edit-birthDate").value = birth || '';
     document.getElementById("edit-birthDate").setAttribute('max', maxDateString);
@@ -2229,17 +2192,7 @@ function openEditResidentModal(id, resId, fName, lName, gender, bDate, phone, em
     document.getElementById("res-mobileNumber").value = phone || '09';
     document.getElementById("res-email").value = email;
     
-    const addrStr = addr || '';
-    const blockMatch = addrStr.match(/Block\s+(\S+)/i);
-    const lotMatch = addrStr.match(/Lot\s+(\S+)/i);
-    const villageMatch = addrStr.match(/(Lancaster Village \d)/i);
-    const streetMatch = addrStr.match(/Lot\s+\S+\s+(.+?),\s*Lancaster/i);
-    
-    document.getElementById('res-block').value = blockMatch ? blockMatch[1] : '';
-    document.getElementById('res-lot').value = lotMatch ? lotMatch[1] : '';
-    document.getElementById('res-street').value = streetMatch ? streetMatch[1].trim() : '';
-    document.getElementById('res-village').value = villageMatch ? villageMatch[1] : '';
-    document.getElementById('res-address').value = addrStr;
+    document.getElementById('res-address').value = addr || '';
     
     document.getElementById("residentModal").style.display = "block";
 }
