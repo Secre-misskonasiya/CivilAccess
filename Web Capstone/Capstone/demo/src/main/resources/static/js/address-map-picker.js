@@ -143,9 +143,10 @@
                 scrollWheelZoom: true
             }).setView(hasInit ? [initLat, initLng] : center, 16);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors',
-                maxZoom: 19
+                maxNativeZoom: 19,
+                maxZoom: 20
             }).addTo(pickerMap);
 
             if (global.CivilAccessMap) {
