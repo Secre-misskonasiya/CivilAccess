@@ -287,6 +287,143 @@
     }
 
     /* Budget */
+    .ai-quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 14px 4px;
+      background: #f9fbfa;
+      border-top: 1px solid #e6eeeb;
+    }
+    .ai-prompt-chip {
+      border: 1px solid #cde0d9;
+      background: #ffffff;
+      color: #2d4a44;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      white-space: nowrap;
+    }
+    .ai-prompt-chip:hover {
+      background: #2d4a44;
+      border-color: #2d4a44;
+      color: #ffffff;
+    }
+    .ai-new-chat-btn {
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+    .ai-new-chat-btn:hover { background: rgba(254, 215, 52, 0.25); border-color: #FED734; }
+    .ai-msg-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #e5ece9;
+    }
+    .ai-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid #cbd8d4;
+      background: #f8faf9;
+      color: #2d4a44;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .ai-copy-btn:hover { background: #2d4a44; color: #ffffff; border-color: #2d4a44; }
+    .ai-copy-btn.is-copied { background: #16a34a; color: #ffffff; border-color: #15803d; }
+    .ai-msg-heading { font-weight: 800; color: #1d3530; margin: 8px 0 4px; font-size: 13.5px; }
+    .ai-msg-list { margin: 4px 0 6px; padding-left: 18px; }
+    .ai-msg-list li { margin-bottom: 3px; line-height: 1.5; }
+    .ai-card-interactive {
+      width: 100%;
+      max-width: 100% !important;
+      background: #ffffff !important;
+      border: 1.5px solid #cde0d9 !important;
+      border-radius: 12px !important;
+      padding: 14px !important;
+    }
+    .ai-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .ai-card-field label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #4b5563;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .ai-card-field input {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 12.5px;
+      color: #111827;
+      box-sizing: border-box;
+    }
+    .ai-budget-impact {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+    }
+    .ai-budget-impact--ok   { background: #dcfce7; color: #166534; }
+    .ai-budget-impact--warn { background: #fee2e2; color: #991b1b; }
+    .ai-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #edf2f0;
+    }
+    .ai-act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #cbd8d4;
+      background: #ffffff;
+      color: #2d4a44;
+      cursor: pointer;
+    }
+    .ai-act-btn:hover { background: #eef5f2; }
+    .ai-act-btn--approve { background: #2d4a44; color: #ffffff; border-color: #2d4a44; }
+    .ai-act-btn--approve:hover { background: #1e3530; color: #FED734; }
+    @media (max-width: 640px) { .ai-card-grid { grid-template-columns: 1fr; } }
     .budget-card-inner {
         background-color: #f0faf5;
         border: 1px solid #b8ddd0;
@@ -814,6 +951,9 @@
         <div class="chatbot-header">
           <div class="chatbot-status-dot"></div>
           <i class="bi bi-robot"></i>&nbsp; AI Chatbot
+          <button type="button" class="ai-new-chat-btn" onclick="startNewChat()" title="Clear conversation and start fresh">
+            <i class="bi bi-plus-lg"></i> New Chat
+          </button>
         </div>
 
         <div class="chat-messages" id="chat-messages">
@@ -831,6 +971,20 @@
           </div>
         </div>
 
+        <div class="ai-quick-prompts" aria-label="Quick prompt suggestions">
+          <button type="button" class="ai-prompt-chip" onclick="useQuickPrompt('Suggest low-budget safety programs for Barangay San Sebastian')">
+            <i class="bi bi-shield-check"></i> Low-budget safety programs
+          </button>
+          <button type="button" class="ai-prompt-chip" onclick="useQuickPrompt('Plan a youth and senior citizen wellness event this month')">
+            <i class="bi bi-heart-pulse"></i> Youth/senior wellness event
+          </button>
+          <button type="button" class="ai-prompt-chip" onclick="useQuickPrompt('Prioritize programs for top incident hotspots in Barangay San Sebastian')">
+            <i class="bi bi-geo-alt"></i> Top incident hotspots
+          </button>
+          <button type="button" class="ai-prompt-chip" onclick="useQuickPrompt('Draft a barangay disaster preparedness and evacuation drill plan')">
+            <i class="bi bi-megaphone"></i> Disaster preparedness plan
+          </button>
+        </div>
         <div class="chat-input-area">
           <textarea class="chat-input" id="chat-input" placeholder="Ask the AI for program recommendations..." rows="1" aria-label="Message the AI assistant"></textarea>
           <button class="chat-send-btn" onclick="sendMessage()">
@@ -1275,23 +1429,225 @@
     return div.innerHTML;
   }
 
+  function getManilaTodayIso() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+    } catch (_) {
+      return new Date().toISOString().split('T')[0];
+    }
+  }
+
+  function enforceFutureDateMins() {
+    const today = getManilaTodayIso();
+    ['modal-event-date', 'view-program-date', 'ai-program-date-display', 'review-program-date'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('min', today);
+    });
+  }
+
+  function getAvailableBudgetNumber() {
+    const txt = (document.getElementById('total-budget-display')?.textContent || '0').replace(/[^0-9.]/g, '');
+    return parseFloat(txt) || 0;
+  }
+
+  function toCleanReportText(raw) {
+    if (!raw) return '';
+    return String(raw)
+      .replace(/\r\n/g, '\n')
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/__(.+?)__/g, '$1')
+      .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,;:!?]|$)/g, '$1$2')
+      .replace(/^\s*[\*\-]\s+/gm, '• ')
+      .replace(/\*/g, '')
+      .replace(/`+/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function copyReportText(btn, encodedText) {
+    const plain = decodeURIComponent(encodedText || '');
+    const finish = () => {
+      const orig = btn.innerHTML;
+      btn.classList.add('is-copied');
+      btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+      setTimeout(() => {
+        btn.classList.remove('is-copied');
+        btn.innerHTML = orig;
+      }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).then(finish).catch(() => fallbackCopy(plain, finish));
+    } else {
+      fallbackCopy(plain, finish);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    if (cb) cb();
+  }
+
+  function useQuickPrompt(promptText) {
+    const inp = document.getElementById('chat-input');
+    if (!inp) return;
+    inp.value = promptText;
+    sendMessage();
+  }
+
+  function startNewChat() {
+    const messages = document.getElementById('chat-messages');
+    const typing = document.getElementById('typing-indicator');
+    if (!messages) return;
+    Array.from(messages.children).forEach(child => {
+      if (child !== typing) child.remove();
+    });
+    const welcome = document.createElement('div');
+    welcome.className = 'd-flex flex-column align-items-start';
+    welcome.innerHTML = '<div class="chat-bubble-label">AI Assistant</div>'
+      + '<div class="chat-bubble ai">New planning session started. Pick a quick prompt below or tell me what barangay program you would like to plan!</div>';
+    messages.insertBefore(welcome, typing);
+    setCreateButtonEnabled(false);
+    _currentAIGeneratedProgram = null;
+    _currentAIPendingList = null;
+  }
+
   function formatMessageWithLineBreaks(message) {
       if (!message) return '';
-      
-      // First, escape HTML to prevent XSS
-      let escaped = escapeHtml(message);
-      
-      // Convert URLs to clickable links
-      escaped = escaped.replace(
-          /(https?:\/\/[^\s<]+)/g, 
-          '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#2d7a5f;text-decoration:underline;">$1</a>'
-      );
-      
-      // Convert line breaks to <br>
-      escaped = escaped.replace(/\n/g, '<br>');
-      
-      return escaped;
+      const lines = String(message).replace(/\r\n/g, '\n').split('\n');
+      let out = '';
+      let inList = false;
+
+      const formatInline = (line) => {
+          let s = escapeHtml(line);
+          // Convert **bold** before stripping any stray asterisks
+          s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+          s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+          s = s.replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,;:!?]|$)/g, '$1<em>$2</em>');
+          s = s.replace(/\*/g, '');
+          s = s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#2d7a5f;text-decoration:underline;">$1</a>');
+          return s;
+      };
+
+      lines.forEach(rawLine => {
+          const trimmed = rawLine.trim();
+          if (!trimmed) {
+              if (inList) { out += '</ul>'; inList = false; }
+              out += '<div style="height:6px;"></div>';
+              return;
+          }
+          if (/^#{1,6}\s+/.test(trimmed)) {
+              if (inList) { out += '</ul>'; inList = false; }
+              out += '<div class="ai-msg-heading">' + formatInline(trimmed.replace(/^#{1,6}\s+/, '')) + '</div>';
+              return;
+          }
+          if (/^[\*\-•]\s+/.test(trimmed)) {
+              if (!inList) { out += '<ul class="ai-msg-list">'; inList = true; }
+              out += '<li>' + formatInline(trimmed.replace(/^[\*\-•]\s+/, '')) + '</li>';
+              return;
+          }
+          if (inList) { out += '</ul>'; inList = false; }
+          out += '<div style="margin-bottom:4px;line-height:1.55;">' + formatInline(trimmed) + '</div>';
+      });
+      if (inList) out += '</ul>';
+      return out;
   }
+
+  function updateCardBudgetImpact(cardId) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+    const cost = parseFloat(card.querySelector('[data-field="budget"]')?.value || '0') || 0;
+    const avail = getAvailableBudgetNumber();
+    const badge = card.querySelector('.ai-budget-impact');
+    if (!badge) return;
+    if (avail <= 0) {
+      badge.className = 'ai-budget-impact ai-budget-impact--ok';
+      badge.innerHTML = `<i class="bi bi-wallet2"></i> Est. Cost: ₱${cost.toLocaleString()}`;
+    } else if (cost <= avail) {
+      const rem = avail - cost;
+      badge.className = 'ai-budget-impact ai-budget-impact--ok';
+      badge.innerHTML = `<i class="bi bi-check-circle-fill"></i> Within budget · ₱${rem.toLocaleString()} remaining after`;
+    } else {
+      const over = cost - avail;
+      badge.className = 'ai-budget-impact ai-budget-impact--warn';
+      badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${over.toLocaleString()}`;
+    }
+  }
+
+  function syncCardEditsToCurrent(cardId) {
+    const card = document.getElementById(cardId);
+    if (!card || !_currentAIGeneratedProgram) return;
+    _currentAIGeneratedProgram.programName    = (card.querySelector('[data-field="name"]')?.value || '').trim();
+    _currentAIGeneratedProgram.programDate    = (card.querySelector('[data-field="date"]')?.value || '').trim();
+    _currentAIGeneratedProgram.program_place  = (card.querySelector('[data-field="place"]')?.value || '').trim();
+    _currentAIGeneratedProgram.program_budget = parseInt(card.querySelector('[data-field="budget"]')?.value || '0', 10) || 0;
+  }
+
+  async function quickApproveAICard(cardId, btn) {
+    syncCardEditsToCurrent(cardId);
+    const prog = _currentAIGeneratedProgram;
+    if (!prog || !prog.programName) { alert('Please enter a program title.'); return; }
+    const today = getManilaTodayIso();
+    if (!prog.programDate) { alert('Please select a date for this program.'); return; }
+    if (prog.programDate < today) { alert('Cannot schedule an event on a past date. Please pick today or a future date.'); return; }
+
+    btn.disabled = true;
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving…';
+    try {
+      const res = await fetch('/api/calendar/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          notes: prog.programName,
+          description: toCleanReportText(prog.notes || ''),
+          eventDate: prog.programDate,
+          startTime: prog.programTime || '09:00',
+          endTime: prog.programEndTime || '12:00',
+          location: prog.program_place || 'Barangay Hall',
+          budget: prog.program_budget || 0,
+          programId: 1
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || data.message || 'Could not add program to calendar.');
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        return;
+      }
+      btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Added to Calendar';
+      btn.style.background = '#16a34a';
+      btn.style.borderColor = '#15803d';
+      if (typeof loadSuggestedPrograms === 'function') loadSuggestedPrograms();
+      if (typeof loadBudget === 'function') loadBudget();
+    } catch (e) {
+      alert('Network error adding program to calendar.');
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+
+  function refineProgramWithAI(cardId) {
+    syncCardEditsToCurrent(cardId);
+    const name = (_currentAIGeneratedProgram && _currentAIGeneratedProgram.programName) || 'this program';
+    const inp = document.getElementById('chat-input');
+    if (inp) {
+      inp.value = `Please refine "${name}" — adjust the budget breakdown and schedule: `;
+      inp.focus();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', enforceFutureDateMins);
 
   function formatUserMessage(message) {
     if (!message) return '';
@@ -1352,7 +1708,10 @@
       if (response.ok) {
         const data = await response.json();
         const formattedMessage = formatMessageWithLineBreaks(data.message);
-        let chatHTML = `<div class="chat-bubble-label">AI Assistant</div><div class="chat-bubble ai">${formattedMessage}</div>`;
+        const cleanCopy = encodeURIComponent(toCleanReportText(data.message || ''));
+        let chatHTML = `<div class="chat-bubble-label">AI Assistant</div><div class="chat-bubble ai">${formattedMessage}`
+          + (data.message ? `<div class="ai-msg-toolbar"><button type="button" class="ai-copy-btn" onclick="copyReportText(this, '${cleanCopy}')"><i class="bi bi-clipboard"></i> Copy Report</button></div>` : '')
+          + `</div>`;
 
         // ── Multi-program annual plan ──────────────────────────────────────────
         if (data.pendingList && data.pendingList.length > 0) {
@@ -1417,18 +1776,42 @@
                 };
 
                 setCreateButtonEnabled(true);
+                const cardId = 'ai-card-' + Date.now();
+                const minDate = getManilaTodayIso();
+                const safeDate = (data.pending.programDate && data.pending.programDate >= minDate) ? data.pending.programDate : minDate;
+                _currentAIGeneratedProgram.programDate = safeDate;
+                const availBud = getAvailableBudgetNumber();
+                const estBud = data.pending.program_budget || 0;
+                const withinBud = availBud <= 0 || estBud <= availBud;
+                const impactHtml = availBud <= 0
+                    ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-wallet2"></i> Est. Cost: ₱${estBud.toLocaleString()}</div>`
+                    : (withinBud
+                        ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-check-circle-fill"></i> Within budget · ₱${(availBud - estBud).toLocaleString()} remaining after</div>`
+                        : `<div class="ai-budget-impact ai-budget-impact--warn"><i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${(estBud - availBud).toLocaleString()}</div>`);
+
+                const cardReportText = encodeURIComponent(toCleanReportText(
+                    `Program: ${data.pending.programName}\nDate: ${safeDate}\nTime: ${formatTime(data.pending.programTime)}\nLocation: ${data.pending.program_place}\nEstimated Budget: PHP ${estBud.toLocaleString()}\n\n${budgetBreakdown ? 'Budget Breakdown:\n' + budgetBreakdown + '\n\n' : ''}${aiNotes ? 'Notes:\n' + aiNotes : ''}`
+                ));
 
                 chatHTML += `
-                    <div class="chat-bubble ai mt-2">
-                        <strong style="color:#2d4a44;"><i class="bi bi-clipboard-data"></i> Program Suggestion Ready</strong><br><br>
-                        <i class="bi bi-tag"></i> <b>Name:</b> ${escapeHtml(data.pending.programName)}<br>
-                        <i class="bi bi-calendar3"></i> <b>Date:</b> ${escapeHtml(data.pending.programDate || 'TBD')}<br>
-                        <i class="bi bi-clock"></i> <b>Time:</b> ${formatTime(data.pending.programTime)}<br>
-                        <i class="bi bi-geo-alt"></i> <b>Location:</b> ${escapeHtml(data.pending.program_place)}<br>
-                        <i class="bi bi-cash-coin"></i> <b>Est. Budget:</b> ₱${(data.pending.program_budget || 0).toLocaleString()}
+                    <div class="chat-bubble ai mt-2 ai-card-interactive" id="${cardId}">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <strong style="color:#2d4a44;font-size:13.5px;"><i class="bi bi-clipboard-data"></i> Interactive Program Card</strong>
+                            <button type="button" class="ai-copy-btn" onclick="copyReportText(this, '${cardReportText}')"><i class="bi bi-clipboard"></i> Copy Report</button>
+                        </div>
+                        ${impactHtml}
+                        <div class="ai-card-grid">
+                            <div class="ai-card-field"><label>Program Title</label><input type="text" data-field="name" value="${escapeHtml(data.pending.programName)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
+                            <div class="ai-card-field"><label>Event Date</label><input type="date" data-field="date" min="${minDate}" value="${escapeHtml(safeDate)}" onchange="syncCardEditsToCurrent('${cardId}')"></div>
+                            <div class="ai-card-field"><label>Venue / Location</label><input type="text" data-field="place" value="${escapeHtml(data.pending.program_place)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
+                            <div class="ai-card-field"><label>Estimated Budget (&#8369;)</label><input type="number" data-field="budget" min="0" value="${estBud}" oninput="syncCardEditsToCurrent('${cardId}'); updateCardBudgetImpact('${cardId}');"></div>
+                        </div>
                         ${budgetBreakdown ? `<div class="ai-notes-block"><strong><i class="bi bi-receipt"></i> Budget Breakdown</strong>${formatMessageWithLineBreaks(budgetBreakdown)}</div>` : ''}
-                        ${aiNotes ? `<div class="ai-notes-block"><strong><i class="bi bi-journal-text"></i> Notes</strong>${formatMessageWithLineBreaks(aiNotes)}</div>` : ''}
-                        <br><small style="color:#888;">Click the <strong>Create</strong> button to save this program.</small>
+                        <div class="ai-card-actions">
+                            <button type="button" class="ai-act-btn ai-act-btn--approve" onclick="quickApproveAICard('${cardId}', this)"><i class="bi bi-calendar-check-fill"></i> Approve &amp; Add to Calendar</button>
+                            <button type="button" class="ai-act-btn" onclick="syncCardEditsToCurrent('${cardId}'); openAICreateModal();"><i class="bi bi-pencil-square"></i> Edit &amp; Customize</button>
+                            <button type="button" class="ai-act-btn" onclick="refineProgramWithAI('${cardId}')"><i class="bi bi-stars"></i> Ask AI to Refine</button>
+                        </div>
                     </div>`;
             }
 

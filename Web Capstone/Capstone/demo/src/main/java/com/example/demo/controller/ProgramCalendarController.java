@@ -2,7 +2,9 @@ package com.example.demo.controller;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -43,6 +45,8 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/api/calendar")
 public class ProgramCalendarController {
+
+    private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
 
     private final ProgramCalendarService calendarService;
     private final ProgramBudgetService budgetService;
@@ -417,8 +421,18 @@ public class ProgramCalendarController {
             program.setProgramName((String) programData.getOrDefault("programName", "Community Program"));
 
             String programDateStr = (String) programData.get("programDate");
-            if (programDateStr != null && !programDateStr.isEmpty()) {
-                program.setProgramDate(programDateStr);
+            if (programDateStr != null && !programDateStr.isBlank()) {
+                try {
+                    LocalDate parsedDate = LocalDate.parse(programDateStr.trim());
+                    if (parsedDate.isBefore(LocalDate.now(MANILA_ZONE))) {
+                        return ResponseEntity.badRequest().body(Map.of(
+                            "error", "Cannot schedule a program on a past date. Please select today or a future date."
+                        ));
+                    }
+                } catch (DateTimeParseException ignored) {
+                    // Allow non-ISO placeholder like "TBD"
+                }
+                program.setProgramDate(programDateStr.trim());
             }
 
             program.setProgram_place((String) programData.getOrDefault("program_place", "TBD"));
@@ -610,10 +624,15 @@ public class ProgramCalendarController {
             @RequestBody ProgramCalendar event,
             HttpServletRequest request) {
 
-        LocalDate today = LocalDate.now();
-        if (event.getEventDate() != null && event.getEventDate().isBefore(today)) {
+        LocalDate today = LocalDate.now(MANILA_ZONE);
+        if (event.getEventDate() == null) {
             return ResponseEntity.badRequest().body(Map.of(
-                "error", "Cannot add events on past dates. Please select a future or today's date."
+                "error", "Event date is required."
+            ));
+        }
+        if (event.getEventDate().isBefore(today)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "error", "Cannot add events on past dates. Please select today or a future date."
             ));
         }
 
