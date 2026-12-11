@@ -143,14 +143,15 @@
                 scrollWheelZoom: true
             }).setView(hasInit ? [initLat, initLng] : center, 16);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors',
-                maxZoom: 19
+                maxNativeZoom: 19,
+                maxZoom: 20
             }).addTo(pickerMap);
 
             if (global.CivilAccessMap) {
                 global.CivilAccessMap.applySanSebastianLock(pickerMap, hasInit ? { includePoint: [initLat, initLng] } : {});
-                pickerLocControl = global.CivilAccessMap.attachUserLocationControl(pickerMap, { autoLocate: false });
+                pickerLocControl = global.CivilAccessMap.attachUserLocationControl(pickerMap, { autoLocate: true });
             }
 
             if (hasInit) {
@@ -171,11 +172,14 @@
         navigator.geolocation.getCurrentPosition(
             function (pos) {
                 setPickerPin(pos.coords.latitude, pos.coords.longitude, true);
+                if (pickerLocControl && typeof pickerLocControl.locate === 'function') {
+                    pickerLocControl.locate(false);
+                }
             },
             function () {
                 if (previewEl) previewEl.innerHTML = '<span style="color:#b91c1c;">Could not retrieve GPS location. Please tap directly on the map.</span>';
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
         );
     }
 
@@ -246,7 +250,7 @@
                         : 'Unable to get GPS fix — use "Pin on Map".';
                 }
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
         );
     }
 

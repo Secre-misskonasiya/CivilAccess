@@ -1644,9 +1644,26 @@
     });
   }
 
+  function getManilaTodayIso() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+    } catch (_) {
+      return new Date().toISOString().split('T')[0];
+    }
+  }
+
   function openAddEventModalWithDate() {
-    if (currentSelectedDate) {
-        document.getElementById('eventDate').value = currentSelectedDate;
+    const today = getManilaTodayIso();
+    const dateInput = document.getElementById('eventDate');
+    if (dateInput) {
+        dateInput.setAttribute('min', today);
+        if (currentSelectedDate && currentSelectedDate >= today) {
+            dateInput.value = currentSelectedDate;
+        } else {
+            dateInput.value = today;
+        }
     }
     closeViewEventsModal();
     openAddEventModal();
@@ -1658,9 +1675,13 @@
   }
 
   function openAddEventModal() {
-    const today = new Date().toISOString().split('T')[0];
-    if (!document.getElementById('eventDate').value) {
-        document.getElementById('eventDate').value = today;
+    const today = getManilaTodayIso();
+    const dateInput = document.getElementById('eventDate');
+    if (dateInput) {
+        dateInput.setAttribute('min', today);
+        if (!dateInput.value || dateInput.value < today) {
+            dateInput.value = today;
+        }
     }
     document.getElementById('eventName').value = '';
     document.getElementById('startTime').value = '09:00';
@@ -1705,14 +1726,10 @@
         return;
     }
     
-    // Validate date (cannot be past)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selectedDate = new Date(eventDate);
-    selectedDate.setHours(0, 0, 0, 0);
-    
-    if (selectedDate < today) {
-        showError('Cannot add events on past dates. Please select a future or today\'s date.');
+    // Validate date (cannot be past in Asia/Manila)
+    const todayIso = getManilaTodayIso();
+    if (eventDate < todayIso) {
+        showError('Cannot add events on past dates. Please select today or a future date.');
         return;
     }
 
@@ -2163,7 +2180,11 @@
     // Load budget and events in parallel instead of serially
     Promise.all([loadCurrentBudget(), loadEvents()]);
     // Update budget display when date changes
-    document.getElementById('eventDate').addEventListener('change', updateMaxBudgetDisplay);
+    const eventDateEl = document.getElementById('eventDate');
+    if (eventDateEl) {
+        eventDateEl.setAttribute('min', getManilaTodayIso());
+        eventDateEl.addEventListener('change', updateMaxBudgetDisplay);
+    }
   });
 
 </script>

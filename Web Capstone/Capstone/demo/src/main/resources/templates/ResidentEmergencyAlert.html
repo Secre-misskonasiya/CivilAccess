@@ -10,9 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
+  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261211a)}">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
+  <script th:src="@{/js/barangay-map.js(v=20261211a)}" defer></script>
 <link rel="stylesheet" th:href="@{/css/sidebar2.css}">   
 
   <style>
@@ -200,13 +200,13 @@
     .overlay.open { display: flex; }
     .modal-box {
       background: var(--card); border-radius: 16px;
-      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
       box-shadow: 0 24px 60px rgba(0,0,0,.3);
       animation: popIn .25s ease both;
       transition: max-width .2s ease;
     }
     .modal-box.has-map {
-      max-width: 960px;
+      max-width: 1080px;
     }
     @keyframes popIn {
       from { opacity:0; transform:scale(.95) translateY(10px); }
@@ -214,18 +214,18 @@
     }
     .modal-top {
       background: var(--brand-dark); border-bottom: 3px solid var(--gold);
-      padding: 14px 18px;
+      padding: 16px 22px;
       display: flex; align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 10;
     }
-    .modal-top h2 { font-family: var(--font-h); font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
-    .modal-x { background: none; border: none; color: rgba(255,255,255,.65); font-size: 22px; cursor: pointer; line-height: 1; }
+    .modal-top h2 { font-family: var(--font-h); font-size: 17px; font-weight: 700; color: #fff; margin: 0; }
+    .modal-x { background: none; border: none; color: rgba(255,255,255,.75); font-size: 24px; cursor: pointer; line-height: 1; }
     .modal-x:hover { color: #fff; }
-    .modal-body-custom { padding: 20px; }
+    .modal-body-custom { padding: 24px; }
     .modal-alert-split {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-      gap: 20px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 24px;
       align-items: stretch;
     }
     .modal-alert-left {
@@ -239,20 +239,20 @@
       min-width: 0;
     }
     .modal-alert-msg {
-      font-size: 14px;
-      line-height: 1.6;
+      font-size: 15px;
+      line-height: 1.68;
       white-space: pre-wrap;
       word-break: break-word;
       background: #f8faf9;
-      border: 1px solid #e4ece9;
+      border: 1px solid #e2ece8;
       border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      max-height: 300px;
+      padding: 15px 17px;
+      margin-bottom: 14px;
+      max-height: 340px;
       overflow-y: auto;
     }
-    .modal-location { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 10px 12px; background: #eef5f2; border-radius: 8px; font-size: 13px; color: #2d4a44; font-weight: 600; }
-    .modal-map { width: 100%; flex: 1; min-height: 410px; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+    .modal-location { display: flex; align-items: center; gap: 7px; margin: 4px 0 10px; padding: 11px 14px; background: #eef5f2; border-radius: 9px; font-size: 14px; color: #2d4a44; font-weight: 600; }
+    .modal-map { width: 100%; flex: 1; min-height: 430px; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
     .modal-footer-custom { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
     .btn-close-m { padding: 8px 24px; background: var(--brand-dark); color: #fff; border: none; border-radius: 40px; font-family: var(--font-h); font-weight: 600; font-size: 13px; cursor: pointer; }
     .btn-close-m:hover { background: var(--brand-mid); }
@@ -551,6 +551,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (hasLocation) {
       setTimeout(() => {
+        if (window._resEvacRouteControl) { window._resEvacRouteControl.destroy(); window._resEvacRouteControl = null; }
         if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
         if (currentMap) currentMap.remove();
         const mapContainer = document.getElementById('modalMap');
@@ -573,6 +574,45 @@ document.addEventListener('DOMContentLoaded', function () {
             .bindPopup(`<b>${escapeHtml(title)}</b>${isEvac ? '<br><small>Evacuation Center</small>' : ''}`).openPopup();
           if (window.CivilAccessMap) {
             currentLocControl = CivilAccessMap.attachUserLocationControl(map, { autoLocate: isEvac });
+            if (isEvac && typeof CivilAccessMap.attachEvacuationRouting === 'function') {
+              const evacDests = [{
+                name: location || title || 'Barangay Hall Evacuation Center',
+                lat: latitude,
+                lng: longitude,
+                address: location || ''
+              }];
+              // Gather any other active evacuation centers rendered on the page for "Nearest Center" routing
+              document.querySelectorAll('.alert-card[data-type]').forEach(card => {
+                const cType = (card.getAttribute('data-type') || '').toLowerCase();
+                if (!cType.includes('evac')) return;
+                const cLat = parseFloat(card.getAttribute('data-latitude'));
+                const cLng = parseFloat(card.getAttribute('data-longitude'));
+                if (!cLat || !cLng || isNaN(cLat) || isNaN(cLng)) return;
+                const exists = evacDests.some(d => Math.abs(d.lat - cLat) < 0.0003 && Math.abs(d.lng - cLng) < 0.0003);
+                if (!exists) {
+                  evacDests.push({
+                    name: card.getAttribute('data-location') || card.getAttribute('data-title') || 'Evacuation Center',
+                    lat: cLat,
+                    lng: cLng,
+                    address: card.getAttribute('data-location') || ''
+                  });
+                }
+              });
+              if (!evacDests.some(d => Math.abs(d.lat - 14.4165) < 0.0005 && Math.abs(d.lng - 120.8950) < 0.0005)) {
+                evacDests.push({
+                  name: 'Barangay Hall - Evacuation Center',
+                  lat: 14.4165,
+                  lng: 120.8950,
+                  address: 'Barangay Hall, Brgy. San Sebastian, Kawit'
+                });
+              }
+              window._resEvacRouteControl = CivilAccessMap.attachEvacuationRouting(map, {
+                destinations: evacDests,
+                selectedIndex: 0,
+                locControl: currentLocControl,
+                panelContainer: mapContainer.parentNode
+              });
+            }
           }
           map.invalidateSize();
           currentMap = map;
@@ -584,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function closeModal() {
     document.getElementById('overlay').classList.remove('open');
     document.body.style.overflow = '';
+    if (window._resEvacRouteControl) { window._resEvacRouteControl.destroy(); window._resEvacRouteControl = null; }
     if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
     if (currentMap) { currentMap.remove(); currentMap = null; }
   }

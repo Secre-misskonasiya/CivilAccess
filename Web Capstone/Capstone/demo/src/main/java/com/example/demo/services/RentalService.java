@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.Principal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class RentalService {
 
+    private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
     private static final long OVERDUE_SYNC_INTERVAL_MS = 60_000L;
     private final AtomicLong lastOverdueSyncMs = new AtomicLong(0L);
 
@@ -94,10 +96,15 @@ public class RentalService {
             throw new IllegalArgumentException("Renter name is required");
         if (rental.getQuantity() == null || rental.getQuantity() <= 0)
             throw new IllegalArgumentException("Quantity must be greater than 0");
+        LocalDate today = LocalDate.now(MANILA_ZONE);
+        if (rental.getRentalDate() != null && rental.getRentalDate().isBefore(today))
+            throw new IllegalArgumentException("Rental date cannot be in the past");
         if (rental.getExpectedReturnDate() == null)
             throw new IllegalArgumentException("Expected return date is required");
-        if (rental.getExpectedReturnDate().isBefore(LocalDate.now()))
+        if (rental.getExpectedReturnDate().isBefore(today))
             throw new IllegalArgumentException("Expected return date cannot be in the past");
+        if (rental.getRentalDate() != null && rental.getExpectedReturnDate().isBefore(rental.getRentalDate()))
+            throw new IllegalArgumentException("Expected return date cannot be before the rental date");
         
         rental.calculateTotalPrice();
         if (rental.getStatus() == null) {

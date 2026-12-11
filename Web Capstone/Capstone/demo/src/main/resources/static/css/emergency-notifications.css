@@ -35,23 +35,25 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 9px 18px;
-    font-family: Arial, sans-serif;
+    padding: 8px 18px;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 13px;
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-    animation: caSlideDownBar 0.25s ease-out;
+    color: #f8fafc;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.24);
+    backdrop-filter: blur(8px);
+    animation: caSlideDownBar 0.22s ease-out;
 }
 
 .ca-alert-bar--sos {
-    background: linear-gradient(90deg, #991b1b 0%, #c62828 50%, #991b1b 100%);
-    border-bottom: 2px solid #FED734;
+    background: linear-gradient(90deg, #2c1218 0%, #581822 55%, #38131a 100%);
+    border-left: 4px solid #ef4444;
+    border-bottom: 1px solid rgba(248, 113, 113, 0.3);
 }
 
 .ca-alert-bar--evac {
-    background: linear-gradient(90deg, #7c1313 0%, #b71c1c 100%);
-    border-top: 3px solid #FED734;
-    border-bottom: 2px solid rgba(254, 215, 52, 0.85);
+    background: linear-gradient(90deg, #162e29 0%, #1f423b 60%, #193630 100%);
+    border-left: 4px solid #f59e0b;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.28);
 }
 
 .ca-alert-bar__left {
@@ -63,12 +65,16 @@
 }
 
 .ca-alert-bar__dot {
-    width: 11px;
-    height: 11px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: #FED734;
+    background: #ef4444;
     flex-shrink: 0;
-    animation: caAlertPulse 1.3s ease-in-out infinite;
+    animation: caAlertPulse 1.6s ease-in-out infinite;
+}
+
+.ca-alert-bar--evac .ca-alert-bar__dot {
+    background: #f59e0b;
 }
 
 .ca-alert-bar__text {
@@ -77,19 +83,27 @@
     gap: 8px;
     flex-wrap: wrap;
     min-width: 0;
-    line-height: 1.35;
+    line-height: 1.38;
+    color: #f1f5f9;
 }
 
 .ca-alert-bar__badge {
-    background: #FED734;
-    color: #1f2937;
-    padding: 2px 8px;
-    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.22);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    padding: 2px 9px;
+    border-radius: 6px;
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.45px;
     text-transform: uppercase;
     flex-shrink: 0;
+}
+
+.ca-alert-bar--evac .ca-alert-bar__badge {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.5);
 }
 
 .ca-alert-bar__actions {
@@ -100,24 +114,35 @@
 }
 
 .ca-alert-bar__btn {
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    padding: 4px 11px;
-    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    padding: 4px 12px;
+    border-radius: 7px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     text-decoration: none;
     white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
 }
 
 .ca-alert-bar__btn:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
     color: #ffffff;
 }
 
 .ca-alert-bar__btn--primary {
+    background: rgba(255, 255, 255, 0.94);
+    color: #1e293b;
+    border-color: transparent;
+}
+
+.ca-alert-bar__btn--primary:hover {
+    background: #ffffff;
+    color: #0f172a;
+}
     background: #FED734;
     color: #1e322f;
     border-color: #FED734;

@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,8 @@ import java.util.Optional;
 
 @Service
 public class ReservationService {
+
+    private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
 
     @Autowired
     private ReservationRepository reservationRepository;
@@ -84,8 +87,8 @@ public class ReservationService {
         if (reservation.getDate() == null) {
             throw new IllegalArgumentException("Reservation date is required");
         }
-        if (reservation.getDate().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Cannot reserve a past date");
+        if (reservation.getDate().isBefore(LocalDate.now(MANILA_ZONE))) {
+            throw new IllegalArgumentException("Reservation date cannot be in the past");
         }
         if (reservation.getTimeFrom() == null || reservation.getTimeFrom().trim().isEmpty()) {
             throw new IllegalArgumentException("Start time is required");

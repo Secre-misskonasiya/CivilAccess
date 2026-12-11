@@ -418,9 +418,22 @@
 
     /* ── Date helpers — mirrors date helpers in RentalScreen ── */
     const todayStr = () => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        } catch (e) {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
     };
+    const rentalDateEl = document.getElementById('rentalDate');
+    const expectedReturnEl = document.getElementById('expectedReturn');
+    if (rentalDateEl) rentalDateEl.setAttribute('min', todayStr());
+    if (expectedReturnEl) expectedReturnEl.setAttribute('min', todayStr());
     const parseLocalDate = (val) => {
         if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return null;
         const [y,m,d] = val.split('-').map(Number);
@@ -518,8 +531,13 @@
         const err = validateRentalDate(val);
         if (err) { showErr('rentalDate', true, err); showHint('rentalDate', false); }
         else      { showErr('rentalDate', false); showHint('rentalDate', true); }
+        const retEl = document.getElementById('expectedReturn');
+        const today = todayStr();
+        if (retEl) {
+            retEl.setAttribute('min', val && val > today ? val : today);
+        }
         // re-validate return date if already set
-        const ret = document.getElementById('expectedReturn').value;
+        const ret = retEl ? retEl.value : '';
         if (ret) onReturnDateChange(ret);
         recalcTotal();
     }

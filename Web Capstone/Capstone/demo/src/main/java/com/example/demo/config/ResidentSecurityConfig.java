@@ -1,7 +1,10 @@
 package com.example.demo.config; // ← adjust if needed
 
 import java.io.IOException;
+import java.util.Optional;
+import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +12,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+
+import com.example.demo.model.ResidentUser;
+import com.example.demo.repository.ResidentUserRepository;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -22,6 +28,58 @@ import jakarta.servlet.http.HttpSession;
 @Configuration
 @EnableWebSecurity
 public class ResidentSecurityConfig {
+
+    @Autowired
+    private ResidentUserRepository residentUserRepository;
+
+    private static final long VERIFICATION_REFRESH_MS = 15_000L;
+
+    private boolean isRestrictedForUnverified(String uri) {
+        if (uri == null) return false;
+        return uri.equals("/resident/safety-reports")
+                || uri.startsWith("/resident/safety-reports/")
+                || uri.equals("/resident/my-requests")
+                || uri.startsWith("/resident/documents/")
+                || uri.startsWith("/resident/reservations/")
+                || uri.startsWith("/resident/rentals/")
+                || uri.equals("/resident/contact")
+                || uri.startsWith("/resident/contact/")
+                || uri.startsWith("/api/resident/contact-requests");
+    }
+
+    private boolean isResidentVerified(HttpSession session) {
+        if (session == null) return false;
+        if ("ADMIN_AS_RESIDENT".equals(session.getAttribute("userType"))
+                || session.getAttribute("adminAsResidentId") != null) {
+            session.setAttribute("residentVerified", true);
+            return true;
+        }
+        Object residentIdObj = session.getAttribute("residentId");
+        Object statusObj = session.getAttribute("residentStatus");
+        Object checkedAtObj = session.getAttribute("residentStatusCheckedAt");
+        long now = System.currentTimeMillis();
+        boolean needsRefresh = (statusObj == null)
+                || !(checkedAtObj instanceof Long)
+                || (now - (Long) checkedAtObj) >= VERIFICATION_REFRESH_MS;
+
+        if (needsRefresh && residentIdObj != null) {
+            try {
+                Optional<ResidentUser> opt = residentUserRepository.findById(UUID.fromString(residentIdObj.toString()));
+                if (opt.isPresent()) {
+                    statusObj = opt.get().getAccount_status();
+                    session.setAttribute("residentStatus", statusObj);
+                    session.setAttribute("resident", opt.get());
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Non-UUID session ID; fall back to existing session attribute
+            }
+            session.setAttribute("residentStatusCheckedAt", now);
+        }
+
+        boolean verified = statusObj != null && "VERIFIED".equalsIgnoreCase(statusObj.toString().trim());
+        session.setAttribute("residentVerified", verified);
+        return verified;
+    }
 
     // ─────────────────────────────────────────────────────────
     // Spring Security chain — keeps Spring out of resident routes
@@ -109,6 +167,23 @@ public class ResidentSecurityConfig {
                         response.getWriter().write("{\"error\":\"Unauthorized\"}");
                     } else {
                         response.sendRedirect(request.getContextPath() + "/resident-login");
+                    }
+                    return;
+                }
+
+                // Enforce account verification restrictions (mirrors Mobile CustomSidebar rules)
+                boolean verified = isResidentVerified(session);
+                if (!verified && isRestrictedForUnverified(uri)) {
+                    String accept = request.getHeader("Accept");
+                    boolean wantsJson = (uri != null && (uri.startsWith("/api/resident/") || uri.contains("/api/")))
+                            || (accept != null && accept.contains("application/json"))
+                            || "POST".equalsIgnoreCase(request.getMethod());
+                    if (wantsJson) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"error\":\"Account verification required. Please wait for Barangay San Sebastian staff to verify your account before using this service.\"}");
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/resident/announcements?verificationRequired=true");
                     }
                     return;
                 }

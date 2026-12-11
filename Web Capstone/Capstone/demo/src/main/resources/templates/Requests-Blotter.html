@@ -532,6 +532,30 @@
     // edit/add action is in flight or its result modal is still showing.
     let pollSuppressed = false;
 
+    function getManilaTodayIso() {
+        try {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Manila',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        } catch (e) {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+    }
+
+    function applyBlotterDateMaxGuards() {
+        const todayIso = getManilaTodayIso();
+        ['add-date', 'edit-date'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('max', todayIso);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', applyBlotterDateMaxGuards);
+
     // Search and filter
     function applyFilters() {
         const searchValue = document.getElementById('request-search').value.toLowerCase();
@@ -677,6 +701,9 @@
         // Clear any previous validation errors
         document.querySelectorAll('#editForm .field-error').forEach(e => e.style.display = 'none');
         document.querySelectorAll('#editForm .input-error').forEach(e => e.classList.remove('input-error'));
+        const editDateErr = document.getElementById('err-edit-date');
+        if (editDateErr) editDateErr.textContent = 'Required field';
+        applyBlotterDateMaxGuards();
 
         document.getElementById('editModal').style.display = 'block';
         document.body.style.overflow = 'hidden';
@@ -703,6 +730,7 @@
             const err = document.getElementById(f.err);
             if (!el.value.trim()) {
                 el.classList.add('input-error');
+                if (f.id === 'edit-date') err.textContent = 'Required field';
                 err.style.display = 'block';
                 valid = false;
             } else {
@@ -710,6 +738,16 @@
                 err.style.display = 'none';
             }
         });
+        const editDateEl = document.getElementById('edit-date');
+        const editDateErrEl = document.getElementById('err-edit-date');
+        if (editDateEl && editDateEl.value.trim() && editDateEl.value.trim() > getManilaTodayIso()) {
+            editDateEl.classList.add('input-error');
+            if (editDateErrEl) {
+                editDateErrEl.textContent = 'Incident date cannot be in the future';
+                editDateErrEl.style.display = 'block';
+            }
+            valid = false;
+        }
         if (valid) {
             const form = document.getElementById('editForm');
             const id = document.getElementById('edit-id').value;
@@ -725,12 +763,13 @@
                 method: 'POST',
                 body: formData
             })
-            .then(response => {
+            .then(async response => {
                 if (response.ok) {
                     closeEditModal();
                     showSuccess('Blotter record updated successfully!');
                 } else {
-                    showError('Failed to update blotter record. Please try again.');
+                    const msg = (await response.text()).trim();
+                    showError(msg || 'Failed to update blotter record. Please try again.');
                 }
             })
             .catch(error => {
@@ -749,6 +788,9 @@
         document.getElementById('addForm').reset();
         document.querySelectorAll('#addForm .field-error').forEach(e => e.style.display = 'none');
         document.querySelectorAll('#addForm .input-error').forEach(e => e.classList.remove('input-error'));
+        const addDateErr = document.getElementById('err-add-date');
+        if (addDateErr) addDateErr.textContent = 'Required field';
+        applyBlotterDateMaxGuards();
         document.getElementById('addModal').style.display = 'block';
         document.body.style.overflow = 'hidden';
     }
@@ -774,6 +816,7 @@
             const err = document.getElementById(f.err);
             if (!el.value.trim()) {
                 el.classList.add('input-error');
+                if (f.id === 'add-date') err.textContent = 'Required field';
                 err.style.display = 'block';
                 valid = false;
             } else {
@@ -781,6 +824,16 @@
                 err.style.display = 'none';
             }
         });
+        const addDateEl = document.getElementById('add-date');
+        const addDateErrEl = document.getElementById('err-add-date');
+        if (addDateEl && addDateEl.value.trim() && addDateEl.value.trim() > getManilaTodayIso()) {
+            addDateEl.classList.add('input-error');
+            if (addDateErrEl) {
+                addDateErrEl.textContent = 'Incident date cannot be in the future';
+                addDateErrEl.style.display = 'block';
+            }
+            valid = false;
+        }
         if (valid) {
             const form = document.getElementById('addForm');
             const formData = new FormData(form);
@@ -795,12 +848,13 @@
                 method: 'POST',
                 body: formData
             })
-            .then(response => {
+            .then(async response => {
                 if (response.ok) {
                     closeAddModal();
                     showSuccess('Blotter record created successfully!');
                 } else {
-                    showError('Failed to create blotter record. Please try again.');
+                    const msg = (await response.text()).trim();
+                    showError(msg || 'Failed to create blotter record. Please try again.');
                 }
             })
             .catch(error => {

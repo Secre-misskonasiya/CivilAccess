@@ -21,7 +21,7 @@
 <!-- Sidebar Fragment -->
 <div th:fragment="sidebar" class="sidebar" id="mainSidebar">
     <link rel="stylesheet" th:href="@{/css/buttons.css}">
-    <link rel="stylesheet" th:href="@{/css/emergency-notifications.css}">
+    <link rel="stylesheet" th:href="@{/css/emergency-notifications.css(v=20261212a)}">
     <script th:src="@{/js/modal-guard.js}" defer></script>
     <script th:src="@{/js/evacuation-alert-banner.js(v=20261208d)}" defer></script>
 
@@ -38,11 +38,20 @@
         <span th:if="${session.userType == 'ADMIN_AS_RESIDENT'}" class="admin-tag"> (Admin)</span>
     </div>
 
-    <ul class="menu">
+    <!-- Unverified Account Notice Pill in Sidebar -->
+    <div th:if="${session.userType != 'ADMIN_AS_RESIDENT' and (session.residentVerified == false or (session.residentVerified == null and (session.residentStatus == null or !#strings.equalsIgnoreCase(session.residentStatus, 'VERIFIED'))))}"
+         style="margin:0 14px 10px;padding:8px 10px;border-radius:8px;background:rgba(254,215,52,0.16);border:1px solid rgba(254,215,52,0.55);color:#fef3c7;font-size:11.5px;line-height:1.4;">
+        <div style="font-weight:700;color:#FED734;display:flex;align-items:center;gap:5px;margin-bottom:2px;">
+            <i class="bi bi-shield-exclamation"></i> Account Unverified
+        </div>
+        <div>Some barangay services are restricted until your account is verified.</div>
+    </div>
+
+    <ul class="menu" th:with="isVerifiedResident=${session.userType == 'ADMIN_AS_RESIDENT' or session.residentVerified == true or (session.residentVerified == null and session.residentStatus != null and #strings.equalsIgnoreCase(session.residentStatus, 'VERIFIED'))}">
         <li onclick="window.location.href='/resident/announcements'" id="nav-announcements">
             <i class="bi bi-megaphone"></i> Announcements
         </li>
-        <li onclick="window.location.href='/resident/safety-reports'" id="nav-safety">
+        <li th:if="${isVerifiedResident}" onclick="window.location.href='/resident/safety-reports'" id="nav-safety">
             <i class="bi bi-shield-exclamation"></i> Safety Reports
         </li>
         <li onclick="window.location.href='/resident/facilities'" id="nav-facilities">
@@ -51,13 +60,29 @@
         <li onclick="window.location.href='/resident/emergency-alerts'" id="nav-alerts">
             <i class="bi bi-bell"></i> Emergency Alerts
         </li>
-        <li onclick="window.location.href='/resident/contact'" id="nav-contact">
+        <li th:if="${isVerifiedResident}" onclick="window.location.href='/resident/contact'" id="nav-contact">
             <i class="bi bi-envelope"></i> Chat Assistance
         </li>
-        <li onclick="window.location.href='/resident/my-requests'" id="nav-requests">
+        <li th:if="${isVerifiedResident}" onclick="window.location.href='/resident/my-requests'" id="nav-requests">
             <i class="bi bi-list-check"></i> Barangay Services
         </li>
     </ul>
+
+    <script>
+        (function () {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('verificationRequired') === 'true') {
+                    const banner = document.createElement('div');
+                    banner.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:9999;max-width:360px;background:#78350f;color:#fffbeb;border:1.5px solid #FED734;border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.28);font-size:13px;line-height:1.45;display:flex;align-items:flex-start;gap:10px;';
+                    banner.innerHTML = '<i class="bi bi-lock-fill" style="color:#FED734;font-size:16px;margin-top:2px;"></i><div style="flex:1;"><strong style="color:#FED734;display:block;margin-bottom:2px;">Verification Required</strong>Your account is not yet verified. Safety Reports, Chat Assistance, and Barangay Services will unlock once barangay staff verify your account.</div><button type="button" aria-label="Close" style="background:none;border:none;color:#fde68a;font-size:18px;cursor:pointer;line-height:1;">&times;</button>';
+                    banner.querySelector('button').addEventListener('click', function () { banner.remove(); });
+                    document.body.appendChild(banner);
+                    setTimeout(function () { if (banner.parentNode) banner.remove(); }, 8000);
+                }
+            } catch (_) {}
+        })();
+    </script>
 
     <hr class="sidebar-divider">
 
