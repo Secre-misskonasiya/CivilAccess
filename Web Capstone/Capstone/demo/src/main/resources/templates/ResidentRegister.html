@@ -123,7 +123,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
     <script th:src="@{/js/barangay-map.js(v=20261208e)}" src="/js/barangay-map.js?v=20261208e" defer></script>
     <script th:src="@{/js/address-map-picker.js}" src="/js/address-map-picker.js" defer></script>
-    <script th:src="@{/js/id-document-scanner.js(v=20261211b)}" src="/js/id-document-scanner.js?v=20261211b" defer></script>
+    <script th:src="@{/js/id-document-scanner.js(v=20261212a)}" src="/js/id-document-scanner.js?v=20261212a" defer></script>
     <script th:src="@{/js/modal-guard.js}" src="/js/modal-guard.js" defer></script>
 </head>
 <body>
@@ -500,13 +500,14 @@
             .then(function(parsed) {
                 if (progWrap) progWrap.classList.remove('is-visible');
                 const filled = [];
-                if (parsed.firstName) {
+                const resolvedFirstName = parsed.firstName || parsed.givenName || '';
+                if (resolvedFirstName) {
                     const el = document.getElementById('firstName');
                     if (el) {
-                        el.value = parsed.middleName ? (parsed.firstName + ' ' + parsed.middleName) : parsed.firstName;
+                        el.value = parsed.middleName ? (resolvedFirstName + ' ' + parsed.middleName) : resolvedFirstName;
                         hide('err-firstName');
                         markAutofilledField(el);
-                        filled.push(parsed.middleName ? 'First & Middle Name' : 'First Name');
+                        filled.push(parsed.middleName ? 'First / Given & Middle Name' : (parsed.firstName ? 'First Name' : 'Given Name'));
                     }
                 }
                 if (parsed.lastName) {
