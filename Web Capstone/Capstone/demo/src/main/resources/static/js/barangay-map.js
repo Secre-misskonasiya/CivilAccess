@@ -397,7 +397,7 @@
                 bestAccuracy = rawAcc;
             }
             lastFixAt = now;
-            const acc = Math.min(Math.max(rawAcc, 5), 500);
+            const acc = Math.min(Math.max(rawAcc, 5), 65);
             lastCoords = [lat, lng];
 
             const userIcon = L.divIcon({
