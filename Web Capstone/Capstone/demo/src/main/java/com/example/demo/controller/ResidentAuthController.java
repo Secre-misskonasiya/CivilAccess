@@ -152,6 +152,8 @@ public class ResidentAuthController {
                 session.setAttribute("residentEmail", resident.getEmail());
                 session.setAttribute("residentName", formatResidentName(resident));
                 session.setAttribute("residentStatus", resident.getAccount_status());
+                session.setAttribute("residentVerified", "VERIFIED".equalsIgnoreCase(resident.getAccount_status()));
+                session.setAttribute("residentStatusCheckedAt", System.currentTimeMillis());
                 session.setAttribute("userType", "RESIDENT");
                 session.setMaxInactiveInterval(60 * 60);
                 return "redirect:/resident/announcements";
@@ -177,6 +179,7 @@ public class ResidentAuthController {
                 session.setAttribute("residentName", adminName.trim().isEmpty() ? admin.getUsername() : adminName.trim());
                 session.setAttribute("userType", "ADMIN_AS_RESIDENT");
                 session.setAttribute("residentStatus", "ACTIVE");
+                session.setAttribute("residentVerified", true);
                 
                 session.setAttribute("residentFirstName", admin.getFirstName());
                 session.setAttribute("residentLastName", admin.getLastName());
