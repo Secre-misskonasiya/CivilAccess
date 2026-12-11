@@ -178,7 +178,7 @@
             function () {
                 if (previewEl) previewEl.innerHTML = '<span style="color:#b91c1c;">Could not retrieve GPS location. Please tap directly on the map.</span>';
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
         );
     }
 
@@ -249,7 +249,7 @@
                         : 'Unable to get GPS fix — use "Pin on Map".';
                 }
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
         );
     }
 

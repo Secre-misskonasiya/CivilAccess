@@ -334,6 +334,8 @@
         let accuracyCircle = null;
         let watchId = null;
         let lastCoords = null;
+        let bestAccuracy = Infinity;
+        let lastFixAt = 0;
         let hasCenteredOnce = false;
         let statusTimeout = null;
 
@@ -385,7 +387,17 @@
         function updatePosition(pos, recenter) {
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
-            const acc = Math.min(Math.max(pos.coords.accuracy || 25, 10), 500);
+            const rawAcc = typeof pos.coords.accuracy === 'number' && !isNaN(pos.coords.accuracy) ? pos.coords.accuracy : 25;
+            const now = Date.now();
+            // Reject sudden coarse cell/Wi-Fi jumps when we recently had a tight GPS fix
+            if (!recenter && lastCoords && (now - lastFixAt) < 15000 && rawAcc > bestAccuracy * 2.5 && rawAcc > 50) {
+                return;
+            }
+            if (rawAcc <= bestAccuracy || (now - lastFixAt) >= 15000) {
+                bestAccuracy = rawAcc;
+            }
+            lastFixAt = now;
+            const acc = Math.min(Math.max(rawAcc, 5), 500);
             lastCoords = [lat, lng];
 
             const userIcon = L.divIcon({
@@ -457,8 +469,7 @@
                 return;
             }
             if (recenterRequested && lastCoords) {
-                updatePosition({ coords: { latitude: lastCoords[0], longitude: lastCoords[1], accuracy: accuracyCircle ? accuracyCircle.getRadius() : 25 } }, true);
-                return;
+                updatePosition({ coords: { latitude: lastCoords[0], longitude: lastCoords[1], accuracy: bestAccuracy < Infinity ? bestAccuracy : 25 } }, true);
             }
             setBtnState(controlBtn, 'loading');
             navigator.geolocation.getCurrentPosition(
@@ -468,12 +479,12 @@
                         watchId = navigator.geolocation.watchPosition(
                             function (p) { updatePosition(p, false); },
                             function () {},
-                            { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+                            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
                         );
                     }
                 },
                 handleGeoError,
-                { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
+                { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
             );
         }
 
