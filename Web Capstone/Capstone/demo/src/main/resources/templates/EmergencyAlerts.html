@@ -427,9 +427,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261211a)}">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261211a)}" defer></script>
 <title>Emergency Alerts</title>
 </head>
 <body>
@@ -1145,6 +1145,10 @@
             if (!viewAlertModalEl.dataset.locCleanupBound) {
                 viewAlertModalEl.dataset.locCleanupBound = '1';
                 viewAlertModalEl.addEventListener('hidden.bs.modal', function () {
+                    if (window._eaViewRouteControl) {
+                        window._eaViewRouteControl.destroy();
+                        window._eaViewRouteControl = null;
+                    }
                     if (window._eaViewLocControl) {
                         window._eaViewLocControl.destroy();
                         window._eaViewLocControl = null;
@@ -1155,6 +1159,10 @@
                 viewAlertModalEl.addEventListener('shown.bs.modal', function handler() {
                     this.removeEventListener('shown.bs.modal', handler);
                     setTimeout(function() {
+                        if (window._eaViewRouteControl) {
+                            window._eaViewRouteControl.destroy();
+                            window._eaViewRouteControl = null;
+                        }
                         if (window._eaViewLocControl) {
                             window._eaViewLocControl.destroy();
                             window._eaViewLocControl = null;
@@ -1184,6 +1192,29 @@
                                 .openPopup();
                             if (window.CivilAccessMap) {
                                 window._eaViewLocControl = CivilAccessMap.attachUserLocationControl(viewMap, { autoLocate: isEvacuation });
+                                if (isEvacuation && typeof CivilAccessMap.attachEvacuationRouting === 'function') {
+                                    const evacDests = [{
+                                        name: data.location || data.title || 'Barangay Hall Evacuation Center',
+                                        lat: data.latitude,
+                                        lng: data.longitude,
+                                        address: data.location || ''
+                                    }];
+                                    // Include Barangay Hall Evacuation Center as an additional nearest-center candidate if distinct
+                                    if (Math.abs(data.latitude - 14.4165) > 0.0005 || Math.abs(data.longitude - 120.8950) > 0.0005) {
+                                        evacDests.push({
+                                            name: 'Barangay Hall - Evacuation Center',
+                                            lat: 14.4165,
+                                            lng: 120.8950,
+                                            address: 'Barangay Hall, Brgy. San Sebastian, Kawit'
+                                        });
+                                    }
+                                    window._eaViewRouteControl = CivilAccessMap.attachEvacuationRouting(viewMap, {
+                                        destinations: evacDests,
+                                        selectedIndex: 0,
+                                        locControl: window._eaViewLocControl,
+                                        panelContainer: mapContainer.parentNode
+                                    });
+                                }
                             }
                             setTimeout(function() {
                                 viewMap.invalidateSize();

@@ -194,6 +194,238 @@
     to   { transform: rotate(360deg); }
 }
 
+.ca-spin {
+    display: inline-block;
+    animation: caSpin 0.9s linear infinite;
+}
+
+/* Evacuation Routing Panel (OSRM Walking / Driving + Turn-by-Turn) */
+.ca-route-panel {
+    margin-top: 10px;
+    background: #f8faf9;
+    border: 1px solid #d5e2de;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #1f2937;
+}
+
+.ca-route-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ca-route-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+}
+
+.ca-route-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd8d4;
+    background: #ffffff;
+    color: #2d4a44;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+
+.ca-route-btn:hover:not(:disabled) {
+    background: #eef5f2;
+    border-color: #2d4a44;
+}
+
+.ca-route-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.ca-route-btn--primary {
+    background: #2d4a44;
+    color: #ffffff;
+    border-color: #2d4a44;
+}
+
+.ca-route-btn--primary:hover:not(:disabled) {
+    background: #213834;
+    color: #FED734;
+}
+
+.ca-route-btn--nearest {
+    background: #eef7f3;
+    color: #1b5e20;
+    border-color: #a5d6a7;
+}
+
+.ca-route-btn--nearest:hover:not(:disabled) {
+    background: #dcfce7;
+    border-color: #2e7d32;
+}
+
+.ca-route-btn--clear {
+    margin-left: auto;
+    color: #b91c1c;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.ca-route-btn--clear:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #dc2626;
+}
+
+.ca-route-modes {
+    display: inline-flex;
+    background: #e9f0ed;
+    border: 1px solid #d1dfd9;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.ca-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: transparent;
+    color: #374151;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.ca-mode-btn.is-active {
+    background: #ffffff;
+    color: #2d4a44;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.ca-route-notice {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eef5f2;
+    color: #2d4a44;
+}
+
+.ca-route-notice.is-warn {
+    background: #fef9c3;
+    color: #854d0e;
+    border: 1px solid #fde047;
+}
+
+.ca-route-notice.is-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+.ca-route-summary {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e1ebe7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ca-route-summary-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ca-route-dest-name {
+    font-weight: 700;
+    color: #111827;
+    font-size: 12.5px;
+}
+
+.ca-route-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ca-route-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #2d4a44;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.ca-route-steps-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid #cbd8d4;
+    background: #ffffff;
+    color: #2d4a44;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ca-route-steps-toggle:hover {
+    background: #eef5f2;
+}
+
+.ca-route-steps {
+    margin: 8px 0 0;
+    padding: 8px 10px 8px 24px;
+    max-height: 150px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #e2eae7;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.ca-route-steps li {
+    padding: 3px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px dashed #edf2f0;
+}
+
+.ca-route-steps li:last-child {
+    border-bottom: none;
+}
+
+.ca-step-dist {
+    color: #6b7280;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .ca-loc-status {
     position: absolute;
     bottom: 10px;

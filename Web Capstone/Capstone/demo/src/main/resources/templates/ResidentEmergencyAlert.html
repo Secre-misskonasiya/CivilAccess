@@ -10,9 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
+  <link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261211a)}">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-  <script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
+  <script th:src="@{/js/barangay-map.js(v=20261211a)}" defer></script>
 <link rel="stylesheet" th:href="@{/css/sidebar2.css}">   
 
   <style>
@@ -551,6 +551,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (hasLocation) {
       setTimeout(() => {
+        if (window._resEvacRouteControl) { window._resEvacRouteControl.destroy(); window._resEvacRouteControl = null; }
         if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
         if (currentMap) currentMap.remove();
         const mapContainer = document.getElementById('modalMap');
@@ -573,6 +574,45 @@ document.addEventListener('DOMContentLoaded', function () {
             .bindPopup(`<b>${escapeHtml(title)}</b>${isEvac ? '<br><small>Evacuation Center</small>' : ''}`).openPopup();
           if (window.CivilAccessMap) {
             currentLocControl = CivilAccessMap.attachUserLocationControl(map, { autoLocate: isEvac });
+            if (isEvac && typeof CivilAccessMap.attachEvacuationRouting === 'function') {
+              const evacDests = [{
+                name: location || title || 'Barangay Hall Evacuation Center',
+                lat: latitude,
+                lng: longitude,
+                address: location || ''
+              }];
+              // Gather any other active evacuation centers rendered on the page for "Nearest Center" routing
+              document.querySelectorAll('.alert-card[data-type]').forEach(card => {
+                const cType = (card.getAttribute('data-type') || '').toLowerCase();
+                if (!cType.includes('evac')) return;
+                const cLat = parseFloat(card.getAttribute('data-latitude'));
+                const cLng = parseFloat(card.getAttribute('data-longitude'));
+                if (!cLat || !cLng || isNaN(cLat) || isNaN(cLng)) return;
+                const exists = evacDests.some(d => Math.abs(d.lat - cLat) < 0.0003 && Math.abs(d.lng - cLng) < 0.0003);
+                if (!exists) {
+                  evacDests.push({
+                    name: card.getAttribute('data-location') || card.getAttribute('data-title') || 'Evacuation Center',
+                    lat: cLat,
+                    lng: cLng,
+                    address: card.getAttribute('data-location') || ''
+                  });
+                }
+              });
+              if (!evacDests.some(d => Math.abs(d.lat - 14.4165) < 0.0005 && Math.abs(d.lng - 120.8950) < 0.0005)) {
+                evacDests.push({
+                  name: 'Barangay Hall - Evacuation Center',
+                  lat: 14.4165,
+                  lng: 120.8950,
+                  address: 'Barangay Hall, Brgy. San Sebastian, Kawit'
+                });
+              }
+              window._resEvacRouteControl = CivilAccessMap.attachEvacuationRouting(map, {
+                destinations: evacDests,
+                selectedIndex: 0,
+                locControl: currentLocControl,
+                panelContainer: mapContainer.parentNode
+              });
+            }
           }
           map.invalidateSize();
           currentMap = map;
@@ -584,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function closeModal() {
     document.getElementById('overlay').classList.remove('open');
     document.body.style.overflow = '';
+    if (window._resEvacRouteControl) { window._resEvacRouteControl.destroy(); window._resEvacRouteControl = null; }
     if (currentLocControl) { currentLocControl.destroy(); currentLocControl = null; }
     if (currentMap) { currentMap.remove(); currentMap = null; }
   }

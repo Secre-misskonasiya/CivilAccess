@@ -1313,14 +1313,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" th:href="@{/css/sidebar.css}">
-<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261208d)}">
+<link rel="stylesheet" th:href="@{/css/map-enhancements.css(v=20261211a)}">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" defer></script>
-<script th:src="@{/js/barangay-map.js(v=20261208e)}" defer></script>
+<script th:src="@{/js/barangay-map.js(v=20261211a)}" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
 <title>Safety Reports</title>
@@ -3637,6 +3637,10 @@ function exportMapSummaryPDF() {
 
         if (window.CivilAccessMap) {
             CivilAccessMap.applySanSebastianLock(incidentMapInstance, { drawBoundary: false, lockControlPosition: 'topleft' });
+            window._incidentMapLocControl = CivilAccessMap.attachUserLocationControl(incidentMapInstance, {
+                autoLocate: false,
+                position: 'topleft'
+            });
         }
 
         L.polygon(SAN_SEBASTIAN_POLYGON, {

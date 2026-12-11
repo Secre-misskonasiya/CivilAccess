@@ -363,7 +363,7 @@
 
         let controlBtn = null;
         const LocControl = L.Control.extend({
-            options: { position: 'topleft' },
+            options: { position: options.position || 'topleft' },
             onAdd: function () {
                 const wrap = L.DomUtil.create('div', 'ca-loc-control leaflet-bar');
                 const btn = L.DomUtil.create('button', 'ca-loc-btn', wrap);
@@ -371,6 +371,7 @@
                 btn.title = 'Show and recenter on my current GPS location';
                 btn.innerHTML = '<i class="bi bi-crosshair"></i><span>My Location</span>';
                 L.DomEvent.disableClickPropagation(wrap);
+                L.DomEvent.disableScrollPropagation(wrap);
                 L.DomEvent.on(btn, 'click', function (e) {
                     L.DomEvent.stop(e);
                     locate(true);
@@ -419,6 +420,9 @@
             }
 
             setBtnState(controlBtn, 'active');
+            if (typeof options.onLocationUpdate === 'function') {
+                try { options.onLocationUpdate(lastCoords.slice(), acc); } catch (_) {}
+            }
 
             if (recenter || (!hasCenteredOnce && options.recenterOnFirstFix)) {
                 hasCenteredOnce = true;
@@ -489,7 +493,411 @@
             locate(false);
         }
 
-        return { locate: locate, destroy: destroy };
+        return {
+            locate: locate,
+            destroy: destroy,
+            getLastCoords: function () { return lastCoords ? lastCoords.slice() : null; }
+        };
+    }
+
+    /**
+     * Haversine distance in meters between two [lat, lng] coordinates.
+     */
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = function (d) { return d * Math.PI / 180; };
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2))
+            * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(meters) {
+        if (!isFinite(meters) || meters < 0) return '—';
+        if (meters < 1000) return Math.round(meters) + ' m';
+        return (meters / 1000).toFixed(2) + ' km';
+    }
+
+    function formatDuration(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return '—';
+        const mins = Math.max(1, Math.round(seconds / 60));
+        if (mins < 60) return mins + ' min';
+        const hrs = Math.floor(mins / 60);
+        const rem = mins % 60;
+        return rem > 0 ? (hrs + ' hr ' + rem + ' min') : (hrs + ' hr');
+    }
+
+    function formatOsrmInstruction(step) {
+        if (!step || !step.maneuver) return '';
+        const m = step.maneuver;
+        const road = step.name && step.name.trim() ? step.name.trim() : '';
+        const mod = m.modifier ? m.modifier.replace(/_/g, ' ') : '';
+        let text = '';
+        switch (m.type) {
+            case 'depart':
+                text = road ? ('Head ' + (mod || 'out') + ' on ' + road) : ('Depart ' + (mod || 'forward'));
+                break;
+            case 'arrive':
+                text = 'Arrive at evacuation center';
+                break;
+            case 'turn':
+            case 'end of road':
+            case 'fork':
+            case 'off ramp':
+            case 'on ramp':
+                text = 'Turn ' + (mod || 'ahead') + (road ? (' onto ' + road) : '');
+                break;
+            case 'continue':
+            case 'new name':
+                text = 'Continue' + (mod && mod !== 'straight' ? (' ' + mod) : '') + (road ? (' onto ' + road) : '');
+                break;
+            case 'roundabout':
+            case 'rotary':
+                text = 'Enter roundabout' + (m.exit ? (' and take exit ' + m.exit) : '') + (road ? (' onto ' + road) : '');
+                break;
+            default:
+                text = (m.type ? (m.type.charAt(0).toUpperCase() + m.type.slice(1)) : 'Proceed')
+                    + (mod ? (' ' + mod) : '')
+                    + (road ? (' on ' + road) : '');
+        }
+        return text;
+    }
+
+    /**
+     * Attaches OSRM Evacuation Routing (Walking & Driving) with graceful straight-line fallback,
+     * distance/ETA summary, collapsible turn-by-turn directions, Nearest Center picker, and Clear Route.
+     */
+    function attachEvacuationRouting(map, opts) {
+        if (!map || typeof L === 'undefined') {
+            return { clearRoute: function () {}, destroy: function () {} };
+        }
+        const options = opts || {};
+        const destinations = Array.isArray(options.destinations)
+            ? options.destinations.filter(function (d) {
+                return d && !isNaN(parseFloat(d.lat)) && !isNaN(parseFloat(d.lng)) && parseFloat(d.lat) !== 0 && parseFloat(d.lng) !== 0;
+            }).map(function (d) {
+                return {
+                    name: d.name || 'Evacuation Center',
+                    lat: parseFloat(d.lat),
+                    lng: parseFloat(d.lng),
+                    address: d.address || ''
+                };
+            })
+            : [];
+
+        if (destinations.length === 0) {
+            return { clearRoute: function () {}, destroy: function () {} };
+        }
+
+        let selectedDest = destinations[Math.min(options.selectedIndex || 0, destinations.length - 1)];
+        let currentMode = options.defaultMode === 'driving' ? 'driving' : 'foot';
+        let routeLayerGroup = L.layerGroup().addTo(map);
+        let activeAbort = null;
+        let hasActiveRoute = false;
+        let stepsExpanded = false;
+
+        const hostEl = options.panelContainer || map.getContainer().parentNode;
+        const panel = document.createElement('div');
+        panel.className = 'ca-route-panel';
+        panel.innerHTML = ''
+            + '<div class="ca-route-bar">'
+            + '  <div class="ca-route-actions">'
+            + '    <button type="button" class="ca-route-btn ca-route-btn--primary" data-action="route-selected"><i class="bi bi-sign-turn-right-fill"></i> Route to Center</button>'
+            + '    <button type="button" class="ca-route-btn ca-route-btn--nearest" data-action="route-nearest"><i class="bi bi-compass-fill"></i> Nearest Center</button>'
+            + '    <div class="ca-route-modes" role="group" aria-label="Travel mode">'
+            + '      <button type="button" class="ca-mode-btn is-active" data-mode="foot" title="Walking route"><i class="bi bi-person-walking"></i> Walk</button>'
+            + '      <button type="button" class="ca-mode-btn" data-mode="driving" title="Driving route"><i class="bi bi-car-front-fill"></i> Drive</button>'
+            + '    </div>'
+            + '    <button type="button" class="ca-route-btn ca-route-btn--clear" data-action="clear" style="display:none;"><i class="bi bi-x-circle"></i> Clear Route</button>'
+            + '  </div>'
+            + '</div>'
+            + '<div class="ca-route-notice" style="display:none;"></div>'
+            + '<div class="ca-route-summary" style="display:none;">'
+            + '  <div class="ca-route-summary-main">'
+            + '    <div class="ca-route-dest-name"></div>'
+            + '    <div class="ca-route-metrics"></div>'
+            + '  </div>'
+            + '  <button type="button" class="ca-route-steps-toggle" style="display:none;">Directions <i class="bi bi-chevron-down"></i></button>'
+            + '</div>'
+            + '<ol class="ca-route-steps" style="display:none;"></ol>';
+
+        if (hostEl) {
+            hostEl.appendChild(panel);
+        }
+
+        const routeBtn = panel.querySelector('[data-action="route-selected"]');
+        const nearestBtn = panel.querySelector('[data-action="route-nearest"]');
+        const clearBtn = panel.querySelector('[data-action="clear"]');
+        const modeBtns = panel.querySelectorAll('.ca-mode-btn');
+        const noticeEl = panel.querySelector('.ca-route-notice');
+        const summaryEl = panel.querySelector('.ca-route-summary');
+        const destNameEl = panel.querySelector('.ca-route-dest-name');
+        const metricsEl = panel.querySelector('.ca-route-metrics');
+        const stepsToggleBtn = panel.querySelector('.ca-route-steps-toggle');
+        const stepsListEl = panel.querySelector('.ca-route-steps');
+
+        function setNotice(msg, type) {
+            if (!msg) {
+                noticeEl.style.display = 'none';
+                noticeEl.textContent = '';
+                noticeEl.className = 'ca-route-notice';
+                return;
+            }
+            noticeEl.textContent = msg;
+            noticeEl.className = 'ca-route-notice' + (type ? (' is-' + type) : '');
+            noticeEl.style.display = 'block';
+        }
+
+        function setLoading(loading) {
+            routeBtn.disabled = loading;
+            nearestBtn.disabled = loading;
+            routeBtn.innerHTML = loading
+                ? '<i class="bi bi-arrow-repeat ca-spin"></i> Routing…'
+                : '<i class="bi bi-sign-turn-right-fill"></i> Route to Center';
+        }
+
+        function clearRoute() {
+            if (activeAbort) { try { activeAbort.abort(); } catch (_) {} activeAbort = null; }
+            routeLayerGroup.clearLayers();
+            hasActiveRoute = false;
+            stepsExpanded = false;
+            clearBtn.style.display = 'none';
+            summaryEl.style.display = 'none';
+            stepsListEl.style.display = 'none';
+            stepsListEl.innerHTML = '';
+            stepsToggleBtn.style.display = 'none';
+            setNotice('');
+        }
+
+        function getUserCoords(cb) {
+            const locCtrl = options.locControl;
+            if (locCtrl && typeof locCtrl.getLastCoords === 'function') {
+                const cached = locCtrl.getLastCoords();
+                if (cached && cached.length === 2) {
+                    cb(null, cached);
+                    return;
+                }
+            }
+            if (!navigator.geolocation) {
+                cb(new Error('Geolocation is not supported by your browser.'));
+                return;
+            }
+            setNotice('Acquiring your current GPS location…', 'info');
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    if (locCtrl && typeof locCtrl.locate === 'function') {
+                        try { locCtrl.locate(false); } catch (_) {}
+                    }
+                    cb(null, [pos.coords.latitude, pos.coords.longitude]);
+                },
+                function (err) {
+                    let msg = 'Unable to get your current location.';
+                    if (err && err.code === 1) msg = 'Location permission denied. Allow GPS access in your browser to calculate an evacuation route.';
+                    else if (err && err.code === 3) msg = 'GPS location timed out. Please try again.';
+                    cb(new Error(msg));
+                },
+                { enableHighAccuracy: true, maximumAge: 15000, timeout: 12000 }
+            );
+        }
+
+        function renderFallbackRoute(userCoords, dest) {
+            routeLayerGroup.clearLayers();
+            const meters = haversineMeters(userCoords[0], userCoords[1], dest.lat, dest.lng);
+            const speedMps = currentMode === 'driving' ? 6.94 : 1.33; // ~25 km/h drive, ~4.8 km/h walk
+            const estSeconds = meters / speedMps;
+
+            L.polyline([userCoords, [dest.lat, dest.lng]], {
+                color: '#ffffff',
+                weight: 7,
+                opacity: 0.75,
+                interactive: false
+            }).addTo(routeLayerGroup);
+
+            const line = L.polyline([userCoords, [dest.lat, dest.lng]], {
+                color: currentMode === 'driving' ? '#1d4ed8' : '#0f766e',
+                weight: 4,
+                opacity: 0.95,
+                dashArray: '8 8'
+            }).addTo(routeLayerGroup);
+
+            if (!map.options.maxBounds) {
+                map.fitBounds(line.getBounds(), { padding: [36, 36], maxZoom: 17 });
+            }
+
+            hasActiveRoute = true;
+            clearBtn.style.display = 'inline-flex';
+            destNameEl.innerHTML = '<i class="bi bi-signpost-split-fill text-success"></i> ' + escapeHtmlSafe(dest.name);
+            metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(meters) + ' (direct)</span>'
+                + '<span class="ca-route-pill">~' + formatDuration(estSeconds) + ' ' + (currentMode === 'driving' ? 'drive' : 'walk') + '</span>';
+            summaryEl.style.display = 'flex';
+            stepsToggleBtn.style.display = 'none';
+            stepsListEl.style.display = 'none';
+            setNotice('Live road routing unavailable — showing straight-line distance & guide.', 'warn');
+        }
+
+        function escapeHtmlSafe(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function computeRoute(dest) {
+            selectedDest = dest || selectedDest;
+            if (!selectedDest) return;
+            setLoading(true);
+            getUserCoords(function (err, userCoords) {
+                if (err) {
+                    setLoading(false);
+                    setNotice(err.message, 'error');
+                    return;
+                }
+                if (activeAbort) { try { activeAbort.abort(); } catch (_) {} }
+                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                activeAbort = controller;
+                const timeoutId = setTimeout(function () {
+                    if (controller) controller.abort();
+                }, 8000);
+
+                const profile = currentMode === 'driving' ? 'driving' : 'foot';
+                const url = 'https://router.project-osrm.org/route/v1/' + profile + '/'
+                    + userCoords[1] + ',' + userCoords[0] + ';'
+                    + selectedDest.lng + ',' + selectedDest.lat
+                    + '?overview=full&geometries=geojson&steps=true';
+
+                setNotice('Calculating ' + (profile === 'driving' ? 'driving' : 'walking') + ' route…', 'info');
+
+                fetch(url, controller ? { signal: controller.signal } : {})
+                    .then(function (r) {
+                        if (!r.ok) throw new Error('OSRM HTTP ' + r.status);
+                        return r.json();
+                    })
+                    .then(function (json) {
+                        clearTimeout(timeoutId);
+                        setLoading(false);
+                        if (!json || json.code !== 'Ok' || !json.routes || !json.routes.length) {
+                            renderFallbackRoute(userCoords, selectedDest);
+                            return;
+                        }
+                        const route = json.routes[0];
+                        const coords = (route.geometry && Array.isArray(route.geometry.coordinates))
+                            ? route.geometry.coordinates.map(function (c) { return [c[1], c[0]]; })
+                            : [userCoords, [selectedDest.lat, selectedDest.lng]];
+
+                        routeLayerGroup.clearLayers();
+                        L.polyline(coords, {
+                            color: '#ffffff',
+                            weight: 8,
+                            opacity: 0.85,
+                            lineCap: 'round',
+                            lineJoin: 'round',
+                            interactive: false
+                        }).addTo(routeLayerGroup);
+
+                        const routeLine = L.polyline(coords, {
+                            color: profile === 'driving' ? '#1d4ed8' : '#059669',
+                            weight: 4.5,
+                            opacity: 0.96,
+                            lineCap: 'round',
+                            lineJoin: 'round'
+                        }).addTo(routeLayerGroup);
+
+                        const routeBounds = routeLine.getBounds();
+                        if (!map.options.maxBounds || map.options.maxBounds.contains(routeBounds)) {
+                            map.fitBounds(routeBounds, { padding: [36, 36], maxZoom: 17 });
+                        }
+
+                        hasActiveRoute = true;
+                        clearBtn.style.display = 'inline-flex';
+                        setNotice('');
+                        destNameEl.innerHTML = '<i class="bi bi-signpost-split-fill text-success"></i> ' + escapeHtmlSafe(selectedDest.name);
+                        metricsEl.innerHTML = '<span class="ca-route-pill">' + formatDistance(route.distance) + '</span>'
+                            + '<span class="ca-route-pill">' + formatDuration(route.duration) + ' ' + (profile === 'driving' ? 'drive' : 'walk') + '</span>';
+                        summaryEl.style.display = 'flex';
+
+                        const steps = (route.legs && route.legs[0] && Array.isArray(route.legs[0].steps))
+                            ? route.legs[0].steps : [];
+                        if (steps.length > 0) {
+                            stepsListEl.innerHTML = steps.map(function (st) {
+                                const txt = formatOsrmInstruction(st);
+                                const dist = st.distance > 0 ? '<span class="ca-step-dist">' + formatDistance(st.distance) + '</span>' : '';
+                                return '<li><span>' + escapeHtmlSafe(txt) + '</span>' + dist + '</li>';
+                            }).join('');
+                            stepsToggleBtn.style.display = 'inline-flex';
+                            stepsToggleBtn.innerHTML = stepsExpanded
+                                ? 'Hide Directions <i class="bi bi-chevron-up"></i>'
+                                : 'Directions (' + steps.length + ') <i class="bi bi-chevron-down"></i>';
+                            stepsListEl.style.display = stepsExpanded ? 'block' : 'none';
+                        } else {
+                            stepsToggleBtn.style.display = 'none';
+                            stepsListEl.style.display = 'none';
+                        }
+                    })
+                    .catch(function () {
+                        clearTimeout(timeoutId);
+                        setLoading(false);
+                        renderFallbackRoute(userCoords, selectedDest);
+                    });
+            });
+        }
+
+        function routeToNearest() {
+            setLoading(true);
+            getUserCoords(function (err, userCoords) {
+                if (err) {
+                    setLoading(false);
+                    setNotice(err.message, 'error');
+                    return;
+                }
+                let best = destinations[0];
+                let bestDist = Infinity;
+                destinations.forEach(function (d) {
+                    const dist = haversineMeters(userCoords[0], userCoords[1], d.lat, d.lng);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = d;
+                    }
+                });
+                computeRoute(best);
+            });
+        }
+
+        routeBtn.addEventListener('click', function () { computeRoute(selectedDest); });
+        nearestBtn.addEventListener('click', routeToNearest);
+        clearBtn.addEventListener('click', clearRoute);
+
+        modeBtns.forEach(function (b) {
+            b.addEventListener('click', function () {
+                const m = b.getAttribute('data-mode');
+                if (!m || m === currentMode) return;
+                currentMode = m;
+                modeBtns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
+                if (hasActiveRoute) computeRoute(selectedDest);
+            });
+        });
+
+        stepsToggleBtn.addEventListener('click', function () {
+            stepsExpanded = !stepsExpanded;
+            stepsListEl.style.display = stepsExpanded ? 'block' : 'none';
+            const count = stepsListEl.children.length;
+            stepsToggleBtn.innerHTML = stepsExpanded
+                ? 'Hide Directions <i class="bi bi-chevron-up"></i>'
+                : 'Directions (' + count + ') <i class="bi bi-chevron-down"></i>';
+        });
+
+        function destroy() {
+            clearRoute();
+            try { map.removeLayer(routeLayerGroup); } catch (_) {}
+            if (panel.parentNode) panel.parentNode.removeChild(panel);
+        }
+
+        return {
+            routeTo: computeRoute,
+            routeToNearest: routeToNearest,
+            clearRoute: clearRoute,
+            destroy: destroy
+        };
     }
 
     /**
@@ -666,6 +1074,7 @@
         createIncidentIcon: createIncidentIcon,
         applySanSebastianLock: applySanSebastianLock,
         bindAnchoredHeatmap: bindAnchoredHeatmap,
-        attachUserLocationControl: attachUserLocationControl
+        attachUserLocationControl: attachUserLocationControl,
+        attachEvacuationRouting: attachEvacuationRouting
     };
 })(window);
