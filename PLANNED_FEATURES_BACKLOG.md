@@ -107,7 +107,7 @@
 - `ON HOLD – Awaiting Mobile Repo` Separate Crime selection from other incident reports (#4)
 - `ON HOLD – Awaiting Mobile Repo` Evacuation map showing user's current GPS location (#5)
 - `ON HOLD – Awaiting Mobile Repo` 5×5 Multi-Domain Risk Assessment Matrix (People, Assets, Community × Likelihood + Life-Safety Override) for safety report approval in staff/admin mobile views (#9)
-- `ON HOLD – Awaiting Mobile Repo` ID Scan auto-fill for account registration (#12)
+- `ON HOLD – Awaiting Mobile Repo` ID Scan auto-fill for account registration (#12) — must process locally without saving the ID image to the database and show an RA 10173 Data Privacy Notice before opening the camera or photo library
 - `ON HOLD – Awaiting Mobile Repo` Enhanced ID & document upload preprocessing/framing for proper scanning (#11)
 - `ON HOLD – Awaiting Mobile Repo` Map pin & current location picker for address inputs (#10)
 - `ON HOLD – Awaiting Mobile Repo` Emergency Alert Evacuation Notifications (#8)
