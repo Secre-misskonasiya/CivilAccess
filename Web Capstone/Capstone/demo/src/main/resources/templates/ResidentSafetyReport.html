@@ -464,14 +464,10 @@
           </article>
         </th:block>
 
-        <div class="empty" id="emptyState" style="display:none">
-          <i class="bi bi-shield-exclamation"></i>
-          <p>No safety reports match your search.</p>
-        </div>
-
-        <div class="empty" th:if="${reports == null or #lists.isEmpty(reports)}">
-          <i class="bi bi-shield-check"></i>
-          <p>No safety reports yet. Your community is safe!</p>
+        <div class="empty" id="emptyState"
+             th:style="${reports == null or #lists.isEmpty(reports)} ? 'display:block' : 'display:none'">
+          <i class="bi bi-shield-check" id="emptyStateIcon"></i>
+          <p id="emptyStateText">No safety reports yet. Your community is safe!</p>
         </div>
 
       </div>
@@ -716,7 +712,22 @@
     });
 
     const emptyState = document.getElementById('emptyState');
-    if (emptyState) emptyState.style.display = anyVisible ? 'none' : 'block';
+    const emptyIcon = document.getElementById('emptyStateIcon');
+    const emptyText = document.getElementById('emptyStateText');
+    if (emptyState) {
+      if (anyVisible) {
+        emptyState.style.display = 'none';
+      } else {
+        if (cards.length === 0) {
+          if (emptyIcon) emptyIcon.className = 'bi bi-shield-check';
+          if (emptyText) emptyText.textContent = 'No safety reports yet. Your community is safe!';
+        } else {
+          if (emptyIcon) emptyIcon.className = 'bi bi-shield-exclamation';
+          if (emptyText) emptyText.textContent = 'No safety reports match your search.';
+        }
+        emptyState.style.display = 'block';
+      }
+    }
   }
 
   let lastEtag = '';

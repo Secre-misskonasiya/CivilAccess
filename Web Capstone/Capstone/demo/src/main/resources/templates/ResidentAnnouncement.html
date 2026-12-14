@@ -434,16 +434,11 @@
       </article>
     </th:block>
 
-    <!-- JS empty state -->
-    <div class="empty" id="emptyState" style="display:none">
+    <!-- Unified empty state -->
+    <div class="empty" id="emptyState"
+         th:style="${announcements == null or #lists.isEmpty(announcements)} ? 'display:block' : 'display:none'">
       <i class="bi bi-megaphone"></i>
-      <p>No announcements match your search.</p>
-    </div>
-
-    <!-- Server-side empty -->
-    <div class="empty" th:if="${announcements == null or #lists.isEmpty(announcements)}">
-      <i class="bi bi-megaphone"></i>
-      <p>No active announcements yet. Check back soon!</p>
+      <p id="emptyStateText">No active announcements yet. Check back soon!</p>
     </div>
 
   </div>
@@ -576,7 +571,19 @@
     });
 
     const emptyState = document.getElementById('emptyState');
-    if (emptyState) emptyState.style.display = anyVisible ? 'none' : 'block';
+    const emptyText = document.getElementById('emptyStateText');
+    if (emptyState) {
+      if (anyVisible) {
+        emptyState.style.display = 'none';
+      } else {
+        if (emptyText) {
+          emptyText.textContent = cards.length === 0
+            ? 'No active announcements yet. Check back soon!'
+            : 'No announcements match your search.';
+        }
+        emptyState.style.display = 'block';
+      }
+    }
   }
 
   /* ── Polling every 5 s ── */

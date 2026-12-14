@@ -38,21 +38,46 @@ public class ResidentUserService {
     }
 
     private String generateNextResidentId() {
-        String year = String.valueOf(java.time.Year.now().getValue());
-        String prefix = "RES-" + year;
-        String maxId = repository.findMaxResidentIdByYear(prefix);
-        int nextSeq = 1;
-        if (maxId != null && maxId.contains("-")) {
-            try {
-                String[] parts = maxId.split("-");
-                if (parts.length == 3) {
-                    nextSeq = Integer.parseInt(parts[2]) + 1;
+        int year = java.time.Year.now().getValue();
+        String prefix = "RES-" + year + "-";
+        List<String> existingIds = repository.findResidentIdsByYearPrefix(prefix);
+        return computeNextResidentId(year, existingIds);
+    }
+
+    /**
+     * Computes the next sequential RES-YYYY-XXXX ID starting from 0001.
+     * Ignores legacy random 4-digit IDs (>= 1000) when finding the current low sequence
+     * while guaranteeing no collision with any existing ID.
+     */
+    public static String computeNextResidentId(int year, List<String> existingIds) {
+        String prefix = "RES-" + year + "-";
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        int maxLow = 0;
+
+        if (existingIds != null) {
+            for (String id : existingIds) {
+                if (id == null || !id.startsWith(prefix)) continue;
+                String suffix = id.substring(prefix.length());
+                if (!suffix.matches("\\d+")) continue;
+                try {
+                    int num = Integer.parseInt(suffix);
+                    if (num > 0) {
+                        used.add(num);
+                        if (num < 1000 && num > maxLow) {
+                            maxLow = num;
+                        }
+                    }
+                } catch (NumberFormatException ignored) {
+                    // skip non-numeric suffixes
                 }
-            } catch (NumberFormatException e) {
-                nextSeq = 1;
             }
         }
-        return prefix + "-" + String.format("%04d", nextSeq);
+
+        int nextSeq = maxLow + 1;
+        while (used.contains(nextSeq)) {
+            nextSeq++;
+        }
+        return prefix + String.format("%04d", nextSeq);
     }
 
     /**

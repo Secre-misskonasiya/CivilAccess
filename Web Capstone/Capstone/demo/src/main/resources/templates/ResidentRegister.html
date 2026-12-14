@@ -975,12 +975,42 @@
                     });
                     if (pwError) throw pwError;
 
-                    // Write the resident record directly via the Supabase
-                    // client, mirroring the mobile app's VerifyOTP.js flow —
-                    // no custom backend endpoint involved, which avoids
-                    // whatever was causing /resident/register to 500.
+                    // Generate sequential RES-YYYY-XXXX starting from 0001 (ignoring legacy random IDs >= 1000
+                    // while avoiding any collision with existing IDs).
+                    const computeNextResId = (year, existingIds) => {
+                        const prefix = `RES-${year}-`;
+                        const used = new Set();
+                        let maxLow = 0;
+                        (existingIds || []).forEach(id => {
+                            if (typeof id !== 'string' || !id.startsWith(prefix)) return;
+                            const suffix = id.slice(prefix.length);
+                            if (!/^\d+$/.test(suffix)) return;
+                            const num = parseInt(suffix, 10);
+                            if (num > 0) {
+                                used.add(num);
+                                if (num < 1000 && num > maxLow) maxLow = num;
+                            }
+                        });
+                        let nextSeq = maxLow + 1;
+                        while (used.has(nextSeq)) nextSeq++;
+                        return `${prefix}${String(nextSeq).padStart(4, '0')}`;
+                    };
+
                     const finalUserId = data.user.id;
-                    const resId = `RES-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+                    const currentYear = new Date().getFullYear();
+                    const yearPrefix = `RES-${currentYear}-`;
+
+                    const { data: existingRows, error: idFetchError } = await supabase
+                        .from('residents')
+                        .select('resident_id')
+                        .like('resident_id', `${yearPrefix}%`);
+
+                    if (idFetchError) {
+                        console.warn('[register.html] Could not query existing resident_ids:', idFetchError.message);
+                    }
+
+                    const existingIds = (existingRows || []).map(r => r.resident_id).filter(Boolean);
+                    let resId = computeNextResId(currentYear, existingIds);
 
                     const residentRecord = {
                         id: finalUserId,
@@ -999,11 +1029,22 @@
                         account_status: 'UNVERIFIED'
                     };
 
-                    console.log('[register.html] Inserting resident record:', residentRecord);
-
-                    const { error: dbError } = await supabase
-                        .from('residents')
-                        .upsert([residentRecord]);
+                    let dbError = null;
+                    for (let attempt = 0; attempt < 5; attempt++) {
+                        residentRecord.resident_id = resId;
+                        const result = await supabase
+                            .from('residents')
+                            .upsert([residentRecord]);
+                        dbError = result.error;
+                        if (!dbError) break;
+                        // Retry with next sequential ID if another signup grabbed the same resident_id concurrently
+                        if (dbError.code === '23505' && String(dbError.message || '').includes('resident_id')) {
+                            existingIds.push(resId);
+                            resId = computeNextResId(currentYear, existingIds);
+                            continue;
+                        }
+                        break;
+                    }
 
                     if (dbError) {
                         console.error('[register.html] residents upsert error:', dbError);

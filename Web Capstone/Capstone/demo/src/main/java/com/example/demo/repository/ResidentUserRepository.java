@@ -17,6 +17,9 @@ public interface ResidentUserRepository extends JpaRepository<ResidentUser, UUID
     @Query("SELECT MAX(r.residentId) FROM ResidentUser r WHERE r.residentId LIKE :yearPrefix%")
     String findMaxResidentIdByYear(@Param("yearPrefix") String yearPrefix);
 
+    @Query("SELECT r.residentId FROM ResidentUser r WHERE r.residentId LIKE :yearPrefix%")
+    List<String> findResidentIdsByYearPrefix(@Param("yearPrefix") String yearPrefix);
+
     Optional<ResidentUser> findByEmail(String email);
 
     Optional<ResidentUser> findByEmailIgnoreCase(String email);
