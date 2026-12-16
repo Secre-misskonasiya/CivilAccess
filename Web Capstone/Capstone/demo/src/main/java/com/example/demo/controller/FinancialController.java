@@ -14,8 +14,11 @@ import java.util.concurrent.Executor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,12 +33,14 @@ import com.example.demo.model.BarangayExpense;
 import com.example.demo.model.BarangayIncome;
 import com.example.demo.model.BudgetAdjustmentLog;
 import com.example.demo.model.ProgramBudget;
+import com.example.demo.services.ActivityLogService;
 import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.BarangayExpenseService;
 import com.example.demo.services.BarangayIncomeService;
 import com.example.demo.services.BudgetAdjustmentLogService;
 import com.example.demo.services.ProgramBudgetService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
@@ -58,8 +63,37 @@ public class FinancialController {
     private BudgetAdjustmentLogService budgetAdjustmentLogService;
 
     @Autowired
+    private ActivityLogService activityLogService;
+
+    @Autowired
     @Qualifier("dashboardQueryExecutor")
     private Executor queryExecutor;
+
+    private boolean isLocalhostRequest(HttpServletRequest request) {
+        if (request == null) return false;
+        String serverName = request.getServerName();
+        if (serverName == null) return false;
+        String host = serverName.trim().toLowerCase();
+        boolean localServer = "localhost".equals(host)
+                || "127.0.0.1".equals(host)
+                || "::1".equals(host)
+                || "[::1]".equals(host)
+                || "0:0:0:0:0:0:0:1".equals(host);
+        if (!localServer) return false;
+
+        // Guard against reverse-proxied production hosts forwarding to localhost
+        String forwardedHost = request.getHeader("X-Forwarded-Host");
+        if (forwardedHost != null && !forwardedHost.isBlank()) {
+            String fHost = forwardedHost.split(",")[0].trim().toLowerCase();
+            if (fHost.contains(":") && !fHost.startsWith("[")) {
+                fHost = fHost.substring(0, fHost.indexOf(':'));
+            }
+            if (!("localhost".equals(fHost) || "127.0.0.1".equals(fHost) || "[::1]".equals(fHost))) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     // ========== HELPER METHODS ==========
 
@@ -106,9 +140,10 @@ public class FinancialController {
     // ========== MAIN PAGE ==========
 
     @GetMapping
-    public String financePage(Model model, Principal principal, HttpSession session) {
+    public String financePage(Model model, Principal principal, HttpSession session, HttpServletRequest request) {
         AdminUser admin = (principal != null) ? adminUserService.getAdminByEmail(principal.getName()) : null;
         if (isCaptain(principal)) return "redirect:/home";
+        model.addAttribute("isLocalhost", isLocalhostRequest(request));
         String role = "GUEST";
         String username = "User";
         Long adminId = 0L;
@@ -339,10 +374,15 @@ public class FinancialController {
 
     @PostMapping("/income/save")
     public String saveIncome(@ModelAttribute BarangayIncome income,
+                             BindingResult bindingResult,
                              Principal principal,
                              RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to record income.");
+            return "redirect:/finance#income";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive income amount.");
             return "redirect:/finance#income";
         }
         try {
@@ -376,10 +416,15 @@ public class FinancialController {
 
     @PostMapping("/income/update")
     public String updateIncome(@ModelAttribute BarangayIncome income,
+                               BindingResult bindingResult,
                                Principal principal,
                                RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update income.");
+            return "redirect:/finance#income";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive income amount.");
             return "redirect:/finance#income";
         }
         try {
@@ -424,10 +469,15 @@ public class FinancialController {
 
     @PostMapping("/expenses/save")
     public String saveExpense(@ModelAttribute BarangayExpense expense,
+                              BindingResult bindingResult,
                               Principal principal,
                               RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to record expenses.");
+            return "redirect:/finance#expenses";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive expense amount.");
             return "redirect:/finance#expenses";
         }
         try {
@@ -457,10 +507,15 @@ public class FinancialController {
 
     @PostMapping("/expenses/update")
     public String updateExpense(@ModelAttribute BarangayExpense expense,
+                                BindingResult bindingResult,
                                 Principal principal,
                                 RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update expenses.");
+            return "redirect:/finance#expenses";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive expense amount.");
             return "redirect:/finance#expenses";
         }
         try {
@@ -961,5 +1016,56 @@ public class FinancialController {
         }
 
         return response;
+    }
+
+    // ========== LOCALHOST-ONLY FINANCE RESET ==========
+
+    @PostMapping("/reset")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> resetFinanceData(
+            Principal principal,
+            HttpServletRequest request) {
+        Map<String, Object> body = new HashMap<>();
+
+        if (!isLocalhostRequest(request)) {
+            body.put("success", false);
+            body.put("error", "Reset Finance Data is restricted to localhost only.");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
+        AdminUser actor = getActiveAdmin(principal);
+        if (actor == null || actor.getRole() == null
+                || !java.util.Set.of("ADMIN", "TREASURER").contains(actor.getRole().trim().toUpperCase())) {
+            body.put("success", false);
+            body.put("error", "Only an active Admin or Treasurer can reset finance data.");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
+        try {
+            budgetService.resetAllFinanceData();
+            String actorName = actor.getName() != null && !actor.getName().isBlank()
+                    ? actor.getName()
+                    : (actor.getUsername() != null ? actor.getUsername() : actor.getEmail());
+            try {
+                activityLogService.log(
+                        actorName,
+                        actor.getRole(),
+                        "RESET_FINANCE_DATA",
+                        "Finance",
+                        "Reset all income and expense records and set total budget to ₱0.00 (localhost)",
+                        request.getRemoteAddr(),
+                        "SUCCESS"
+                );
+            } catch (Exception logErr) {
+                System.err.println("Warning: could not write finance reset activity log: " + logErr.getMessage());
+            }
+            body.put("success", true);
+            body.put("message", "Finance data has been reset to ₱0.00.");
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            body.put("success", false);
+            body.put("error", "Failed to reset finance data: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        }
     }
 }

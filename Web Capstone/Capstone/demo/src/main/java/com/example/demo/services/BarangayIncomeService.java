@@ -25,6 +25,8 @@ public class BarangayIncomeService {
     private ProgramBudgetService programBudgetService;
 
 
+    private static final double EPSILON = 1e-6;
+
     /**
      * Create a new income record.
      *
@@ -33,6 +35,7 @@ public class BarangayIncomeService {
      */
     @Transactional
     public BarangayIncome createIncome(BarangayIncome income) {
+        ProgramBudgetService.assertPositiveAmount(income.getAmount(), "Income amount");
         if (income.getOrNumber() == null || income.getOrNumber().isEmpty()) {
             income.setOrNumber(generateORNumber());
         }
@@ -62,8 +65,17 @@ public class BarangayIncomeService {
      */
     @Transactional
     public BarangayIncome updateIncome(Long id, BarangayIncome incomeDetails) {
+        ProgramBudgetService.assertPositiveAmount(incomeDetails.getAmount(), "Income amount");
         BarangayIncome existing = getIncomeById(id);
         Double oldAmount = existing.getAmount();
+
+        if (!Boolean.TRUE.equals(existing.getArchived()) && oldAmount != null && incomeDetails.getAmount() < oldAmount) {
+            double reduction = oldAmount - incomeDetails.getAmount();
+            double available = programBudgetService.getTotalRemainingBudget();
+            if (available - reduction < -EPSILON) {
+                throw new IllegalArgumentException("Cannot reduce this income record because it would result in a negative budget.");
+            }
+        }
 
         existing.setIncomeDate(incomeDetails.getIncomeDate());
         existing.setIncomeType(incomeDetails.getIncomeType());
@@ -100,6 +112,14 @@ public class BarangayIncomeService {
     public void deleteIncome(Long id) {
         BarangayIncome income = getIncomeById(id);
         Double amount = income.getAmount();
+        double amt = amount != null ? amount : 0.0;
+
+        if (!Boolean.TRUE.equals(income.getArchived())) {
+            double available = programBudgetService.getTotalRemainingBudget();
+            if (available - amt < -EPSILON) {
+                throw new IllegalArgumentException("Cannot remove this income record because it would result in a negative budget.");
+            }
+        }
 
         barangayIncomeRepository.deleteById(id);
 
@@ -201,6 +221,12 @@ public class BarangayIncomeService {
 
         if (Boolean.TRUE.equals(income.getArchived())) {
             throw new RuntimeException("Income #" + id + " is already archived.");
+        }
+
+        double amt = income.getAmount() != null ? income.getAmount() : 0.0;
+        double available = programBudgetService.getTotalRemainingBudget();
+        if (available - amt < -EPSILON) {
+            throw new IllegalArgumentException("Cannot remove this income record because it would result in a negative budget.");
         }
 
         // Remove this income from the live budget pool
