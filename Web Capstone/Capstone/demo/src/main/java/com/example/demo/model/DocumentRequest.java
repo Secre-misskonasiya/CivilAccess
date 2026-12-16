@@ -2,6 +2,9 @@ package com.example.demo.model;
 
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 
 @Entity
 @Table(name = "document_requests")
@@ -122,8 +125,26 @@ public class DocumentRequest {
         this.validIdUrl = validIdUrl;
         this.photo2x2Url = photo2x2Url;
         this.status = "INCOMING";
-        this.createdAt = OffsetDateTime.now();
-        this.dateSubmitted = OffsetDateTime.now();
+        OffsetDateTime nowUtc = OffsetDateTime.now(ZoneOffset.UTC);
+        this.createdAt = nowUtc;
+        this.dateSubmitted = nowUtc;
+    }
+
+    private static final ZoneId MANILA_ZONE = ZoneId.of("Asia/Manila");
+
+    @Transient
+    public ZonedDateTime getDateSubmittedManila() {
+        return dateSubmitted != null ? dateSubmitted.atZoneSameInstant(MANILA_ZONE) : null;
+    }
+
+    @Transient
+    public ZonedDateTime getCreatedAtManila() {
+        return createdAt != null ? createdAt.atZoneSameInstant(MANILA_ZONE) : null;
+    }
+
+    @Transient
+    public ZonedDateTime getDateProcessedManila() {
+        return dateProcessed != null ? dateProcessed.atZoneSameInstant(MANILA_ZONE) : null;
     }
 
     // ===== GETTERS AND SETTERS =====
