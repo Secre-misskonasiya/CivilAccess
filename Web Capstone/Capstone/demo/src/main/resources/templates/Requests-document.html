@@ -671,7 +671,7 @@
                                      data-photo=${req.photo2x2Url},
                                      data-residency=${req.residencyProofUrl},
                                      data-id=${req.id},
-                                     data-timestamp=${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
+                                     data-timestamp=${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
                                      data-address=${req.address},
                                      data-birthdate=${req.birthdate},
                                      data-emergency-name=${req.emergencyName},
@@ -690,7 +690,7 @@
                                     data-middle-name=${req.middleName}
                                      ">
                             <td th:text="${req.id}"></td>
-                            <td th:text="${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td> 
+                            <td th:text="${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td> 
                             <td th:text="${req.fullName}"></td>
                             <td th:text="${req.contactNumber}"></td>
                             <td><button type="button" class="viewfile-btn" onclick="openViewFileModal(this.closest('tr'))">View File</button></td>
@@ -737,7 +737,7 @@
                                      data-photo=${req.photo2x2Url},
                                      data-residency=${req.residencyProofUrl},
                                      data-id=${req.id},
-                                     data-timestamp=${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
+                                     data-timestamp=${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
                                      data-address=${req.address},
                                      data-birthdate=${req.birthdate},
                                      data-emergency-name=${req.emergencyName},
@@ -758,7 +758,7 @@
                                     data-middle-name=${req.middleName}
                                      ">
                             <td th:text="${req.id}"></td>
-                            <td th:text="${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td>  
+                            <td th:text="${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td>  
                             <td th:text="${req.fullName}"></td>
                             <td th:text="${req.contactNumber}"></td>
                             <td><button type="button" class="viewfile-btn" onclick="openViewFileModal(this.closest('tr'))">View File</button></td>
@@ -817,7 +817,7 @@
                                      data-photo=${req.photo2x2Url},
                                      data-residency=${req.residencyProofUrl},
                                      data-id=${req.id},
-                                     data-timestamp=${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
+                                     data-timestamp=${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
                                      data-address=${req.address},
                                      data-birthdate=${req.birthdate},
                                      data-emergency-name=${req.emergencyName},
@@ -837,7 +837,7 @@
                                     data-doc-nb-note=${req.docNbNote},
                                     data-middle-name=${req.middleName}">
                             <td th:text="${req.id}"></td>
-                            <td th:text="${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td>  
+                            <td th:text="${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td>  
                             <td th:text="${req.fullName}"></td>
                             <td th:text="${req.contactNumber}"></td>
                             <td><button type="button" class="viewfile-btn" onclick="openViewFileModal(this.closest('tr'))">View File</button></td>
@@ -882,7 +882,7 @@
                                      data-photo=${req.photo2x2Url},
                                      data-residency=${req.residencyProofUrl},
                                      data-id=${req.id},
-                                     data-timestamp=${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
+                                     data-timestamp=${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd''T''HH:mm:ss') : ''},
                                      data-address=${req.address},
                                      data-birthdate=${req.birthdate},
                                      data-emergency-name=${req.emergencyName},
@@ -891,7 +891,7 @@
                                      data-contact=${req.contactNumber},
                                      data-middle-name=${req.middleName}">
                             <td th:text="${req.id}"></td>
-                            <td th:text="${req.dateSubmitted != null ? #temporals.format(req.dateSubmitted, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td> 
+                            <td th:text="${req.dateSubmittedManila != null ? #temporals.format(req.dateSubmittedManila, 'yyyy-MM-dd hh:mm a') : 'N/A'}"></td> 
                             <td th:text="${req.fullName}"></td>
                             <td th:text="${req.contactNumber}"></td>
                             <td><button type="button" class="viewfile-btn" onclick="openViewFileModal(this.closest('tr'))">View File</button></td>
