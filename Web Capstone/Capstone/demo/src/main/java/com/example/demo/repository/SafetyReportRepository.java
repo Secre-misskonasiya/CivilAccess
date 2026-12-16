@@ -15,6 +15,11 @@ public interface SafetyReportRepository extends JpaRepository<SafetyReports, Lon
     @Query("SELECT s.status, COUNT(s) FROM SafetyReports s GROUP BY s.status")
     List<Object[]> countGroupedByStatus();
 
+    @Query("SELECT COALESCE(s.type, 'General'), COUNT(s) FROM SafetyReports s " +
+           "WHERE UPPER(TRIM(COALESCE(s.status, ''))) NOT IN ('REJECTED', 'CANCELLED') " +
+           "GROUP BY s.type ORDER BY COUNT(s) DESC")
+    List<Object[]> countActiveGroupedByType();
+
     @Query("SELECT s.id, s.title, s.location, s.type, s.priority, s.reporterName, " +
            "s.dateSubmitted, s.timeSubmitted, s.status, s.handledByName, s.dateHandled, s.resolvedBy, s.userId " +
            "FROM SafetyReports s")
