@@ -65,7 +65,10 @@ public class ProgramBudget {
         updatedAt = LocalDateTime.now();
         if (amount == null) amount = 0.0;
         if (actualSpent == null) actualSpent = 0.0;
-        if (remainingBudget == null) remainingBudget = amount - actualSpent;
+        if (remainingBudget == null) {
+            double diff = amount - actualSpent;
+            remainingBudget = Math.abs(diff) < 1e-6 ? 0.0 : diff;
+        }
     }
 
     @PreUpdate
@@ -73,11 +76,12 @@ public class ProgramBudget {
         updatedAt = LocalDateTime.now();
         if (amount == null) amount = 0.0;
         if (actualSpent == null) actualSpent = 0.0;
-        this.remainingBudget = this.amount - this.actualSpent;
+        double diff = this.amount - this.actualSpent;
+        this.remainingBudget = Math.abs(diff) < 1e-6 ? 0.0 : diff;
         
-        if (this.actualSpent > this.amount) {
+        if (this.actualSpent > this.amount + 1e-6) {
             this.budgetStatus = BudgetStatus.OVER_BUDGET;
-        } else if (this.actualSpent < this.amount) {
+        } else if (this.actualSpent + 1e-6 < this.amount) {
             this.budgetStatus = BudgetStatus.UNDER_BUDGET;
         } else {
             this.budgetStatus = BudgetStatus.ON_TRACK;

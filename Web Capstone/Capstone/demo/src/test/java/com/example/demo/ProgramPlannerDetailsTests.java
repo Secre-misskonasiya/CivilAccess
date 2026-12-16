@@ -178,4 +178,44 @@ class ProgramPlannerDetailsTests {
                 .contains("BUDGET BREAKDOWN:")
                 .contains("EXPECTED IMPACT:");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void proseBracketsAndSingleDigitTimesDoNotBreakJsonDetectionOrCalendarSync() {
+        String futureDate = LocalDate.now(ZoneId.of("Asia/Manila")).plusDays(9).toString();
+        // Prose BEFORE has [Shopee: ...], JSON has no internal ']', and trailing prose AFTER has [link removed...]
+        String replyWithDisjointBrackets = """
+                Recommended feeding and nutrition checkup for children and seniors:
+                • Rice (25kg) [Shopee: https://shopee.ph/search?keyword=rice+25kg]
+
+                {"notes":"Community Nutrition Drive","title":"Community Nutrition Drive","eventDate":"%s","startTime":"8:00","endTime":"1:30 PM","location":"Covered Court","program_budget":7500,"rationale":"Supports household nutrition within the barangay's ₱50,000 budget.","objectives":"Distribute hot meals\\nCheck child nutrition","targetBeneficiaries":"Children and senior citizens","implementationSteps":"1. Prepare kitchen setup\\n2. Serve meals and record attendance","budgetBreakdown":"Rice & ingredients: approx. ₱7,500","expectedImpact":"Improved nutrition outreach."}
+
+                Note: [link removed — could not be verified]
+                """.formatted(futureDate);
+
+        when(geminiService.getAiResponse(anyString())).thenReturn(replyWithDisjointBrackets);
+
+        ResponseEntity<?> res = controller.createFromChat("Plan nutrition program", 1L);
+        assertThat(res.getStatusCode().is2xxSuccessful()).isTrue();
+
+        Map<String, Object> body = (Map<String, Object>) res.getBody();
+        Map<String, Object> pending = (Map<String, Object>) body.get("pending");
+        assertThat(pending).as("Single JSON object must still be extracted despite surrounding prose brackets").isNotNull();
+        assertThat(pending.get("programName")).isEqualTo("Community Nutrition Drive");
+        assertThat(pending.get("programTime")).isEqualTo("08:00");
+        assertThat(pending.get("programendTime")).isEqualTo("13:30");
+
+        // Also confirm addToCalendar parses single-digit "8:00" and "1:30 PM" cleanly
+        when(calendarService.saveEvent(any(ProgramCalendar.class))).thenAnswer(inv -> inv.getArgument(0));
+        Map<String, Object> addPayload = new LinkedHashMap<>(pending);
+        addPayload.put("startTime", "8:00");
+        addPayload.put("endTime", "1:30 PM");
+
+        ResponseEntity<?> addRes = controller.addToCalendar(addPayload, new MockHttpServletRequest());
+        assertThat(addRes.getStatusCode().is2xxSuccessful()).isTrue();
+        ProgramCalendar saved = (ProgramCalendar) addRes.getBody();
+        assertThat(saved).isNotNull();
+        assertThat(saved.getStartTime().toString()).isEqualTo("08:00");
+        assertThat(saved.getEndTime().toString()).isEqualTo("13:30");
+    }
 }

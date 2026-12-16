@@ -343,7 +343,8 @@
                                     <td class="amount-negative" th:text="'₱' + ${exp.amount}">-</td>
                                     <td><a th:href="@{|/finance/expenses/approve/${exp.id}?approvedBy=${currentAdminNumericId}|}"
                                         th:if="${currentrole == 'ADMIN' or currentrole == 'TREASURER'}"
-                                        class="action-btn approve" onclick="return confirmNav(event, this, 'Approve this expense?', 'Approve Expense')">Approve</a>
+                                        th:attr="data-amount=${exp.amount}"
+                                        class="action-btn approve" onclick="return confirmApproveExpense(event, this)">Approve</a>
                                     </td>
                                 </tr>
                                 <tr th:if="${pendingExpensesList.isEmpty()}"><td colspan="4" class="text-center text-muted">No pending expenses</td></tr>
@@ -522,21 +523,21 @@
                                 <tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
                             </thead>
                             <tbody id="expenseTableBody">
-                                <tr th:each="exp : ${expenseList}" th:attr="data-status=${exp.status.name()},data-date=${exp.expenseDate}">
+                                <tr th:each="exp : ${expenseList}" th:attr="data-status=${exp.status != null ? exp.status.name() : 'PENDING'},data-date=${exp.expenseDate}">
                                     <td th:text="${exp.expenseDate}">-</td>
                                     <td th:text="${exp.description}">-</td>
-                                    <td th:text="${exp.expenseType.getDisplayName()}">-</td>
+                                    <td th:text="${exp.expenseType != null ? exp.expenseType.getDisplayName() : 'Other'}">-</td>
                                     <td class="amount-negative" th:text="'₱' + ${exp.amount}">-</td>
-                                    <td><span th:classappend="${exp.status.name() == 'PENDING'} ? 'badge-pending' : 'badge-approved'" class="badge-pending" th:text="${exp.status.getDisplayName()}">-</span></td>
+                                    <td><span th:classappend="${exp.status == null or exp.status.name() == 'PENDING'} ? 'badge-pending' : 'badge-approved'" class="badge-pending" th:text="${exp.status != null ? exp.status.getDisplayName() : 'Pending'}">-</span></td>
                                     <td>
                                         <a th:href="@{|/finance/expenses/approve/${exp.id}?approvedBy=${currentAdminNumericId}|}"
-                                        th:if="${(currentrole == 'ADMIN' or currentrole == 'TREASURER') and exp.status.name() == 'PENDING'}"
+                                        th:if="${(currentrole == 'ADMIN' or currentrole == 'TREASURER') and (exp.status == null or exp.status.name() == 'PENDING')}"
                                         th:attr="data-amount=${exp.amount}"
                                         class="action-btn approve" onclick="return confirmApproveExpense(event, this)">Approve</a>
                                         <button type="button"
                                            th:if="${currentrole == 'ADMIN' or currentrole == 'TREASURER'}"
                                            class="action-btn edit"
-                                           th:attr="data-id=${exp.id},data-date=${exp.expenseDate},data-type=${exp.expenseType.name()},data-fund=${exp.fundSource.name()},data-payee=${exp.payee},data-desc=${exp.description},data-amount=${exp.amount},data-receipt=${exp.receiptNumber},data-status=${exp.status.name()}"
+                                           th:attr="data-id=${exp.id},data-date=${exp.expenseDate},data-type=${exp.expenseType != null ? exp.expenseType.name() : 'OTHER'},data-fund=${exp.fundSource != null ? exp.fundSource.name() : 'GENERAL_FUND'},data-payee=${exp.payee},data-desc=${exp.description},data-amount=${exp.amount},data-receipt=${exp.receiptNumber},data-status=${exp.status != null ? exp.status.name() : 'PENDING'}"
                                            onclick="openEditExpenseModal(this)">
                                             <i class="bi bi-pencil"></i> Edit
                                         </button>

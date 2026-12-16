@@ -684,10 +684,15 @@ public class FinancialController {
 
     @PostMapping("/budget/save")
     public String saveBudget(@ModelAttribute ProgramBudget budget,
+                             BindingResult bindingResult,
                              Principal principal,
                              RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to manage budgets.");
+            return "redirect:/finance#budget";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive budget amount.");
             return "redirect:/finance#budget";
         }
         try {
@@ -709,10 +714,15 @@ public class FinancialController {
 
     @PostMapping("/budget/update")
     public String updateBudget(@ModelAttribute ProgramBudget budget,
+                               BindingResult bindingResult,
                                Principal principal,
                                RedirectAttributes redirectAttributes) {
         if (getFinanceManager(principal) == null) {
             redirectAttributes.addFlashAttribute("error", "Insufficient permissions to update budgets.");
+            return "redirect:/finance#budget";
+        }
+        if (bindingResult != null && bindingResult.hasFieldErrors("amount")) {
+            redirectAttributes.addFlashAttribute("error", "Please enter a valid positive budget amount.");
             return "redirect:/finance#budget";
         }
         try {
@@ -777,22 +787,7 @@ public class FinancialController {
                 return "redirect:/finance#budget";
             }
 
-            List<ProgramBudget> all = budgetService.getAllBudgets();
-            ProgramBudget totalBudgetRecord = all.stream()
-                .filter(b -> "TOTAL_BUDGET".equals(b.getBudgetItem()))
-                .findFirst()
-                .orElse(null);
-
-            if (totalBudgetRecord != null) {
-                totalBudgetRecord.setAmount(amount);
-                budgetService.updateBudgetItem(totalBudgetRecord.getId(), totalBudgetRecord);
-            } else {
-                ProgramBudget newBudget = new ProgramBudget();
-                newBudget.setProgramId(0L);
-                newBudget.setBudgetItem("TOTAL_BUDGET");
-                newBudget.setAmount(amount);
-                budgetService.saveManualEntry(newBudget);
-            }
+            budgetService.updateFirstEntry(amount);
 
             AdminUser admin = (principal != null) ? adminUserService.getAdminByEmail(principal.getName()) : null;
             BudgetAdjustmentLog.AdjustmentType type = "increase".equalsIgnoreCase(adjustmentType)

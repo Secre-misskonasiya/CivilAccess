@@ -94,9 +94,13 @@ public class BarangayExpenseService {
         existing.setFundSource(expenseDetails.getFundSource());
         existing.setPayee(expenseDetails.getPayee());
         existing.setReceiptNumber(expenseDetails.getReceiptNumber());
-        existing.setReceiptFileUrl(expenseDetails.getReceiptFileUrl());
-        // Preserve programId — default to 0L if not provided
-        Long newProgramId = expenseDetails.getProgramId() != null ? expenseDetails.getProgramId() : 0L;
+        if (expenseDetails.getReceiptFileUrl() != null) {
+            existing.setReceiptFileUrl(expenseDetails.getReceiptFileUrl());
+        }
+        // Preserve existing programId when the edit form omits it; default to 0L if unset
+        Long newProgramId = expenseDetails.getProgramId() != null
+                ? expenseDetails.getProgramId()
+                : (existing.getProgramId() != null ? existing.getProgramId() : 0L);
         existing.setProgramId(newProgramId);
 
         BarangayExpense saved = barangayExpenseRepository.save(existing);

@@ -283,13 +283,13 @@ public class ProgramCalendarController {
             // Determine whether the response carries a top-level JSON array or a top-level JSON object.
             // Compare outer bounds carefully so array fields nested inside a single object (e.g. objectives: [...])
             // are never mistaken for a top-level multi-program JSON array.
-            int[] arrayBounds = findOuterJsonBounds(cleaned, '[', ']');
-            int[] jsonBounds  = findOuterJsonBounds(cleaned, '{', '}');
+            int[] arrayBounds = findValidJsonBounds(cleaned, '[', ']');
+            int[] jsonBounds  = findValidJsonBounds(cleaned, '{', '}');
 
             boolean isTopLevelArray = arrayBounds != null
                 && (jsonBounds == null || (arrayBounds[0] < jsonBounds[0] && arrayBounds[1] > jsonBounds[1]));
             boolean isTopLevelObject = jsonBounds != null
-                && (arrayBounds == null || (jsonBounds[0] < arrayBounds[0] && jsonBounds[1] > arrayBounds[1]));
+                && !isTopLevelArray;
 
             // Single lightweight retry if Gemini emitted a program JSON missing rationale or implementationSteps
             if (isTopLevelArray) {
@@ -302,12 +302,11 @@ public class ProgramCalendarController {
                         String retried = stripCodeFences(geminiService.retryWithMandatoryPlanDetails(enrichedPrompt, candidateArray));
                         if (retried != null && !retried.isBlank()) {
                             cleaned = retried;
-                            arrayBounds = findOuterJsonBounds(cleaned, '[', ']');
-                            jsonBounds  = findOuterJsonBounds(cleaned, '{', '}');
+                            arrayBounds = findValidJsonBounds(cleaned, '[', ']');
+                            jsonBounds  = findValidJsonBounds(cleaned, '{', '}');
                             isTopLevelArray = arrayBounds != null
                                 && (jsonBounds == null || (arrayBounds[0] < jsonBounds[0] && arrayBounds[1] > jsonBounds[1]));
-                            isTopLevelObject = jsonBounds != null
-                                && (arrayBounds == null || (jsonBounds[0] < arrayBounds[0] && jsonBounds[1] > arrayBounds[1]));
+                            isTopLevelObject = jsonBounds != null && !isTopLevelArray;
                         }
                     }
                 } catch (Exception ignored) {
@@ -322,12 +321,11 @@ public class ProgramCalendarController {
                         String retried = stripCodeFences(geminiService.retryWithMandatoryPlanDetails(enrichedPrompt, candidateObj));
                         if (retried != null && !retried.isBlank()) {
                             cleaned = retried;
-                            arrayBounds = findOuterJsonBounds(cleaned, '[', ']');
-                            jsonBounds  = findOuterJsonBounds(cleaned, '{', '}');
+                            arrayBounds = findValidJsonBounds(cleaned, '[', ']');
+                            jsonBounds  = findValidJsonBounds(cleaned, '{', '}');
                             isTopLevelArray = arrayBounds != null
                                 && (jsonBounds == null || (arrayBounds[0] < jsonBounds[0] && arrayBounds[1] > jsonBounds[1]));
-                            isTopLevelObject = jsonBounds != null
-                                && (arrayBounds == null || (jsonBounds[0] < arrayBounds[0] && jsonBounds[1] > arrayBounds[1]));
+                            isTopLevelObject = jsonBounds != null && !isTopLevelArray;
                         }
                     }
                 } catch (Exception ignored) {
@@ -409,14 +407,38 @@ public class ProgramCalendarController {
     // ── Suggested Programs ────────────────────────────────────────────────────
 
     /**
-     * Locates the outermost matching JSON delimiter pair ending at the last
-     * occurrence of {@code close}, skipping brackets inside JSON string literals.
+     * Scans backward from the end of {@code text} to locate the last outermost JSON object
+     * ({@code {...}} starting with a quoted key) or JSON array of objects ({@code [{...}]}),
+     * skipping prose brackets like {@code [Shopee: ...]} or {@code [link removed...]} and
+     * brackets inside JSON string literals.
      */
-    private int[] findOuterJsonBounds(String text, char open, char close) {
+    private int[] findValidJsonBounds(String text, char open, char close) {
         if (text == null || text.isEmpty()) return null;
-        int end = text.lastIndexOf(close);
-        if (end == -1) return null;
+        int searchFrom = text.length() - 1;
 
+        while (searchFrom >= 0) {
+            int end = text.lastIndexOf(close, searchFrom);
+            if (end == -1) return null;
+
+            int start = findMatchingOpenIndex(text, end, open, close);
+            if (start == -1) {
+                searchFrom = end - 1;
+                continue;
+            }
+
+            String inner = text.substring(start + 1, end).trim();
+            boolean shapeMatches = (open == '[')
+                    ? inner.startsWith("{")
+                    : inner.startsWith("\"");
+            if (shapeMatches) {
+                return new int[]{start, end};
+            }
+            searchFrom = start - 1;
+        }
+        return null;
+    }
+
+    private int findMatchingOpenIndex(String text, int end, char open, char close) {
         int depth = 0;
         boolean inString = false;
         for (int i = end; i >= 0; i--) {
@@ -435,12 +457,12 @@ public class ProgramCalendarController {
                 } else if (c == open) {
                     depth--;
                     if (depth == 0) {
-                        return new int[]{i, end};
+                        return i;
                     }
                 }
             }
         }
-        return null;
+        return -1;
     }
 
     @GetMapping("/suggested")
@@ -485,21 +507,20 @@ public class ProgramCalendarController {
 
             program.setProgram_place((String) programData.getOrDefault("program_place", "TBD"));
 
-            String programTimeStr = (String) programData.get("programTime");
-            if (programTimeStr != null && !programTimeStr.isEmpty()) {
-                program.setProgramTime(LocalTime.parse(programTimeStr));
+            LocalTime parsedStart = parseSafeLocalTime(asCleanString(programData.get("programTime")), null);
+            if (parsedStart != null) {
+                program.setProgramTime(parsedStart);
             }
 
-            String programEndTimeStr = (String) programData.get("programendTime");
-            if (programEndTimeStr != null && !programEndTimeStr.isEmpty()) {
-                program.setProgramendTime(LocalTime.parse(programEndTimeStr));
+            LocalTime parsedEnd = parseSafeLocalTime(
+                firstNonBlank(asCleanString(programData.get("programendTime")), asCleanString(programData.get("programEndTime"))),
+                null
+            );
+            if (parsedEnd != null) {
+                program.setProgramendTime(parsedEnd);
             }
 
-            Object budgetObj = programData.get("program_budget");
-            if (budgetObj instanceof Integer)       program.setProgram_budget((Integer) budgetObj);
-            else if (budgetObj instanceof Double)   program.setProgram_budget(((Double) budgetObj).intValue());
-            else if (budgetObj instanceof String s) { try { program.setProgram_budget(Integer.parseInt(s)); } catch (NumberFormatException e) { program.setProgram_budget(0); } }
-            else                                    program.setProgram_budget(0);
+            program.setProgram_budget(parseSafeInt(programData.get("program_budget"), 0));
 
             populateSuggestedProgramDetails(program, programData);
 
@@ -533,28 +554,33 @@ public class ProgramCalendarController {
                 SuggestedProgram program = new SuggestedProgram();
                 program.setProgramName((String) programData.getOrDefault("programName", "Community Program"));
 
-                String programDateStr = (String) programData.get("programDate");
+                String programDateStr = asCleanString(programData.get("programDate"));
                 if (programDateStr != null && !programDateStr.isEmpty()) {
+                    try {
+                        LocalDate parsedDate = LocalDate.parse(programDateStr);
+                        if (parsedDate.isBefore(LocalDate.now(MANILA_ZONE))) {
+                            continue;
+                        }
+                    } catch (DateTimeParseException ignored) {}
                     program.setProgramDate(programDateStr);
                 }
 
-                program.setProgram_place((String) programData.getOrDefault("program_place", "TBD"));
+                program.setProgram_place(firstNonBlank(asCleanString(programData.get("program_place")), "TBD"));
 
-                String programTimeStr = (String) programData.get("programTime");
-                if (programTimeStr != null && !programTimeStr.isEmpty()) {
-                    program.setProgramTime(LocalTime.parse(programTimeStr));
+                LocalTime parsedStart = parseSafeLocalTime(asCleanString(programData.get("programTime")), null);
+                if (parsedStart != null) {
+                    program.setProgramTime(parsedStart);
                 }
 
-                String programEndTimeStr = (String) programData.get("programendTime");
-                if (programEndTimeStr != null && !programEndTimeStr.isEmpty()) {
-                    program.setProgramendTime(LocalTime.parse(programEndTimeStr));
+                LocalTime parsedEnd = parseSafeLocalTime(
+                    firstNonBlank(asCleanString(programData.get("programendTime")), asCleanString(programData.get("programEndTime"))),
+                    null
+                );
+                if (parsedEnd != null) {
+                    program.setProgramendTime(parsedEnd);
                 }
 
-                Object budgetObj = programData.get("program_budget");
-                if (budgetObj instanceof Integer)       program.setProgram_budget((Integer) budgetObj);
-                else if (budgetObj instanceof Double)   program.setProgram_budget(((Double) budgetObj).intValue());
-                else if (budgetObj instanceof String s) { try { program.setProgram_budget(Integer.parseInt(s)); } catch (NumberFormatException e) { program.setProgram_budget(0); } }
-                else                                    program.setProgram_budget(0);
+                program.setProgram_budget(parseSafeInt(programData.get("program_budget"), 0));
 
                 populateSuggestedProgramDetails(program, programData);
 
@@ -712,8 +738,9 @@ public class ProgramCalendarController {
             asCleanString(payload.get("startTime")),
             asCleanString(payload.get("programTime"))
         );
-        if (startStr != null && !startStr.isBlank()) {
-            try { event.setStartTime(LocalTime.parse(startStr.trim())); } catch (DateTimeParseException ignored) {}
+        LocalTime parsedStartTime = parseSafeLocalTime(startStr, null);
+        if (parsedStartTime != null) {
+            event.setStartTime(parsedStartTime);
         }
 
         String endStr = firstNonBlank(
@@ -721,8 +748,9 @@ public class ProgramCalendarController {
             asCleanString(payload.get("programendTime")),
             asCleanString(payload.get("programEndTime"))
         );
-        if (endStr != null && !endStr.isBlank()) {
-            try { event.setEndTime(LocalTime.parse(endStr.trim())); } catch (DateTimeParseException ignored) {}
+        LocalTime parsedEndTime = parseSafeLocalTime(endStr, null);
+        if (parsedEndTime != null) {
+            event.setEndTime(parsedEndTime);
         }
 
         event.setLocation(firstNonBlank(
@@ -949,18 +977,16 @@ public class ProgramCalendarController {
             }
         }
 
-        String startTime = firstNonBlank(
+        String startTime = normalizeTimeHHmm(firstNonBlank(
             asCleanString(raw.get("startTime")),
             asCleanString(raw.get("programTime")),
-            asCleanString(raw.get("time")),
-            "09:00"
-        );
-        String endTime = firstNonBlank(
+            asCleanString(raw.get("time"))
+        ), "09:00");
+        String endTime = normalizeTimeHHmm(firstNonBlank(
             asCleanString(raw.get("endTime")),
             asCleanString(raw.get("programendTime")),
-            asCleanString(raw.get("programEndTime")),
-            "12:00"
-        );
+            asCleanString(raw.get("programEndTime"))
+        ), "12:00");
         String venue = firstNonBlank(
             asCleanString(raw.get("location")),
             asCleanString(raw.get("venue")),
@@ -1373,6 +1399,39 @@ public class ProgramCalendarController {
     private String stripLeadingBulletOrNumber(String text) {
         if (text == null) return "";
         return text.replaceFirst("^(?:[•\\-*]+|\\d+[\\.)])\\s*", "").trim();
+    }
+
+    private String normalizeTimeHHmm(String raw, String fallback) {
+        LocalTime parsed = parseSafeLocalTime(raw, null);
+        if (parsed != null) {
+            return String.format("%02d:%02d", parsed.getHour(), parsed.getMinute());
+        }
+        return fallback;
+    }
+
+    private LocalTime parseSafeLocalTime(String raw, LocalTime fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String t = raw.trim().toUpperCase();
+        try {
+            return LocalTime.parse(t);
+        } catch (DateTimeParseException ignored) {}
+
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(\\d{1,2}):(\\d{2})(?::\\d{2})?\\s*(AM|PM)?$")
+                .matcher(t);
+        if (m.matches()) {
+            try {
+                int hour = Integer.parseInt(m.group(1));
+                int min = Integer.parseInt(m.group(2));
+                String ampm = m.group(3);
+                if ("PM".equals(ampm) && hour < 12) hour += 12;
+                else if ("AM".equals(ampm) && hour == 12) hour = 0;
+                if (hour >= 0 && hour <= 23 && min >= 0 && min <= 59) {
+                    return LocalTime.of(hour, min);
+                }
+            } catch (Exception ignored) {}
+        }
+        return fallback;
     }
 
     private int parseSafeInt(Object val, int fallback) {

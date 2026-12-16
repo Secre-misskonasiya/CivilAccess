@@ -1651,6 +1651,34 @@
     setCreateButtonEnabled(false);
     _currentAIGeneratedProgram = null;
     _currentAIPendingList = null;
+    fetch('/api/calendar/chat-history', { method: 'DELETE' }).catch(() => {});
+  }
+
+  function parseApiErrorText(rawText, fallbackMsg) {
+    if (!rawText) return fallbackMsg || 'Request failed.';
+    try {
+      const parsed = JSON.parse(rawText);
+      if (parsed && (parsed.error || parsed.message)) {
+        return parsed.error || parsed.message;
+      }
+    } catch (_) {}
+    return rawText;
+  }
+
+  function normalizeTimeInputValue(val, fallback) {
+    if (!val) return fallback || '09:00';
+    if (Array.isArray(val)) {
+      return `${String(val[0] ?? 9).padStart(2, '0')}:${String(val[1] ?? 0).padStart(2, '0')}`;
+    }
+    const m = String(val).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+    if (!m) return fallback || '09:00';
+    let hr = parseInt(m[1], 10);
+    const mn = m[2];
+    const ampm = (m[3] || '').toUpperCase();
+    if (ampm === 'PM' && hr < 12) hr += 12;
+    else if (ampm === 'AM' && hr === 12) hr = 0;
+    if (hr < 0 || hr > 23) return fallback || '09:00';
+    return `${String(hr).padStart(2, '0')}:${mn}`;
   }
 
   function formatMessageWithLineBreaks(message) {
@@ -1815,13 +1843,14 @@
       || `Improved community readiness, service reach, and participation among ${targetBeneficiaries}.`;
 
     const normalized = {
+      _isNormalizedPlan: true,
       id: raw.id || null,
       programId: raw.programId || 1,
       programName: title,
       programDate: safeDate,
       program_place: place,
-      programTime: Array.isArray(raw.programTime) ? `${String(raw.programTime[0]).padStart(2, '0')}:${String(raw.programTime[1]).padStart(2, '0')}` : (raw.programTime || raw.startTime || '09:00'),
-      programEndTime: Array.isArray(raw.programendTime) ? `${String(raw.programendTime[0]).padStart(2, '0')}:${String(raw.programendTime[1]).padStart(2, '0')}` : (raw.programendTime || raw.programEndTime || raw.endTime || '12:00'),
+      programTime: normalizeTimeInputValue(raw.programTime || raw.startTime, '09:00'),
+      programEndTime: normalizeTimeInputValue(raw.programendTime || raw.programEndTime || raw.endTime, '12:00'),
       program_budget: estBudget,
       rationale: rationale,
       objectives: objectives,
@@ -1841,7 +1870,7 @@
   }
 
   function renderInteractivePlanCard(rawPlan, indexBadge, fallbackContextText) {
-    const plan = normalizeClientPlan(rawPlan, fallbackContextText);
+    const plan = (rawPlan && rawPlan._isNormalizedPlan) ? rawPlan : normalizeClientPlan(rawPlan, fallbackContextText);
     const cardId = 'ai-card-' + Date.now() + '-' + (++_aiCardCounter);
     const minDate = getManilaTodayIso();
     const safeDate = (plan.programDate && plan.programDate >= minDate) ? plan.programDate : minDate;
@@ -2300,7 +2329,7 @@
               _currentAIPendingList = null;
               loadSuggestedPrograms();
           } else {
-              alert('Failed to save programs: ' + await response.text());
+              alert('Failed to save programs: ' + parseApiErrorText(await response.text(), 'Could not save programs.'));
           }
       } catch (error) {
           console.error('Bulk save error:', error);
@@ -2345,7 +2374,7 @@
               closeAICreateModal();
               loadSuggestedPrograms();
           } else {
-              alert('Failed to save program: ' + await response.text());
+              alert('Failed to save program: ' + parseApiErrorText(await response.text(), 'Could not save program.'));
           }
       } catch (error) { 
           console.error('Error saving program:', error); 
@@ -2425,11 +2454,12 @@
       const messages = document.getElementById('chat-messages');
       const typing = document.getElementById('typing-indicator');
       history.forEach(chat => {
+        const isUser = chat.sender === 'user';
         const div = document.createElement('div');
-        div.className = chat.sender === 'user' ? 'd-flex flex-column align-items-end' : 'd-flex flex-column align-items-start';
+        div.className = isUser ? 'd-flex flex-column align-items-end' : 'd-flex flex-column align-items-start';
         div.innerHTML = `
-          <div class="chat-bubble-label">${chat.sender === 'user' ? 'You' : 'AI Assistant'}</div>
-          <div class="chat-bubble ${chat.sender === 'user' ? 'user' : 'ai'}">${formatMessageWithLineBreaks(chat.message)}</div>`;
+          <div class="chat-bubble-label">${isUser ? 'You' : 'AI Assistant'}</div>
+          <div class="chat-bubble ${isUser ? 'user' : 'ai'}">${isUser ? formatUserMessage(chat.message) : formatMessageWithLineBreaks(chat.message)}</div>`;
         messages.insertBefore(div, typing);
       });
       messages.scrollTop = messages.scrollHeight;
@@ -2584,7 +2614,7 @@ async function addToCalendarFromView() {
         const responseText = await response.text();
         
         if (!response.ok) {
-            alert('Failed to add to calendar: ' + responseText);
+            alert('Failed to add to calendar: ' + parseApiErrorText(responseText, 'Could not add program to calendar.'));
             return;
         }
         
