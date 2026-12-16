@@ -2,6 +2,9 @@ package com.example.demo.services;
 
 import com.example.demo.model.ProgramBudget;
 import com.example.demo.model.ProgramBudget.BudgetStatus;
+import com.example.demo.repository.BarangayExpenseRepository;
+import com.example.demo.repository.BarangayIncomeRepository;
+import com.example.demo.repository.BudgetAdjustmentLogRepository;
 import com.example.demo.repository.ProgramBudgetRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +37,32 @@ public class ProgramBudgetService {
     private ProgramBudgetRepository repository;
 
     @Autowired
+    private BarangayExpenseRepository expenseRepository;
+
+    @Autowired
+    private BarangayIncomeRepository incomeRepository;
+
+    @Autowired
+    private BudgetAdjustmentLogRepository budgetAdjustmentLogRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
+
+    private static final double EPSILON = 1e-6;
+
+    public static void assertPositiveAmount(Double amount, String fieldLabel) {
+        if (amount == null || amount.isNaN() || amount.isInfinite() || amount <= 0) {
+            throw new IllegalArgumentException((fieldLabel != null ? fieldLabel : "Amount") + " must be greater than ₱0.00.");
+        }
+    }
+
+    public static String formatInsufficientBudgetMessage(double available, double requested) {
+        return String.format(
+                "Insufficient budget. Available balance is ₱%,.2f; cannot deduct ₱%,.2f.",
+                Math.max(0.0, available),
+                requested
+        );
+    }
 
     // ========== EXISTING METHODS (KEPT) ==========
 
@@ -76,9 +104,14 @@ public class ProgramBudgetService {
             record.setFiscalYear(LocalDate.now().getYear());
         }
         double spent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+        if (newAmount + EPSILON < spent) {
+            throw new IllegalArgumentException(String.format(
+                    "Total budget (₱%,.2f) cannot be set below already spent expenses (₱%,.2f).",
+                    newAmount, spent));
+        }
         record.setAmount(newAmount);
         record.setActualSpent(spent);
-        record.setRemainingBudget(newAmount - spent);
+        record.setRemainingBudget(Math.max(0.0, newAmount - spent));
         refreshStatus(record);
         return repository.save(record);
     }
@@ -127,15 +160,20 @@ public class ProgramBudgetService {
     public ProgramBudget updateBudgetItem(Long id, ProgramBudget updatedItem) {
         assertWithinBudgetLimit(updatedItem.getAmount());
         ProgramBudget existing = getBudgetItemById(id);
+        double amount = updatedItem.getAmount() != null ? updatedItem.getAmount() : 0.0;
+        double spent = existing.getActualSpent() != null ? existing.getActualSpent() : 0.0;
+        if (amount + EPSILON < spent) {
+            throw new IllegalArgumentException(String.format(
+                    "Budget amount (₱%,.2f) cannot be reduced below already spent expenses (₱%,.2f).",
+                    amount, spent));
+        }
         existing.setBudgetItem(updatedItem.getBudgetItem());
-        existing.setAmount(updatedItem.getAmount());
+        existing.setAmount(amount);
         if (updatedItem.getFiscalYear() != null) {
             existing.setFiscalYear(updatedItem.getFiscalYear());
         }
-        double amount = existing.getAmount() != null ? existing.getAmount() : 0.0;
-        double spent = existing.getActualSpent() != null ? existing.getActualSpent() : 0.0;
         existing.setActualSpent(spent);
-        existing.setRemainingBudget(amount - spent);
+        existing.setRemainingBudget(Math.max(0.0, amount - spent));
         refreshStatus(existing);
         return repository.save(existing);
     }
@@ -197,16 +235,22 @@ public class ProgramBudgetService {
     public void reverseIncomeFromBudget(Double incomeAmount) {
         if (incomeAmount == null || incomeAmount <= 0) return;
 
-        repository.findTotalBudgetRecord().ifPresent(record -> {
-            double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
-            double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
-            double newAmount = Math.max(0, currentAmount - incomeAmount);
-            record.setAmount(newAmount);
-            record.setActualSpent(currentSpent);
-            record.setRemainingBudget(newAmount - currentSpent);
-            refreshStatus(record);
-            repository.save(record);
-        });
+        ProgramBudget record = repository.findTotalBudgetRecord().orElse(null);
+        if (record == null) {
+            throw new IllegalArgumentException("Cannot remove this income record because it would result in a negative budget.");
+        }
+        double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+        double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+        double available = currentAmount - currentSpent;
+        if (available - incomeAmount < -EPSILON || currentAmount - incomeAmount < currentSpent - EPSILON) {
+            throw new IllegalArgumentException("Cannot remove this income record because it would result in a negative budget.");
+        }
+        double newAmount = Math.max(0.0, currentAmount - incomeAmount);
+        record.setAmount(newAmount);
+        record.setActualSpent(currentSpent);
+        record.setRemainingBudget(Math.max(0.0, newAmount - currentSpent));
+        refreshStatus(record);
+        repository.save(record);
     }
 
     // ========== EXPENSE ↔ BUDGET INTEGRATION ==========
@@ -214,20 +258,83 @@ public class ProgramBudgetService {
     /**
      * Called when an expense is APPROVED.
      * Increases actualSpent on the TOTAL_BUDGET record, reducing remainingBudget.
+     * Enforces a hard floor so TOTAL_BUDGET can never go below 0.00.
      */
     @Transactional
     public void applyExpenseToBudget(Long programId, Double expenseAmount) {
-        if (expenseAmount == null || expenseAmount <= 0) return;
+        assertPositiveAmount(expenseAmount, "Expense amount");
 
-        repository.findTotalBudgetRecord().ifPresent(record -> {
-            double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
-            double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
-            double newSpent = currentSpent + expenseAmount;
-            record.setActualSpent(newSpent);
-            record.setRemainingBudget(currentAmount - newSpent);
-            refreshStatus(record);
-            repository.save(record);
-        });
+        ProgramBudget record = repository.findTotalBudgetRecord().orElse(null);
+        double available = getTotalRemainingBudget();
+        if (record == null || available - expenseAmount < -EPSILON) {
+            throw new IllegalArgumentException(formatInsufficientBudgetMessage(available, expenseAmount));
+        }
+
+        double currentAmount = record.getAmount() != null ? record.getAmount() : 0.0;
+        double currentSpent = record.getActualSpent() != null ? record.getActualSpent() : 0.0;
+        double currentAvailable = currentAmount - currentSpent;
+        if (currentAvailable - expenseAmount < -EPSILON) {
+            throw new IllegalArgumentException(formatInsufficientBudgetMessage(currentAvailable, expenseAmount));
+        }
+        double newSpent = currentSpent + expenseAmount;
+        record.setActualSpent(newSpent);
+        record.setRemainingBudget(Math.max(0.0, currentAmount - newSpent));
+        refreshStatus(record);
+        repository.save(record);
+    }
+
+    /**
+     * Transactional localhost-only reset: clears all expenses & income,
+     * resets TOTAL_BUDGET to 0.00, and clamps any negative program budget rows to 0.00.
+     */
+    @Transactional
+    public void resetAllFinanceData() {
+        expenseRepository.deleteAllInBatch();
+        incomeRepository.deleteAllInBatch();
+        budgetAdjustmentLogRepository.deleteAllInBatch();
+
+        List<ProgramBudget> allBudgets = repository.findAll();
+        ProgramBudget totalRow = null;
+        int currentYear = LocalDate.now().getYear();
+
+        for (ProgramBudget pb : allBudgets) {
+            if (Long.valueOf(0L).equals(pb.getProgramId()) || "TOTAL_BUDGET".equals(pb.getBudgetItem())) {
+                totalRow = pb;
+            } else {
+                boolean changed = false;
+                double amt = pb.getAmount() != null ? pb.getAmount() : 0.0;
+                if (amt < 0) {
+                    amt = 0.0;
+                    pb.setAmount(0.0);
+                    changed = true;
+                }
+                if (pb.getActualSpent() == null || pb.getActualSpent() != 0.0) {
+                    pb.setActualSpent(0.0);
+                    changed = true;
+                }
+                double rem = pb.getRemainingBudget() != null ? pb.getRemainingBudget() : amt;
+                if (rem < 0 || rem != amt) {
+                    pb.setRemainingBudget(Math.max(0.0, amt));
+                    changed = true;
+                }
+                if (changed) {
+                    refreshStatus(pb);
+                    repository.save(pb);
+                }
+            }
+        }
+
+        if (totalRow == null) {
+            totalRow = new ProgramBudget();
+            totalRow.setProgramId(0L);
+            totalRow.setBudgetItem("TOTAL_BUDGET");
+        }
+        totalRow.setAmount(0.0);
+        totalRow.setActualSpent(0.0);
+        totalRow.setRemainingBudget(0.0);
+        totalRow.setBudgetStatus(BudgetStatus.ON_TRACK);
+        totalRow.setFiscalYear(currentYear);
+        repository.save(totalRow);
     }
 
     /**

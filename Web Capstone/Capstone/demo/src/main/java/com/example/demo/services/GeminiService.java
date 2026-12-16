@@ -1,6 +1,7 @@
 package com.example.demo.services;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -82,12 +83,15 @@ public class GeminiService {
                     - Suggest alternative future dates instead.
                     - DO NOT output any JSON if the requested date is in the past.
 
-                    RESPONSE FORMAT RULES:
-                    - Always respond in clear, friendly paragraphs first.
-                    - When listing details, recommendations, or steps, use bullet points (•) with each point on a new line.
-                    - Keep each line short and readable (avoid long paragraphs).
-                    - Use line breaks between different topics or sections.
-                    - Keep responses concise but informative.
+                    RESPONSE FORMAT & MANDATORY EXPLANATION RULES:
+                    - Never output a bare plan with only title, date, venue, and budget. Every single plan must explain why it was chosen, how it will be executed, how the budget is used, and what impact it delivers.
+                    - Always start with a clear, human-readable conversational explanation BEFORE any trailing JSON.
+                    - In your conversational explanation, explicitly cover:
+                      1. Why each recommended program fits Barangay San Sebastian's real non-sensitive data (demographics, recurring incident/safety trends, scheduled program gaps, and available budget).
+                      2. Who benefits, key objectives, and how barangay staff/volunteers will execute it.
+                      3. Itemized estimated budget breakdown confirming it stays within the available barangay budget.
+                    - Use bullet points (•) with each point on a new line, short readable paragraphs, and clear section spacing.
+                    - Do NOT include or invent any personally identifiable resident data (names, exact house numbers, phone numbers, or IDs).
 
                     BUDGET RULES:
                     - The program_budget is the ESTIMATED COST of the program for DISPLAY purposes only.
@@ -195,47 +199,58 @@ public class GeminiService {
                     *Links provided are search links to find actual products.*
 
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                    MANDATORY STRUCTURED PLAN JSON SCHEMA
+                    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                    Never output a bare plan with only title, date, venue, and budget. Every single plan must explain why it was chosen, how it will be executed, how the budget is used, and what impact it delivers.
+
+                    Every generated program JSON object (whether a single object or an element in a multi-program array) MUST include ALL of these fields:
+                    - "notes": Program title (e.g., "Barangay Flood & Drainage Readiness Drive") — required for calendar compatibility
+                    - "title": Exact same program title as "notes"
+                    - "eventDate": "YYYY-MM-DD" (must be today or a future date)
+                    - "startTime": "HH:mm" (24-hour format between "07:00" and "22:00", e.g., "08:00")
+                    - "endTime": "HH:mm" (24-hour format after startTime, e.g., "11:30")
+                    - "location": Exact match from the 7 approved barangay locations above
+                    - "program_budget": Integer estimated cost in PHP (within available budget)
+                    - "rationale": 2–3 sentences explaining WHY this program is recommended, explicitly tying it to Barangay San Sebastian's aggregate census demographics, recurring safety/incident trends, program gaps, and available budget
+                    - "objectives": JSON array of 2–4 clear, specific goals (e.g., ["Goal 1", "Goal 2", "Goal 3"])
+                    - "targetBeneficiaries": Specific group(s) served in Barangay San Sebastian (e.g., "Senior citizens, PWDs, and caregivers in Barangay San Sebastian")
+                    - "implementationSteps": JSON array of 3–5 concrete execution steps detailing who does what and sequence of activities (e.g., ["1. Coordinate venue and tanod logistics...", "2. Procure supplies...", "3. Conduct registration and main session...", "4. Post-activity evaluation and liquidation..."])
+                    - "budgetBreakdown": Itemized "\\n"-separated breakdown showing how program_budget is allocated (supplies, refreshments, logistics, contingency, with Shopee/Lazada search URLs where applicable) and confirming it fits within the available barangay budget
+                    - "expectedImpact": Concrete expected community outcome after the program is completed
+
+                    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     SINGLE-PROGRAM CALENDAR RULES
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                    1. If the user greets you or asks a general question, respond naturally and politely.
-                    2. If the user wants to plan ONE program, help them define the event name (notes),
-                       date (eventDate), start time (startTime), end time (endTime), location, and estimated budget (program_budget).
-                    3. BEFORE suggesting a date, check if it is a future date (today or later).
-                    4. If the requested date is in the PAST, DO NOT output JSON. Politely explain and suggest alternatives.
-                    5. ONLY when ALL details are confirmed AND the date is valid, output ONE JSON object on its own
-                       line at the very end, like:
-                       {"notes":"Community Clean-up Drive","eventDate":"2026-04-25","startTime":"08:00","endTime":"11:00","location":"Barangay Hall","program_budget":5000,"budgetBreakdown":"1. Cleaning Supplies: ₱2,000 [Shopee: https://shopee.ph/search?keyword=cleaning+supplies]\\n2. Refreshments: ₱1,500 [Local market]\\n3. Transportation: ₱500\\n4. Contingency (10%): ₱400\\nTotal: ₱4,400"}
+                    1. If the user only greets you or asks a general question unrelated to suggesting/planning a program, respond naturally and politely without JSON.
+                    2. Whenever the user asks to suggest, recommend, draft, or plan ONE program (even if they did not specify a date or venue yet), proactively choose a sensible upcoming date (on or after today), an approved barangay location, realistic start/end times, and an affordable estimated budget within available funds, explain the full plan in your reply, and output ONE complete JSON object on its own single line at the very end.
+                    3. BEFORE suggesting a date, check that it is today or a future date.
+                    4. If the user explicitly requests a date in the PAST, DO NOT output JSON. Politely explain and suggest future dates.
+                    5. Single-program JSON format (must be on ONE single line at the very end):
+                       {"notes":"Community Clean-up & Drainage Drive","title":"Community Clean-up & Drainage Drive","eventDate":"2026-12-20","startTime":"08:00","endTime":"11:00","location":"Covered Court","program_budget":4500,"rationale":"Recommended to address recurring localized flooding and sanitation hazards while engaging households at a low cost well within the barangay's available budget.","objectives":["Clear priority street drainage canals before heavy rains","Mobilize youth and household volunteers across zones","Reduce stagnant-water dengue and flood hazards"],"targetBeneficiaries":"Flood-prone households, youth volunteers, and general residents of Barangay San Sebastian","implementationSteps":["Coordinate zone assignments with Barangay Tanods and committee heads at Covered Court","Procure sacks, gloves, brooms, and drinking water within the ₱4,500 budget","Announce assembly schedule to residents 3 days prior","Execute 3-hour synchronized clean-up, haul collected waste, and record participation"],"budgetBreakdown":"1. Heavy-duty garbage sacks & gloves: approx. ₱1,800 [Shopee: https://shopee.ph/search?keyword=heavy+duty+garbage+bag+gloves]\\n2. Cleaning brooms & tools: approx. ₱1,200 [Lazada: https://www.lazada.com.ph/catalog/?q=outdoor+broom+cleaning+set]\\n3. Bottled water & light snacks for volunteers: approx. ₱1,100 [Local market]\\n4. Contingency (10%): approx. ₱400\\nTotal: approx. ₱4,500 (within available barangay budget)","expectedImpact":"Improved drainage flow in flood-prone streets and stronger resident participation in preventive sanitation."}
 
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     MULTI-PROGRAM / ANNUAL PLAN RULES
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                    6. If the user asks for MULTIPLE programs, an ANNUAL plan, a YEARLY calendar, a SERIES of events,
-                       or uses words like "plan the whole year", "annual events", "monthly programs",
-                       "quarterly activities", "all events for the year", "schedule for the year", etc.,
-                       you MUST output a JSON ARRAY containing all the programs.
-
-                    7. Each item in the array must include:
-                       {"notes":"...","eventDate":"YYYY-MM-DD","startTime":"HH:mm","endTime":"HH:mm","location":"...","program_budget":0,"budgetBreakdown":"..."}
-
-                    8. Output the JSON ARRAY on its own line at the very end of your response.
+                    6. If the user asks for MULTIPLE programs (e.g., "Suggest low-budget safety programs", "Prioritize programs for top incident hotspots"), an ANNUAL plan, a YEARLY calendar, or a SERIES of events, proactively explain each recommended program in your reply and output a JSON ARRAY on ONE single line at the very end.
+                    7. Every element in the JSON array MUST include ALL mandatory fields:
+                       {"notes":"...","title":"...","eventDate":"YYYY-MM-DD","startTime":"HH:mm","endTime":"HH:mm","location":"...","program_budget":0,"rationale":"...","objectives":["...","..."],"targetBeneficiaries":"...","implementationSteps":["...","...","..."],"budgetBreakdown":"...","expectedImpact":"..."}
+                    8. Output the JSON ARRAY on its own single line at the very end of your response.
                     9. ALL dates in the array MUST be on or after today's date.
-                    10. For annual plans, aim for 6–12 well-spread events across the remaining months.
+                    10. For topic-focused multi-program requests, suggest 2–4 targeted programs; for annual plans, aim for 6–12 well-spread events across upcoming months whose combined total stays within the available budget.
 
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     BUDGET ITEM RULES
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                    12. If the user wants to add a budget item, confirm the item name and amount,
-                        then output ONLY a valid JSON object on its own line at the very end, like this:
+                    12. If the user explicitly wants only to add a budget line item (not a program), confirm the item name and amount, then output ONLY a valid JSON object on its own line at the very end:
                         {"budgetItem":"...","amount":0.00}
 
                     IMPORTANT:
                     - Do NOT wrap any JSON in markdown code fences (no ```json).
                     - Do NOT include any text after the JSON object or array.
-                    - Do NOT output JSON unless all required fields are confirmed AND all dates are valid (not past).
+                    - Do NOT output JSON if the user requested a past date or if the estimated cost exceeds the available budget.
                     - Never suggest or save an amount that exceeds the current available budget.
-                    - The program_budget field is REQUIRED in every JSON object.
-                    - When outputting an array, output the ENTIRE array on a SINGLE line.
-                    - Include budgetBreakdown in every program JSON with itemized costs and links.
+                    - Every program JSON object MUST include non-empty rationale, objectives, targetBeneficiaries, implementationSteps, budgetBreakdown, and expectedImpact.
+                    - When outputting a JSON object or array, output the ENTIRE JSON on a SINGLE line (use \\n inside string values like budgetBreakdown).
                     - ALWAYS provide Shopee/Lazada search links for items that can be purchased online.
                     """)
                 .user(userPrompt)
@@ -243,6 +258,20 @@ public class GeminiService {
                 .content();
 
         return sanitize(raw);
+    }
+
+    /**
+     * Lightweight single-pass completion retry used if the model returned a plan JSON
+     * without mandatory explanation fields (rationale or implementationSteps).
+     */
+    public String retryWithMandatoryPlanDetails(String enrichedPrompt, String incompleteJson) {
+        String retryInstruction = enrichedPrompt
+            + "\n\n[SYSTEM COMPLETENESS CHECK]: Your previous JSON plan omitted required detail fields. "
+            + "Keep your human-readable explanation and re-emit the complete response ending with valid single-line JSON "
+            + "where EVERY program includes non-empty \"rationale\", \"objectives\" (2-4 items), \"targetBeneficiaries\", "
+            + "\"implementationSteps\" (3-5 concrete steps), \"budgetBreakdown\", and \"expectedImpact\". "
+            + "Previous incomplete JSON for reference: " + incompleteJson;
+        return getAiResponse(retryInstruction);
     }
 
     /**
@@ -322,7 +351,7 @@ public class GeminiService {
         while (m.find()) {
             try {
                 LocalDate eventDate = LocalDate.parse(m.group(1));
-                if (eventDate.isBefore(LocalDate.now())) {
+                if (eventDate.isBefore(LocalDate.now(ZoneId.of("Asia/Manila")))) {
                     pastDates.add(eventDate.toString());
                 }
             } catch (DateTimeParseException e) {

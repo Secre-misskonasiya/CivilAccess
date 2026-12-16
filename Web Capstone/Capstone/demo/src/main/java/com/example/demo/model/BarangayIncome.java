@@ -166,11 +166,8 @@ public class BarangayIncome {
     public void setRentalHours(Integer rentalHours) { this.rentalHours = rentalHours; }
 
     public Double getAmount() { return amount; }
-    public void setAmount(Double amount) { 
-        if (amount != null && amount <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than 0");
-        }
-        this.amount = amount; 
+    public void setAmount(Double amount) {
+        this.amount = amount;
     }
 
     public String getOrNumber() { return orNumber; }

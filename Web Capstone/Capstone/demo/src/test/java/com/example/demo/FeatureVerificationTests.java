@@ -69,10 +69,16 @@ class FeatureVerificationTests {
                 .findFirst()
                 .orElse(null);
 
-        activeResident = residentUserRepository.findAll().stream()
-                .filter(r -> !"Archived".equalsIgnoreCase(r.getStatus()) && r.getEmail() != null)
+        List<ResidentUser> allResidents = residentUserRepository.findAll();
+        activeResident = allResidents.stream()
+                .filter(r -> !"Archived".equalsIgnoreCase(r.getStatus())
+                        && r.getEmail() != null
+                        && "VERIFIED".equalsIgnoreCase(r.getAccount_status()))
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> allResidents.stream()
+                        .filter(r -> !"Archived".equalsIgnoreCase(r.getStatus()) && r.getEmail() != null)
+                        .findFirst()
+                        .orElse(null));
     }
 
     private MockHttpSession adminSession(AdminUser user) {
@@ -418,5 +424,40 @@ class FeatureVerificationTests {
                         .contentType("application/json")
                         .content("{\"email\":\"test@example.com\",\"otp\":\"\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void testFinanceGuardsAndLocalhostOnlyReset() throws Exception {
+        MockHttpSession session = adminSession(activeAdmin);
+
+        // 1. Non-localhost / reverse-proxied POST /finance/reset MUST be blocked with 403 Forbidden
+        mockMvc.perform(post("/finance/reset")
+                        .session(session)
+                        .header("X-Forwarded-Host", "civilaccess.onrender.com"))
+                .andExpect(status().isForbidden());
+
+        // 2. Non-positive expense amount must redirect cleanly with flash error (never 400 Whitelabel)
+        MvcResult zeroExpense = mockMvc.perform(post("/finance/expenses/save")
+                        .session(session)
+                        .param("expenseType", "SUPPLIES")
+                        .param("description", "Validation guard check")
+                        .param("amount", "-50")
+                        .param("expenseDate", java.time.LocalDate.now().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        assertThat(String.valueOf(zeroExpense.getFlashMap().get("error")))
+                .contains("greater than 0");
+
+        // 3. Oversized expense exceeding available budget must be blocked before persisting
+        MvcResult overBudget = mockMvc.perform(post("/finance/expenses/save")
+                        .session(session)
+                        .param("expenseType", "SUPPLIES")
+                        .param("description", "Over-budget guard check")
+                        .param("amount", "999999999999.99")
+                        .param("expenseDate", java.time.LocalDate.now().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        assertThat(String.valueOf(overBudget.getFlashMap().get("error")))
+                .contains("Insufficient budget");
     }
 }

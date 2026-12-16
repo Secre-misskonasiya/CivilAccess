@@ -24,9 +24,17 @@ public class BarangayExpenseService {
     @Autowired
     private ProgramBudgetService programBudgetService;
 
-    // Create new expense record — starts as PENDING, no budget impact yet.
+    private static final double EPSILON = 1e-6;
+
+    // Create new expense record — starts as PENDING, validates positive amount & available budget.
     @Transactional
     public BarangayExpense createExpense(BarangayExpense expense) {
+        ProgramBudgetService.assertPositiveAmount(expense.getAmount(), "Expense amount");
+        double available = programBudgetService.getTotalRemainingBudget();
+        if (available - expense.getAmount() < -EPSILON) {
+            throw new IllegalArgumentException(
+                    ProgramBudgetService.formatInsufficientBudgetMessage(available, expense.getAmount()));
+        }
         if (expense.getStatus() == null) {
             expense.setStatus(ExpenseStatus.PENDING);
         }
@@ -55,10 +63,29 @@ public class BarangayExpenseService {
      */
     @Transactional
     public BarangayExpense updateExpense(Long id, BarangayExpense expenseDetails) {
+        ProgramBudgetService.assertPositiveAmount(expenseDetails.getAmount(), "Expense amount");
         BarangayExpense existing = getExpenseById(id);
         Double oldAmount = existing.getAmount();
+        double oldAmt = oldAmount != null ? oldAmount : 0.0;
+        double newAmt = expenseDetails.getAmount();
         Long oldProgramId = existing.getProgramId() != null ? existing.getProgramId() : 0L;
         ExpenseStatus oldStatus = existing.getStatus();
+
+        if (!Boolean.TRUE.equals(existing.getArchived())) {
+            double available = programBudgetService.getTotalRemainingBudget();
+            if (ExpenseStatus.APPROVED.equals(oldStatus)) {
+                double netDiff = newAmt - oldAmt;
+                if (netDiff > EPSILON && available - netDiff < -EPSILON) {
+                    throw new IllegalArgumentException(
+                            ProgramBudgetService.formatInsufficientBudgetMessage(available, netDiff));
+                }
+            } else {
+                if (available - newAmt < -EPSILON) {
+                    throw new IllegalArgumentException(
+                            ProgramBudgetService.formatInsufficientBudgetMessage(available, newAmt));
+                }
+            }
+        }
 
         existing.setExpenseDate(expenseDetails.getExpenseDate());
         existing.setExpenseType(expenseDetails.getExpenseType());
@@ -67,9 +94,13 @@ public class BarangayExpenseService {
         existing.setFundSource(expenseDetails.getFundSource());
         existing.setPayee(expenseDetails.getPayee());
         existing.setReceiptNumber(expenseDetails.getReceiptNumber());
-        existing.setReceiptFileUrl(expenseDetails.getReceiptFileUrl());
-        // Preserve programId — default to 0L if not provided
-        Long newProgramId = expenseDetails.getProgramId() != null ? expenseDetails.getProgramId() : 0L;
+        if (expenseDetails.getReceiptFileUrl() != null) {
+            existing.setReceiptFileUrl(expenseDetails.getReceiptFileUrl());
+        }
+        // Preserve existing programId when the edit form omits it; default to 0L if unset
+        Long newProgramId = expenseDetails.getProgramId() != null
+                ? expenseDetails.getProgramId()
+                : (existing.getProgramId() != null ? existing.getProgramId() : 0L);
         existing.setProgramId(newProgramId);
 
         BarangayExpense saved = barangayExpenseRepository.save(existing);
@@ -128,6 +159,13 @@ public class BarangayExpenseService {
         // Guard: only approve if currently PENDING — prevents double-deduction
         if (!ExpenseStatus.PENDING.equals(expense.getStatus())) {
             throw new RuntimeException("Expense #" + id + " is already " + expense.getStatus() + " and cannot be approved again.");
+        }
+
+        ProgramBudgetService.assertPositiveAmount(expense.getAmount(), "Expense amount");
+        double available = programBudgetService.getTotalRemainingBudget();
+        if (available - expense.getAmount() < -EPSILON) {
+            throw new IllegalArgumentException(
+                    ProgramBudgetService.formatInsufficientBudgetMessage(available, expense.getAmount()));
         }
 
         expense.setStatus(ExpenseStatus.APPROVED);
@@ -271,6 +309,15 @@ public class BarangayExpenseService {
 
         if (!Boolean.TRUE.equals(expense.getArchived())) {
             throw new RuntimeException("Expense #" + id + " is not archived.");
+        }
+
+        if (ExpenseStatus.APPROVED.equals(expense.getStatus())) {
+            double amt = expense.getAmount() != null ? expense.getAmount() : 0.0;
+            double available = programBudgetService.getTotalRemainingBudget();
+            if (available - amt < -EPSILON) {
+                throw new IllegalArgumentException(
+                        ProgramBudgetService.formatInsufficientBudgetMessage(available, amt));
+            }
         }
 
         expense.setArchived(false);

@@ -231,16 +231,40 @@
 
     .program-item {
         display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border: 1px solid #dce8e4;
+        border-radius: 10px;
+        padding: 11px 12px;
+        margin-bottom: 10px;
+        background: #ffffff;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .program-item:hover { border-color: #30534D; box-shadow: 0 2px 8px rgba(45,74,68,0.08); }
+    .program-item:last-child { margin-bottom: 0; }
+    .program-item-top {
+        display: flex;
         align-items: center;
         gap: 10px;
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-        padding: 10px 12px;
-        margin-bottom: 8px;
-        transition: border-color 0.2s;
+        width: 100%;
     }
-    .program-item:hover { border-color: #30534D; }
-    .program-item:last-child { margin-bottom: 0; }
+    .program-rationale-snippet {
+        font-size: 11.5px;
+        color: #2c4a43;
+        background: #f3faf7;
+        border-left: 3px solid #2d7a5f;
+        padding: 6px 9px;
+        border-radius: 4px;
+        line-height: 1.45;
+    }
+    .program-beneficiaries-tag {
+        font-size: 11px;
+        color: #4b5563;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.35;
+    }
     .circle-id {
         width: 30px;
         height: 30px;
@@ -423,7 +447,103 @@
     .ai-act-btn:hover { background: #eef5f2; }
     .ai-act-btn--approve { background: #2d4a44; color: #ffffff; border-color: #2d4a44; }
     .ai-act-btn--approve:hover { background: #1e3530; color: #FED734; }
-    @media (max-width: 640px) { .ai-card-grid { grid-template-columns: 1fr; } }
+    .ai-rationale-box {
+      background: linear-gradient(135deg, #eefaf4 0%, #f7fcf9 100%);
+      border: 1px solid #bfe3d3;
+      border-left: 4px solid #2d7a5f;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      font-size: 13px;
+      color: #1f2937;
+      line-height: 1.55;
+    }
+    .ai-rationale-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: #1e6049;
+      margin-bottom: 4px;
+    }
+    .ai-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .ai-meta-pill {
+      background: #f8faf9;
+      border: 1px solid #dce8e3;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      color: #1f2937;
+      line-height: 1.45;
+    }
+    .ai-meta-pill-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #2d4a44;
+      margin-bottom: 3px;
+    }
+    .ai-plan-details {
+      margin-top: 8px;
+      border: 1px solid #dce8e3;
+      border-radius: 8px;
+      background: #fcfefd;
+      overflow: hidden;
+    }
+    .ai-plan-details > summary {
+      padding: 8px 12px;
+      background: #f2f8f5;
+      color: #2d4a44;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    .ai-plan-details > summary::-webkit-details-marker { display: none; }
+    .ai-plan-details-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ai-detail-section-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: #2d7a5f;
+      margin-bottom: 4px;
+    }
+    .ai-detail-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: #1f2937;
+      line-height: 1.55;
+    }
+    .ai-detail-list li { margin-bottom: 3px; }
+    @media (max-width: 640px) {
+      .ai-card-grid, .ai-meta-grid { grid-template-columns: 1fr; }
+    }
     .budget-card-inner {
         background-color: #f0faf5;
         border: 1px solid #b8ddd0;
@@ -710,8 +830,8 @@
         overflow-y: auto;
     }
     .modal-col-right {
-        width: 300px;
-        min-width: 300px;
+        width: 390px;
+        min-width: 340px;
         padding: 24px 22px;
         background-color: #f8fdf9;
         display: flex;
@@ -785,7 +905,7 @@
     }
     /* Make wide modal taller for two-col layout */
     .modal-shell.wide.two-col {
-        max-width: 900px;
+        max-width: 980px;
         max-height: 90vh;
         display: flex;
         flex-direction: column;
@@ -1179,15 +1299,15 @@
           <!-- RIGHT: notes panel -->
           <div class="modal-col-right">
             <div class="notes-panel-header">
-              <i class="bi bi-journal-text"></i> Notes
+              <i class="bi bi-journal-text"></i> Plan Explanation &amp; Details
             </div>
             <div class="notes-source-tag">
-              <i class="bi bi-robot"></i> From AI Conversation
+              <i class="bi bi-robot"></i> Saved to Calendar Event Notes
             </div>
             <textarea
               class="notes-panel-textarea"
               id="view-program-notes"
-              placeholder="Notes from the AI conversation will appear here..."></textarea>
+              placeholder="Rationale, objectives, beneficiaries, implementation steps, budget breakdown, and expected impact appear here..."></textarea>
           </div>
 
         </div>
@@ -1249,22 +1369,25 @@
           <!-- RIGHT: notes panel -->
           <div class="modal-col-right">
             <div class="notes-panel-header">
-              <i class="bi bi-journal-text"></i> AI Notes
+              <i class="bi bi-journal-text"></i> Plan Explanation &amp; Details
             </div>
             <div class="notes-source-tag">
-              <i class="bi bi-robot"></i> From AI Conversation
+              <i class="bi bi-robot"></i> Synced to Calendar Description
             </div>
             <textarea
               class="notes-panel-textarea"
               id="ai-program-notes-display"
-              placeholder="AI-generated notes from the conversation will appear here. You can edit them before saving."></textarea>
+              placeholder="Why this plan was chosen, beneficiaries, objectives, implementation steps, budget breakdown, and expected impact..."></textarea>
           </div>
 
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn-save" onclick="saveAIGeneratedProgram()">
-          <i class="bi bi-save"></i> Add Event
+        <button class="btn-save" th:if="${currentrole != 'SECRETARIAT STAFF'}" onclick="approveModalDirectlyToCalendar(this)">
+          <i class="bi bi-calendar-check"></i> Approve &amp; Add to Calendar
+        </button>
+        <button class="btn-dark" onclick="saveAIGeneratedProgram()">
+          <i class="bi bi-bookmark-plus"></i> Save to Suggested
         </button>
         <button class="btn-gray" onclick="closeAICreateModal()">Cancel</button>
       </div>
@@ -1309,6 +1432,10 @@
       <div class="field-group">
         <label>Estimated Budget (&#8369;)</label>
         <input type="number" id="review-program-budget" min="0" placeholder="0">
+      </div>
+      <div class="field-group">
+        <label>Plan Explanation &amp; Details (Rationale, Objectives, Steps &amp; Budget Breakdown)</label>
+        <textarea id="review-program-notes" rows="6" placeholder="Plan rationale, target beneficiaries, objectives, steps, and budget breakdown..."></textarea>
       </div>
     </div>
     <div class="modal-foot">
@@ -1371,6 +1498,8 @@
   let _isCreateButtonEnabled = false;
   let _currentViewedProgram = null; 
   let _currentViewedProgramId = null;
+  const _aiPlanCardsRegistry = {};
+  let _aiCardCounter = 0;
 
  window.onload = function() {
         const statusEl = document.getElementById("accountStatus");
@@ -1423,10 +1552,13 @@
   }
 
   function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    if (text === null || text === undefined) return '';
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function getManilaTodayIso() {
@@ -1519,13 +1651,48 @@
     setCreateButtonEnabled(false);
     _currentAIGeneratedProgram = null;
     _currentAIPendingList = null;
+    fetch('/api/calendar/chat-history', { method: 'DELETE' }).catch(() => {});
+  }
+
+  function parseApiErrorText(rawText, fallbackMsg) {
+    if (!rawText) return fallbackMsg || 'Request failed.';
+    try {
+      const parsed = JSON.parse(rawText);
+      if (parsed && (parsed.error || parsed.message)) {
+        return parsed.error || parsed.message;
+      }
+    } catch (_) {}
+    return rawText;
+  }
+
+  function normalizeTimeInputValue(val, fallback) {
+    if (!val) return fallback || '09:00';
+    if (Array.isArray(val)) {
+      return `${String(val[0] ?? 9).padStart(2, '0')}:${String(val[1] ?? 0).padStart(2, '0')}`;
+    }
+    const m = String(val).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+    if (!m) return fallback || '09:00';
+    let hr = parseInt(m[1], 10);
+    const mn = m[2];
+    const ampm = (m[3] || '').toUpperCase();
+    if (ampm === 'PM' && hr < 12) hr += 12;
+    else if (ampm === 'AM' && hr === 12) hr = 0;
+    if (hr < 0 || hr > 23) return fallback || '09:00';
+    return `${String(hr).padStart(2, '0')}:${mn}`;
   }
 
   function formatMessageWithLineBreaks(message) {
       if (!message) return '';
       const lines = String(message).replace(/\r\n/g, '\n').split('\n');
       let out = '';
-      let inList = false;
+      let listTag = null;
+
+      const closeList = () => {
+          if (listTag) {
+              out += `</${listTag}>`;
+              listTag = null;
+          }
+      };
 
       const formatInline = (line) => {
           let s = escapeHtml(line);
@@ -1534,32 +1701,263 @@
           s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
           s = s.replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,;:!?]|$)/g, '$1<em>$2</em>');
           s = s.replace(/\*/g, '');
-          s = s.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#2d7a5f;text-decoration:underline;">$1</a>');
+          s = s.replace(/(https?:\/\/[^\s<&]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#2d7a5f;text-decoration:underline;">$1</a>');
           return s;
       };
 
       lines.forEach(rawLine => {
           const trimmed = rawLine.trim();
           if (!trimmed) {
-              if (inList) { out += '</ul>'; inList = false; }
+              closeList();
               out += '<div style="height:6px;"></div>';
               return;
           }
           if (/^#{1,6}\s+/.test(trimmed)) {
-              if (inList) { out += '</ul>'; inList = false; }
+              closeList();
               out += '<div class="ai-msg-heading">' + formatInline(trimmed.replace(/^#{1,6}\s+/, '')) + '</div>';
               return;
           }
           if (/^[\*\-•]\s+/.test(trimmed)) {
-              if (!inList) { out += '<ul class="ai-msg-list">'; inList = true; }
+              if (listTag !== 'ul') { closeList(); out += '<ul class="ai-msg-list">'; listTag = 'ul'; }
               out += '<li>' + formatInline(trimmed.replace(/^[\*\-•]\s+/, '')) + '</li>';
               return;
           }
-          if (inList) { out += '</ul>'; inList = false; }
+          if (/^\d+[\.\)]\s+/.test(trimmed)) {
+              if (listTag !== 'ol') { closeList(); out += '<ol class="ai-msg-list">'; listTag = 'ol'; }
+              out += '<li>' + formatInline(trimmed.replace(/^\d+[\.\)]\s+/, '')) + '</li>';
+              return;
+          }
+          closeList();
           out += '<div style="margin-bottom:4px;line-height:1.55;">' + formatInline(trimmed) + '</div>';
       });
-      if (inList) out += '</ul>';
+      closeList();
       return out;
+  }
+
+  function toArrayOfStrings(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) {
+      return val
+        .map(v => String(v || '').replace(/^(?:[•\-*]+|\d+[\.\)])\s*/, '').trim())
+        .filter(Boolean);
+    }
+    return String(val)
+      .split(/\r?\n/)
+      .map(v => v.replace(/^(?:[•\-*]+|\d+[\.\)])\s*/, '').trim())
+      .filter(Boolean);
+  }
+
+  function parseSectionsFromFormattedNotes(notesText) {
+    const out = {};
+    if (!notesText || typeof notesText !== 'string') return out;
+    const grab = (headerRegex) => {
+      const m = notesText.match(headerRegex);
+      return m && m[1] ? m[1].trim() : '';
+    };
+    out.rationale = grab(/WHY THIS PLAN(?:\s*\(RATIONALE\))?:\s*([\s\S]*?)(?=\n\s*(?:TARGET BENEFICIARIES|OBJECTIVES|IMPLEMENTATION STEPS|BUDGET BREAKDOWN|EXPECTED IMPACT):|$)/i);
+    out.targetBeneficiaries = grab(/TARGET BENEFICIARIES:\s*([\s\S]*?)(?=\n\s*(?:OBJECTIVES|IMPLEMENTATION STEPS|BUDGET BREAKDOWN|EXPECTED IMPACT):|$)/i);
+    const objBlock = grab(/OBJECTIVES:\s*([\s\S]*?)(?=\n\s*(?:IMPLEMENTATION STEPS|BUDGET BREAKDOWN|EXPECTED IMPACT):|$)/i);
+    if (objBlock) out.objectives = toArrayOfStrings(objBlock);
+    const stepBlock = grab(/IMPLEMENTATION STEPS(?:\s*\/\s*KEY ACTIVITIES)?:\s*([\s\S]*?)(?=\n\s*(?:BUDGET BREAKDOWN|EXPECTED IMPACT):|$)/i);
+    if (stepBlock) out.implementationSteps = toArrayOfStrings(stepBlock);
+    out.budgetBreakdown = grab(/BUDGET BREAKDOWN:\s*([\s\S]*?)(?=\n\s*EXPECTED IMPACT:|$)/i);
+    out.expectedImpact = grab(/EXPECTED IMPACT:\s*([\s\S]*?)$/i);
+    return out;
+  }
+
+  function buildPlanSummaryText(plan) {
+    if (!plan) return '';
+    const sections = [];
+    if (plan.rationale) {
+      sections.push('WHY THIS PLAN (RATIONALE):\n' + String(plan.rationale).trim());
+    }
+    if (plan.targetBeneficiaries) {
+      sections.push('TARGET BENEFICIARIES:\n' + String(plan.targetBeneficiaries).trim());
+    }
+    const objs = toArrayOfStrings(plan.objectives);
+    if (objs.length > 0) {
+      sections.push('OBJECTIVES:\n' + objs.map(o => '• ' + o).join('\n'));
+    }
+    const steps = toArrayOfStrings(plan.implementationSteps);
+    if (steps.length > 0) {
+      sections.push('IMPLEMENTATION STEPS / KEY ACTIVITIES:\n' + steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n'));
+    }
+    if (plan.budgetBreakdown) {
+      sections.push('BUDGET BREAKDOWN:\n' + String(plan.budgetBreakdown).trim());
+    }
+    if (plan.expectedImpact) {
+      sections.push('EXPECTED IMPACT:\n' + String(plan.expectedImpact).trim());
+    }
+    return sections.join('\n\n').trim();
+  }
+
+  function normalizeClientPlan(raw, fallbackContextText) {
+    if (!raw) return null;
+    let storedMeta = {};
+    if (typeof raw.description === 'string' && raw.description.trim().startsWith('{')) {
+      try { storedMeta = JSON.parse(raw.description); } catch (_) { storedMeta = {}; }
+    }
+    const parsedNotes = parseSectionsFromFormattedNotes(raw.notes || '');
+
+    const minDate = getManilaTodayIso();
+    const rawDate = raw.programDate || raw.eventDate || raw.date || '';
+    const safeDate = (rawDate && rawDate >= minDate) ? rawDate : (rawDate || minDate);
+    const title = raw.programName || raw.title || (raw.notes && !raw.notes.includes('\n') ? raw.notes : '') || 'Barangay Community Program';
+    const place = raw.program_place || raw.location || raw.venue || 'Barangay Hall';
+    const estBudget = parseInt(raw.program_budget ?? raw.estimatedBudget ?? raw.cost ?? 0, 10) || 0;
+
+    const rationale = raw.rationale || storedMeta.rationale || parsedNotes.rationale
+      || (fallbackContextText ? toCleanReportText(fallbackContextText).split('\n')[0] : '')
+      || `${title} addresses priority community needs in Barangay San Sebastian at ${place} within an estimated budget of ₱${estBudget.toLocaleString()}.`;
+
+    const targetBeneficiaries = (Array.isArray(raw.targetBeneficiaries) ? raw.targetBeneficiaries.join(', ') : raw.targetBeneficiaries)
+      || storedMeta.targetBeneficiaries
+      || parsedNotes.targetBeneficiaries
+      || 'Residents and households of Barangay San Sebastian';
+
+    let objectives = toArrayOfStrings(raw.objectives || storedMeta.objectives || parsedNotes.objectives);
+    if (objectives.length === 0) {
+      objectives = [
+        `Deliver "${title}" effectively for ${targetBeneficiaries}`,
+        `Strengthen preventive safety, wellness, or community readiness in Barangay San Sebastian`,
+        `Execute activities responsibly within the ₱${estBudget.toLocaleString()} budget allocation`
+      ];
+    }
+
+    let implementationSteps = toArrayOfStrings(raw.implementationSteps || raw.activities || storedMeta.implementationSteps || parsedNotes.implementationSteps);
+    if (implementationSteps.length === 0) {
+      implementationSteps = [
+        `Coordinate venue reservation at ${place} and mobilize barangay staff and volunteers`,
+        `Procure required supplies and refreshments within the ₱${estBudget.toLocaleString()} allocation`,
+        `Announce schedule and registration details to ${targetBeneficiaries}`,
+        `Conduct program activities, record attendance, and complete post-activity liquidation`
+      ];
+    }
+
+    const budgetBreakdown = raw.budgetBreakdown || storedMeta.budgetBreakdown || parsedNotes.budgetBreakdown
+      || (estBudget > 0
+          ? `• Materials & Supplies: approx. ₱${Math.round(estBudget * 0.5).toLocaleString()}\n• Refreshments & Logistics: approx. ₱${Math.round(estBudget * 0.4).toLocaleString()}\n• Contingency (10%): approx. ₱${Math.max(0, estBudget - Math.round(estBudget * 0.5) - Math.round(estBudget * 0.4)).toLocaleString()}`
+          : '• Utilizing existing barangay venue, equipment, and staff resources (₱0)');
+
+    const expectedImpact = raw.expectedImpact || storedMeta.expectedImpact || parsedNotes.expectedImpact
+      || `Improved community readiness, service reach, and participation among ${targetBeneficiaries}.`;
+
+    const normalized = {
+      _isNormalizedPlan: true,
+      id: raw.id || null,
+      programId: raw.programId || 1,
+      programName: title,
+      programDate: safeDate,
+      program_place: place,
+      programTime: normalizeTimeInputValue(raw.programTime || raw.startTime, '09:00'),
+      programEndTime: normalizeTimeInputValue(raw.programendTime || raw.programEndTime || raw.endTime, '12:00'),
+      program_budget: estBudget,
+      rationale: rationale,
+      objectives: objectives,
+      targetBeneficiaries: targetBeneficiaries,
+      implementationSteps: implementationSteps,
+      budgetBreakdown: budgetBreakdown,
+      expectedImpact: expectedImpact,
+      notes: ''
+    };
+
+    const existingNotes = (raw.notes && raw.notes !== title) ? String(raw.notes).trim() : '';
+    normalized.notes = (existingNotes && existingNotes.includes('WHY THIS PLAN'))
+      ? existingNotes
+      : buildPlanSummaryText(normalized);
+
+    return normalized;
+  }
+
+  function renderInteractivePlanCard(rawPlan, indexBadge, fallbackContextText) {
+    const plan = (rawPlan && rawPlan._isNormalizedPlan) ? rawPlan : normalizeClientPlan(rawPlan, fallbackContextText);
+    const cardId = 'ai-card-' + Date.now() + '-' + (++_aiCardCounter);
+    const minDate = getManilaTodayIso();
+    const safeDate = (plan.programDate && plan.programDate >= minDate) ? plan.programDate : minDate;
+    plan.programDate = safeDate;
+    _aiPlanCardsRegistry[cardId] = plan;
+
+    const availBud = getAvailableBudgetNumber();
+    const estBud = plan.program_budget || 0;
+    const withinBud = availBud <= 0 || estBud <= availBud;
+    const impactHtml = availBud <= 0
+      ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-wallet2"></i> Est. Cost: ₱${estBud.toLocaleString()}</div>`
+      : (withinBud
+          ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-check-circle-fill"></i> Within budget · ₱${(availBud - estBud).toLocaleString()} remaining after</div>`
+          : `<div class="ai-budget-impact ai-budget-impact--warn"><i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${(estBud - availBud).toLocaleString()}</div>`);
+
+    const canModify = document.getElementById('dataCurrentRole')?.value !== 'SECRETARIAT STAFF';
+    const cardHeaderLabel = indexBadge
+      ? `Recommended Plan #${indexBadge}: ${escapeHtml(plan.programName)}`
+      : `Recommended Program Plan`;
+
+    const copyPayload = encodeURIComponent(toCleanReportText(
+      `Program: ${plan.programName}\nDate: ${safeDate}\nTime: ${formatTime(plan.programTime)} - ${formatTime(plan.programEndTime)}\nVenue: ${plan.program_place}\nEstimated Budget: PHP ${estBud.toLocaleString()}\n\n${buildPlanSummaryText(plan)}`
+    ));
+
+    const objectivesHtml = plan.objectives.map(o => `<li>${escapeHtml(o)}</li>`).join('');
+    const stepsHtml = plan.implementationSteps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+
+    return `
+      <div class="chat-bubble ai mt-2 ai-card-interactive" id="${cardId}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <strong style="color:#2d4a44;font-size:13.5px;"><i class="bi bi-clipboard-data"></i> ${cardHeaderLabel}</strong>
+          <button type="button" class="ai-copy-btn" onclick="copyReportText(this, '${copyPayload}')"><i class="bi bi-clipboard"></i> Copy Plan</button>
+        </div>
+        ${impactHtml}
+
+        <div class="ai-rationale-box">
+          <div class="ai-rationale-title"><i class="bi bi-lightbulb-fill"></i> Why This Plan (Rationale)</div>
+          <div>${escapeHtml(plan.rationale)}</div>
+        </div>
+
+        <div class="ai-meta-grid">
+          <div class="ai-meta-pill">
+            <div class="ai-meta-pill-label"><i class="bi bi-people-fill"></i> Target Beneficiaries</div>
+            <div>${escapeHtml(plan.targetBeneficiaries)}</div>
+          </div>
+          <div class="ai-meta-pill">
+            <div class="ai-meta-pill-label"><i class="bi bi-graph-up-arrow"></i> Expected Impact</div>
+            <div>${escapeHtml(plan.expectedImpact)}</div>
+          </div>
+        </div>
+
+        <div class="ai-card-grid">
+          <div class="ai-card-field"><label>Program Title</label><input type="text" data-field="name" value="${escapeHtml(plan.programName)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
+          <div class="ai-card-field"><label>Event Date</label><input type="date" data-field="date" min="${minDate}" value="${escapeHtml(safeDate)}" onchange="syncCardEditsToCurrent('${cardId}')"></div>
+          <div class="ai-card-field"><label>Venue / Location</label><input type="text" data-field="place" value="${escapeHtml(plan.program_place)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
+          <div class="ai-card-field"><label>Estimated Budget (&#8369;)</label><input type="number" data-field="budget" min="0" value="${estBud}" oninput="syncCardEditsToCurrent('${cardId}'); updateCardBudgetImpact('${cardId}');"></div>
+          <div class="ai-card-field"><label>Start Time</label><input type="time" data-field="startTime" value="${escapeHtml(String(plan.programTime).substring(0,5))}" onchange="syncCardEditsToCurrent('${cardId}')"></div>
+          <div class="ai-card-field"><label>End Time</label><input type="time" data-field="endTime" value="${escapeHtml(String(plan.programEndTime).substring(0,5))}" onchange="syncCardEditsToCurrent('${cardId}')"></div>
+        </div>
+
+        <details class="ai-plan-details" open>
+          <summary>
+            <span><i class="bi bi-card-checklist"></i> Objectives, Implementation Steps &amp; Budget Breakdown</span>
+            <span style="font-size:11px;color:#2d7a5f;font-weight:700;">Expanded ▾</span>
+          </summary>
+          <div class="ai-plan-details-body">
+            <div>
+              <div class="ai-detail-section-title"><i class="bi bi-bullseye"></i> Program Objectives</div>
+              <ul class="ai-detail-list">${objectivesHtml}</ul>
+            </div>
+            <div>
+              <div class="ai-detail-section-title"><i class="bi bi-list-ol"></i> Key Activities &amp; Implementation Steps</div>
+              <ol class="ai-detail-list">${stepsHtml}</ol>
+            </div>
+            <div class="ai-notes-block" style="margin-top:0;">
+              <strong><i class="bi bi-receipt"></i> Itemized Budget Breakdown</strong>
+              ${formatMessageWithLineBreaks(plan.budgetBreakdown)}
+            </div>
+          </div>
+        </details>
+
+        <div class="ai-card-actions">
+          ${canModify ? `<button type="button" class="ai-act-btn ai-act-btn--approve" onclick="quickApproveAICard('${cardId}', this)"><i class="bi bi-calendar-check-fill"></i> Approve &amp; Add to Calendar</button>` : ''}
+          <button type="button" class="ai-act-btn" onclick="openAICreateModalForCard('${cardId}')"><i class="bi bi-pencil-square"></i> Edit &amp; Customize</button>
+          <button type="button" class="ai-act-btn" onclick="refineProgramWithAI('${cardId}')"><i class="bi bi-stars"></i> Ask AI to Refine</button>
+        </div>
+      </div>`;
   }
 
   function updateCardBudgetImpact(cardId) {
@@ -1585,20 +1983,37 @@
 
   function syncCardEditsToCurrent(cardId) {
     const card = document.getElementById(cardId);
-    if (!card || !_currentAIGeneratedProgram) return;
-    _currentAIGeneratedProgram.programName    = (card.querySelector('[data-field="name"]')?.value || '').trim();
-    _currentAIGeneratedProgram.programDate    = (card.querySelector('[data-field="date"]')?.value || '').trim();
-    _currentAIGeneratedProgram.program_place  = (card.querySelector('[data-field="place"]')?.value || '').trim();
-    _currentAIGeneratedProgram.program_budget = parseInt(card.querySelector('[data-field="budget"]')?.value || '0', 10) || 0;
+    const target = _aiPlanCardsRegistry[cardId] || _currentAIGeneratedProgram;
+    if (!card || !target) return;
+    target.programName    = (card.querySelector('[data-field="name"]')?.value || '').trim();
+    target.programDate    = (card.querySelector('[data-field="date"]')?.value || '').trim();
+    target.program_place  = (card.querySelector('[data-field="place"]')?.value || '').trim();
+    target.program_budget = parseInt(card.querySelector('[data-field="budget"]')?.value || '0', 10) || 0;
+    const st = card.querySelector('[data-field="startTime"]')?.value;
+    const et = card.querySelector('[data-field="endTime"]')?.value;
+    if (st) target.programTime = st;
+    if (et) target.programEndTime = et;
+    _currentAIGeneratedProgram = target;
+  }
+
+  function openAICreateModalForCard(cardId) {
+    syncCardEditsToCurrent(cardId);
+    const target = _aiPlanCardsRegistry[cardId];
+    if (target) {
+      _currentAIGeneratedProgram = target;
+      populateAndOpenAICreateModal(target);
+    }
   }
 
   async function quickApproveAICard(cardId, btn) {
     syncCardEditsToCurrent(cardId);
-    const prog = _currentAIGeneratedProgram;
+    const prog = _aiPlanCardsRegistry[cardId] || _currentAIGeneratedProgram;
     if (!prog || !prog.programName) { alert('Please enter a program title.'); return; }
     const today = getManilaTodayIso();
     if (!prog.programDate) { alert('Please select a date for this program.'); return; }
     if (prog.programDate < today) { alert('Cannot schedule an event on a past date. Please pick today or a future date.'); return; }
+
+    const summaryDescription = toCleanReportText(prog.notes || buildPlanSummaryText(prog));
 
     btn.disabled = true;
     const orig = btn.innerHTML;
@@ -1609,12 +2024,18 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           notes: prog.programName,
-          description: toCleanReportText(prog.notes || ''),
+          description: summaryDescription,
           eventDate: prog.programDate,
           startTime: prog.programTime || '09:00',
           endTime: prog.programEndTime || '12:00',
           location: prog.program_place || 'Barangay Hall',
-          budget: prog.program_budget || 0,
+          program_budget: prog.program_budget || 0,
+          rationale: prog.rationale || '',
+          objectives: prog.objectives || [],
+          targetBeneficiaries: prog.targetBeneficiaries || '',
+          implementationSteps: prog.implementationSteps || [],
+          budgetBreakdown: prog.budgetBreakdown || '',
+          expectedImpact: prog.expectedImpact || '',
           programId: 1
         })
       });
@@ -1629,7 +2050,7 @@
       btn.style.background = '#16a34a';
       btn.style.borderColor = '#15803d';
       if (typeof loadSuggestedPrograms === 'function') loadSuggestedPrograms();
-      if (typeof loadBudget === 'function') loadBudget();
+      if (typeof loadCurrentBudget === 'function') loadCurrentBudget();
     } catch (e) {
       alert('Network error adding program to calendar.');
       btn.disabled = false;
@@ -1639,10 +2060,11 @@
 
   function refineProgramWithAI(cardId) {
     syncCardEditsToCurrent(cardId);
-    const name = (_currentAIGeneratedProgram && _currentAIGeneratedProgram.programName) || 'this program';
+    const target = _aiPlanCardsRegistry[cardId] || _currentAIGeneratedProgram;
+    const name = (target && target.programName) || 'this program';
     const inp = document.getElementById('chat-input');
     if (inp) {
-      inp.value = `Please refine "${name}" — adjust the budget breakdown and schedule: `;
+      inp.value = `Please refine "${name}" — update its rationale, implementation steps, budget breakdown, and schedule: `;
       inp.focus();
     }
   }
@@ -1713,107 +2135,38 @@
           + (data.message ? `<div class="ai-msg-toolbar"><button type="button" class="ai-copy-btn" onclick="copyReportText(this, '${cleanCopy}')"><i class="bi bi-clipboard"></i> Copy Report</button></div>` : '')
           + `</div>`;
 
-        // ── Multi-program annual plan ──────────────────────────────────────────
+        // ── Multi-program / topic batch or annual plan ─────────────────────────
         if (data.pendingList && data.pendingList.length > 0) {
-          _currentAIGeneratedProgram = null;
-          _currentAIPendingList = data.pendingList;
+          const normalizedBatch = data.pendingList.map(p => normalizeClientPlan(p, data.message));
+          _currentAIGeneratedProgram = normalizedBatch[0];
+          _currentAIPendingList = normalizedBatch;
           setCreateButtonEnabled(true);
 
-          const totalBudget = data.pendingList.reduce((s, p) => s + (p.program_budget || 0), 0);
-          const rows = data.pendingList.map((p, i) => `
-            <tr>
-              <td style="padding:5px 8px;font-weight:bold;color:#2d4a44;">${i + 1}</td>
-              <td style="padding:5px 8px;">${escapeHtml(p.programName)}</td>
-              <td style="padding:5px 8px;">${escapeHtml(p.programDate || 'TBD')}</td>
-              <td style="padding:5px 8px;">${formatTime(p.programTime)}</td>
-              <td style="padding:5px 8px;">${escapeHtml(p.program_place)}</td>
-              <td style="padding:5px 8px;text-align:right;">&#8369;${(p.program_budget || 0).toLocaleString()}</td>
-            </tr>`).join('');
-
+          const totalBudget = normalizedBatch.reduce((s, p) => s + (p.program_budget || 0), 0);
           chatHTML += `
-            <div class="chat-bubble ai mt-2" style="max-width:100%;">
-              <strong style="color:#2d4a44;"><i class="bi bi-calendar2-range"></i> ${data.pendingList.length}-Program Plan Ready</strong>
-              <div style="overflow-x:auto;margin-top:10px;">
-                <table style="width:100%;border-collapse:collapse;font-size:12px;">
-                  <thead>
-                    <tr style="background:#f0faf5;color:#2d4a44;">
-                      <th style="padding:6px 8px;text-align:left;">#</th>
-                      <th style="padding:6px 8px;text-align:left;">Program</th>
-                      <th style="padding:6px 8px;text-align:left;">Date</th>
-                      <th style="padding:6px 8px;text-align:left;">Time</th>
-                      <th style="padding:6px 8px;text-align:left;">Location</th>
-                      <th style="padding:6px 8px;text-align:right;">Budget</th>
-                    </tr>
-                  </thead>
-                  <tbody>${rows}</tbody>
-                  <tfoot>
-                    <tr style="background:#f0faf5;font-weight:bold;">
-                      <td colspan="5" style="padding:6px 8px;color:#2d4a44;">Total Estimated Cost</td>
-                      <td style="padding:6px 8px;text-align:right;color:#2d4a44;">&#8369;${totalBudget.toLocaleString()}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+            <div class="chat-bubble ai mt-2" style="max-width:100%;width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:#f0faf5;border:1.5px solid #9fd4be;">
+              <div>
+                <strong style="color:#2d4a44;font-size:13.5px;"><i class="bi bi-calendar2-range"></i> ${normalizedBatch.length} Detailed Program Plans Ready</strong>
+                <div style="font-size:12px;color:#374151;margin-top:2px;">Combined Estimated Budget: <strong>&#8369;${totalBudget.toLocaleString()}</strong> · Review each plan's rationale, steps, and budget below.</div>
               </div>
-              <br><small style="color:#888;">Click the <strong>Create</strong> button to save all ${data.pendingList.length} programs.</small>
+              <button type="button" class="ai-act-btn ai-act-btn--approve" onclick="openSelectProgramsModal(_currentAIPendingList)">
+                <i class="bi bi-bookmarks-fill"></i> Select &amp; Save to Suggested (${normalizedBatch.length})
+              </button>
             </div>`;
+
+          normalizedBatch.forEach((planItem, idx) => {
+            chatHTML += renderInteractivePlanCard(planItem, idx + 1, data.message);
+          });
         }
 
-        // In the sendMessage function, update the single program section
-            if (data.pending) {
-                _currentAIPendingList = null;
-                const aiNotes = data.pending.notes || data.message || '';
-                const budgetBreakdown = data.pending.budgetBreakdown || ''; // ADD THIS LINE
-
-                _currentAIGeneratedProgram = {
-                    programName:    data.pending.programName    || '',
-                    programDate:    data.pending.programDate    || '',
-                    program_place:  data.pending.program_place  || '',
-                    programTime:    data.pending.programTime    || '',
-                    programEndTime: data.pending.programendTime || '',
-                    program_budget: data.pending.program_budget || 0,
-                    budgetBreakdown: budgetBreakdown,  // ADD THIS LINE
-                    notes:          aiNotes
-                };
-
-                setCreateButtonEnabled(true);
-                const cardId = 'ai-card-' + Date.now();
-                const minDate = getManilaTodayIso();
-                const safeDate = (data.pending.programDate && data.pending.programDate >= minDate) ? data.pending.programDate : minDate;
-                _currentAIGeneratedProgram.programDate = safeDate;
-                const availBud = getAvailableBudgetNumber();
-                const estBud = data.pending.program_budget || 0;
-                const withinBud = availBud <= 0 || estBud <= availBud;
-                const impactHtml = availBud <= 0
-                    ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-wallet2"></i> Est. Cost: ₱${estBud.toLocaleString()}</div>`
-                    : (withinBud
-                        ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-check-circle-fill"></i> Within budget · ₱${(availBud - estBud).toLocaleString()} remaining after</div>`
-                        : `<div class="ai-budget-impact ai-budget-impact--warn"><i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${(estBud - availBud).toLocaleString()}</div>`);
-
-                const cardReportText = encodeURIComponent(toCleanReportText(
-                    `Program: ${data.pending.programName}\nDate: ${safeDate}\nTime: ${formatTime(data.pending.programTime)}\nLocation: ${data.pending.program_place}\nEstimated Budget: PHP ${estBud.toLocaleString()}\n\n${budgetBreakdown ? 'Budget Breakdown:\n' + budgetBreakdown + '\n\n' : ''}${aiNotes ? 'Notes:\n' + aiNotes : ''}`
-                ));
-
-                chatHTML += `
-                    <div class="chat-bubble ai mt-2 ai-card-interactive" id="${cardId}">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                            <strong style="color:#2d4a44;font-size:13.5px;"><i class="bi bi-clipboard-data"></i> Interactive Program Card</strong>
-                            <button type="button" class="ai-copy-btn" onclick="copyReportText(this, '${cardReportText}')"><i class="bi bi-clipboard"></i> Copy Report</button>
-                        </div>
-                        ${impactHtml}
-                        <div class="ai-card-grid">
-                            <div class="ai-card-field"><label>Program Title</label><input type="text" data-field="name" value="${escapeHtml(data.pending.programName)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
-                            <div class="ai-card-field"><label>Event Date</label><input type="date" data-field="date" min="${minDate}" value="${escapeHtml(safeDate)}" onchange="syncCardEditsToCurrent('${cardId}')"></div>
-                            <div class="ai-card-field"><label>Venue / Location</label><input type="text" data-field="place" value="${escapeHtml(data.pending.program_place)}" oninput="syncCardEditsToCurrent('${cardId}')"></div>
-                            <div class="ai-card-field"><label>Estimated Budget (&#8369;)</label><input type="number" data-field="budget" min="0" value="${estBud}" oninput="syncCardEditsToCurrent('${cardId}'); updateCardBudgetImpact('${cardId}');"></div>
-                        </div>
-                        ${budgetBreakdown ? `<div class="ai-notes-block"><strong><i class="bi bi-receipt"></i> Budget Breakdown</strong>${formatMessageWithLineBreaks(budgetBreakdown)}</div>` : ''}
-                        <div class="ai-card-actions">
-                            <button type="button" class="ai-act-btn ai-act-btn--approve" onclick="quickApproveAICard('${cardId}', this)"><i class="bi bi-calendar-check-fill"></i> Approve &amp; Add to Calendar</button>
-                            <button type="button" class="ai-act-btn" onclick="syncCardEditsToCurrent('${cardId}'); openAICreateModal();"><i class="bi bi-pencil-square"></i> Edit &amp; Customize</button>
-                            <button type="button" class="ai-act-btn" onclick="refineProgramWithAI('${cardId}')"><i class="bi bi-stars"></i> Ask AI to Refine</button>
-                        </div>
-                    </div>`;
-            }
+        // ── Single program plan ────────────────────────────────────────────────
+        if (data.pending) {
+          _currentAIPendingList = null;
+          const normalizedSingle = normalizeClientPlan(data.pending, data.message);
+          _currentAIGeneratedProgram = normalizedSingle;
+          setCreateButtonEnabled(true);
+          chatHTML += renderInteractivePlanCard(normalizedSingle, null, data.message);
+        }
 
         if (data.event) {
           chatHTML += `
@@ -1847,6 +2200,28 @@
     messages.scrollTop = messages.scrollHeight;
   }
 
+  function populateAndOpenAICreateModal(prog) {
+      if (!prog) return;
+      enforceFutureDateMins();
+      document.getElementById('ai-program-name-display').value      = prog.programName    || '';
+      document.getElementById('ai-program-date-display').value      = prog.programDate    || '';
+      document.getElementById('ai-program-location-display').value  = prog.program_place  || '';
+      document.getElementById('ai-program-starttime-display').value = String(prog.programTime || '09:00').substring(0, 5);
+      document.getElementById('ai-program-endtime-display').value   = String(prog.programEndTime || '12:00').substring(0, 5);
+      document.getElementById('ai-program-budget-display').value    = prog.program_budget || 0;
+
+      const budgetBreakdownField = document.getElementById('ai-program-budget-breakdown');
+      if (budgetBreakdownField) {
+          budgetBreakdownField.value = prog.budgetBreakdown || '';
+      }
+
+      const fullSummary = (prog.notes && prog.notes.trim().length > 0 && prog.notes !== prog.programName)
+          ? prog.notes
+          : buildPlanSummaryText(prog);
+      document.getElementById('ai-program-notes-display').value = toCleanReportText(fullSummary);
+      openModal('aiCreateProgramModal');
+  }
+
   function openAICreateModal() {
       if (_currentAIPendingList && _currentAIPendingList.length > 0) {
           openSelectProgramsModal(_currentAIPendingList);
@@ -1856,48 +2231,39 @@
           alert('No program data available. Please ask the AI to suggest a program first.');
           return;
       }
-      document.getElementById('ai-program-name-display').value      = _currentAIGeneratedProgram.programName    || '';
-      document.getElementById('ai-program-date-display').value      = _currentAIGeneratedProgram.programDate    || '';
-      document.getElementById('ai-program-location-display').value  = _currentAIGeneratedProgram.program_place  || '';
-      document.getElementById('ai-program-starttime-display').value = _currentAIGeneratedProgram.programTime    || '';
-      document.getElementById('ai-program-endtime-display').value   = _currentAIGeneratedProgram.programEndTime || '';
-      document.getElementById('ai-program-budget-display').value    = _currentAIGeneratedProgram.program_budget || 0;
-      
-      // ADD THIS - populate budget breakdown
-      const budgetBreakdownField = document.getElementById('ai-program-budget-breakdown');
-      if (budgetBreakdownField) {
-          budgetBreakdownField.value = _currentAIGeneratedProgram.budgetBreakdown || '';
-      }
-      
-      document.getElementById('ai-program-notes-display').value     = _currentAIGeneratedProgram.notes          || '';
-      openModal('aiCreateProgramModal');
+      populateAndOpenAICreateModal(_currentAIGeneratedProgram);
   }
 
   // ── Select Programs Modal helpers ──────────────────────────────────────────
 
   function openSelectProgramsModal(programList) {
     const container = document.getElementById('select-programs-list');
-    container.innerHTML = programList.map((p, i) => `
-      <label style="display:flex;align-items:center;gap:12px;border:1px solid #e0e0e0;border-radius:8px;padding:10px 14px;cursor:pointer;transition:border-color .15s;background:white;" 
+    container.innerHTML = programList.map((rawP, i) => {
+      const p = normalizeClientPlan(rawP);
+      return `
+      <label style="display:flex;align-items:flex-start;gap:12px;border:1px solid #44C375;border-radius:8px;padding:10px 14px;cursor:pointer;transition:border-color .15s;background:white;" 
              onmouseover="this.style.borderColor='#2d4a44'" onmouseout="this.style.borderColor=this.querySelector('input').checked?'#44C375':'#e0e0e0'"
              id="prog-row-${i}">
         <input type="checkbox" class="program-select-cb" data-index="${i}"
-               style="width:16px;height:16px;accent-color:#44C375;flex-shrink:0;cursor:pointer;"
+               style="width:16px;height:16px;margin-top:3px;accent-color:#44C375;flex-shrink:0;cursor:pointer;"
                checked onchange="updateSelectSummary()">
         <div style="flex:1;min-width:0;">
-          <div style="font-size:13px;font-weight:bold;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          <div style="font-size:13px;font-weight:bold;color:#1a1a1a;">
             ${escapeHtml(p.programName)}
           </div>
-          <div style="font-size:11px;color:#888;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          <div style="font-size:11px;color:#666;margin-top:2px;">
             <i class="bi bi-calendar3"></i> ${escapeHtml(p.programDate || 'TBD')}
             &nbsp;|&nbsp;<i class="bi bi-clock"></i> ${formatTime(p.programTime)}
             &nbsp;|&nbsp;<i class="bi bi-geo-alt"></i> ${escapeHtml(p.program_place || 'TBD')}
           </div>
+          ${p.rationale ? `<div style="font-size:11.5px;color:#2c4a43;background:#f3faf7;border-left:3px solid #2d7a5f;padding:5px 8px;border-radius:4px;margin-top:6px;line-height:1.4;"><strong>Why:</strong> ${escapeHtml(p.rationale)}</div>` : ''}
+          ${p.targetBeneficiaries ? `<div style="font-size:11px;color:#4b5563;margin-top:4px;"><i class="bi bi-people-fill"></i> <strong>Beneficiaries:</strong> ${escapeHtml(p.targetBeneficiaries)}</div>` : ''}
         </div>
         <div style="font-size:13px;font-weight:bold;color:#2d4a44;flex-shrink:0;">
           &#8369;${(p.program_budget || 0).toLocaleString()}
         </div>
-      </label>`).join('');
+      </label>`;
+    }).join('');
 
     updateSelectSummary();
     openModal('selectProgramsModal');
@@ -1963,7 +2329,7 @@
               _currentAIPendingList = null;
               loadSuggestedPrograms();
           } else {
-              alert('Failed to save programs: ' + await response.text());
+              alert('Failed to save programs: ' + parseApiErrorText(await response.text(), 'Could not save programs.'));
           }
       } catch (error) {
           console.error('Bulk save error:', error);
@@ -1974,17 +2340,29 @@
   function closeAICreateModal() { closeModal('aiCreateProgramModal'); }
 
   async function saveAIGeneratedProgram() {
+      const base = _currentAIGeneratedProgram || {};
+      const editedNotes = document.getElementById('ai-program-notes-display').value.trim();
       const programData = {
-          programName:    document.getElementById('ai-program-name-display').value,
-          programDate:    document.getElementById('ai-program-date-display').value,
-          program_place:  document.getElementById('ai-program-location-display').value,
-          programTime:    document.getElementById('ai-program-starttime-display').value,
-          programendTime: document.getElementById('ai-program-endtime-display').value,
-          program_budget: parseFloat(document.getElementById('ai-program-budget-display').value) || 0,
-          budgetBreakdown: document.getElementById('ai-program-budget-breakdown')?.value || '',  // ADD THIS
-          notes:          document.getElementById('ai-program-notes-display').value
+          programName:         document.getElementById('ai-program-name-display').value.trim(),
+          programDate:         document.getElementById('ai-program-date-display').value,
+          program_place:       document.getElementById('ai-program-location-display').value.trim(),
+          programTime:         document.getElementById('ai-program-starttime-display').value,
+          programendTime:      document.getElementById('ai-program-endtime-display').value,
+          program_budget:      parseFloat(document.getElementById('ai-program-budget-display').value) || 0,
+          rationale:           base.rationale || '',
+          objectives:          base.objectives || [],
+          targetBeneficiaries: base.targetBeneficiaries || '',
+          implementationSteps: base.implementationSteps || [],
+          budgetBreakdown:     document.getElementById('ai-program-budget-breakdown')?.value || base.budgetBreakdown || '',
+          expectedImpact:      base.expectedImpact || '',
+          notes:               editedNotes || buildPlanSummaryText(base)
       };
       if (!programData.programName) { alert('Program name is required.'); return; }
+      const today = getManilaTodayIso();
+      if (programData.programDate && programData.programDate < today) {
+          alert('Cannot schedule a program on a past date. Please select today or a future date.');
+          return;
+      }
       try {
           const response = await fetch('/api/calendar/suggested', {
               method: 'POST',
@@ -1992,17 +2370,79 @@
               body: JSON.stringify(programData)
           });
           if (response.ok) {
-              showSuccess('Program saved successfully!');
+              showSuccess('Program saved to Suggested Programs!');
               closeAICreateModal();
-              setCreateButtonEnabled(false);
-              _currentAIGeneratedProgram = null;
               loadSuggestedPrograms();
           } else {
-              alert('Failed to save program: ' + await response.text());
+              alert('Failed to save program: ' + parseApiErrorText(await response.text(), 'Could not save program.'));
           }
       } catch (error) { 
           console.error('Error saving program:', error); 
           alert('Error saving program. Please try again.'); 
+      }
+  }
+
+  async function approveModalDirectlyToCalendar(btn) {
+      const base = _currentAIGeneratedProgram || {};
+      const name = document.getElementById('ai-program-name-display').value.trim();
+      const date = document.getElementById('ai-program-date-display').value;
+      const place = document.getElementById('ai-program-location-display').value.trim() || 'Barangay Hall';
+      const startTime = document.getElementById('ai-program-starttime-display').value || '09:00';
+      const endTime = document.getElementById('ai-program-endtime-display').value || '12:00';
+      const budget = parseInt(document.getElementById('ai-program-budget-display').value || '0', 10) || 0;
+      const editedDescription = document.getElementById('ai-program-notes-display').value.trim() || toCleanReportText(buildPlanSummaryText(base));
+
+      if (!name) { alert('Program name is required.'); return; }
+      if (!date) { alert('Please select an event date.'); return; }
+      const today = getManilaTodayIso();
+      if (date < today) {
+          alert('Cannot add events on past dates. Please select today or a future date.');
+          return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding…';
+      }
+      try {
+          const res = await fetch('/api/calendar/add', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                  notes: name,
+                  description: editedDescription,
+                  eventDate: date,
+                  startTime: startTime,
+                  endTime: endTime,
+                  location: place,
+                  program_budget: budget,
+                  rationale: base.rationale || '',
+                  objectives: base.objectives || [],
+                  targetBeneficiaries: base.targetBeneficiaries || '',
+                  implementationSteps: base.implementationSteps || [],
+                  budgetBreakdown: base.budgetBreakdown || '',
+                  expectedImpact: base.expectedImpact || '',
+                  programId: 1
+              })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+              alert(data.error || data.message || 'Failed to add program to calendar.');
+              return;
+          }
+          closeAICreateModal();
+          showSuccess('Program approved and synced to Program Calendar with full plan details!');
+          loadSuggestedPrograms();
+          loadCurrentBudget();
+      } catch (err) {
+          console.error('Error syncing modal program to calendar:', err);
+          alert('Network error adding program to calendar.');
+      } finally {
+          if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+          }
       }
   }
 
@@ -2014,11 +2454,12 @@
       const messages = document.getElementById('chat-messages');
       const typing = document.getElementById('typing-indicator');
       history.forEach(chat => {
+        const isUser = chat.sender === 'user';
         const div = document.createElement('div');
-        div.className = chat.sender === 'user' ? 'd-flex flex-column align-items-end' : 'd-flex flex-column align-items-start';
+        div.className = isUser ? 'd-flex flex-column align-items-end' : 'd-flex flex-column align-items-start';
         div.innerHTML = `
-          <div class="chat-bubble-label">${chat.sender === 'user' ? 'You' : 'AI Assistant'}</div>
-          <div class="chat-bubble ${chat.sender === 'user' ? 'user' : 'ai'}">${formatMessageWithLineBreaks(chat.message)}</div>`;
+          <div class="chat-bubble-label">${isUser ? 'You' : 'AI Assistant'}</div>
+          <div class="chat-bubble ${isUser ? 'user' : 'ai'}">${isUser ? formatUserMessage(chat.message) : formatMessageWithLineBreaks(chat.message)}</div>`;
         messages.insertBefore(div, typing);
       });
       messages.scrollTop = messages.scrollHeight;
@@ -2043,69 +2484,65 @@ let _savedPrograms = [];
 
 function renderPrograms(programs) {
     const list = document.getElementById('suggested-programs-list');
-    _savedPrograms = programs || [];  // Store globally
-    
+    _savedPrograms = (programs || []).map(p => {
+        const norm = normalizeClientPlan(p);
+        norm.id = p.id;
+        return norm;
+    });
+
     const canModify = document.getElementById('dataCurrentRole')?.value !== 'SECRETARIAT STAFF';
 
-    if (!programs || programs.length === 0) {
+    if (!_savedPrograms || _savedPrograms.length === 0) {
         list.innerHTML = `<div class="empty-programs"><i class="bi bi-calendar2-x" style="font-size:24px;display:block;margin-bottom:8px;"></i>No programs yet. Ask AI!</div>`;
         return;
     }
-    
-    list.innerHTML = programs.map((p, index) => `
+
+    list.innerHTML = _savedPrograms.map((p, index) => `
         <div class="program-item">
-            <div class="circle-id">${index + 1}</div>
-            <div class="program-info">
-                <div class="program-name">${escapeHtml(p.programName || 'Community Program')}</div>
-                <div class="program-time">
-                    <i class="bi bi-clock"></i> ${formatTime(p.programTime)} &nbsp;|&nbsp;
-                    <i class="bi bi-calendar3"></i> ${escapeHtml(p.programDate || 'TBD')} &nbsp;|&nbsp;
-                    <i class="bi bi-geo-alt"></i> ${escapeHtml(p.program_place || 'TBD')} &nbsp;|&nbsp;
-                    <i class="bi bi-cash-coin"></i> ₱${(p.program_budget || 0).toLocaleString()}
+            <div class="program-item-top">
+                <div class="circle-id">${index + 1}</div>
+                <div class="program-info">
+                    <div class="program-name">${escapeHtml(p.programName || 'Community Program')}</div>
+                    <div class="program-time">
+                        <i class="bi bi-clock"></i> ${formatTime(p.programTime)} &nbsp;|&nbsp;
+                        <i class="bi bi-calendar3"></i> ${escapeHtml(p.programDate || 'TBD')} &nbsp;|&nbsp;
+                        <i class="bi bi-geo-alt"></i> ${escapeHtml(p.program_place || 'TBD')} &nbsp;|&nbsp;
+                        <i class="bi bi-cash-coin"></i> ₱${(p.program_budget || 0).toLocaleString()}
+                    </div>
                 </div>
+                <button class="view-blue-btn" onclick="viewProgram(${index})">View</button>
+                ${canModify ? `<button class="remove-red-btn" onclick="removeProgram(${p.id}, this)" aria-label="Remove program"><i class="bi bi-trash"></i></button>` : ''}
             </div>
-            <button class="view-blue-btn" onclick="viewProgram(${index})">View</button>
-            ${canModify ? `<button class="remove-red-btn" onclick="removeProgram(${p.id}, this)" aria-label="Remove program"><i class="bi bi-trash"></i></button>` : ''}
+            ${p.rationale ? `<div class="program-rationale-snippet"><strong>Why:</strong> ${escapeHtml(p.rationale)}</div>` : ''}
+            ${p.targetBeneficiaries ? `<div class="program-beneficiaries-tag"><i class="bi bi-people-fill" style="color:#2d7a5f;"></i> <span><strong>Beneficiaries:</strong> ${escapeHtml(p.targetBeneficiaries)}</span></div>` : ''}
         </div>`).join('');
 }
 
   function viewProgram(index) {
-      // Use the global _savedPrograms array instead of parsing data attributes
       const p = _savedPrograms[index];
-      
       if (!p) {
           console.error('Program not found at index:', index);
           alert('Error loading program details.');
           return;
       }
-      
+
       _currentViewedProgramId = p.id;
       _currentViewedProgram = p;
+      enforceFutureDateMins();
 
       document.getElementById('view-program-name').value = p.programName || '';
       document.getElementById('view-program-date').value = p.programDate || '';
       document.getElementById('view-program-location').value = p.program_place || '';
-      document.getElementById('view-program-start').value = p.programTime || '';
-      document.getElementById('view-program-end').value = p.programendTime || '';
+      document.getElementById('view-program-start').value = String(p.programTime || '').substring(0, 5);
+      document.getElementById('view-program-end').value = String(p.programEndTime || p.programendTime || '').substring(0, 5);
       document.getElementById('view-program-budget').value = p.program_budget || 0;
-      
-      // Display notes
+
       const notesTextarea = document.getElementById('view-program-notes');
       if (notesTextarea) {
-          notesTextarea.value = p.notes || '';
-      }
-      
-      // Display budget breakdown if available
-      const budgetBreakdownSection = document.getElementById('budget-breakdown-display');
-      const budgetBreakdownContent = document.getElementById('budget-breakdown-content');
-      
-      if (budgetBreakdownSection && budgetBreakdownContent) {
-          if (p.budgetBreakdown && p.budgetBreakdown.trim() !== '') {
-              budgetBreakdownContent.innerHTML = formatMessageWithLineBreaks(p.budgetBreakdown);
-              budgetBreakdownSection.style.display = 'block';
-          } else {
-              budgetBreakdownSection.style.display = 'none';
-          }
+          const fullText = (p.notes && p.notes.trim().length > 0 && p.notes !== p.programName)
+              ? p.notes
+              : buildPlanSummaryText(p);
+          notesTextarea.value = toCleanReportText(fullText);
       }
 
       openModal('viewProgramModal');
@@ -2133,14 +2570,10 @@ async function addToCalendarFromView() {
     const budget = parseFloat(document.getElementById('view-program-budget').value) || 0;
     const notes = document.getElementById('view-program-notes').value.trim();
 
-    const today = new Date(); 
-    today.setHours(0,0,0,0);
-    const eventDate = new Date(date); 
-    eventDate.setHours(0,0,0,0);
-    
-    if (eventDate < today) { 
-        alert('Cannot add events on past dates. Please select a future or today\'s date.'); 
-        return; 
+    const todayIso = getManilaTodayIso();
+    if (!date || date < todayIso) {
+        alert('Cannot add events on past dates. Please select today or a future date.');
+        return;
     }
 
     // Set flag to prevent duplicates
@@ -2155,12 +2588,18 @@ async function addToCalendarFromView() {
 
     const eventData = {
         notes: name,
-        description: notes,  // Include notes as description
+        description: notes || toCleanReportText(buildPlanSummaryText(_currentViewedProgram)),
         eventDate: date, 
         startTime: start, 
         endTime: end,
         location: location, 
-        program_budget: budget, 
+        program_budget: budget,
+        rationale: _currentViewedProgram.rationale || '',
+        objectives: _currentViewedProgram.objectives || [],
+        targetBeneficiaries: _currentViewedProgram.targetBeneficiaries || '',
+        implementationSteps: _currentViewedProgram.implementationSteps || [],
+        budgetBreakdown: _currentViewedProgram.budgetBreakdown || '',
+        expectedImpact: _currentViewedProgram.expectedImpact || '',
         programId: 1
     };
 
@@ -2175,7 +2614,7 @@ async function addToCalendarFromView() {
         const responseText = await response.text();
         
         if (!response.ok) {
-            alert('Failed to add to calendar: ' + responseText);
+            alert('Failed to add to calendar: ' + parseApiErrorText(responseText, 'Could not add program to calendar.'));
             return;
         }
         
