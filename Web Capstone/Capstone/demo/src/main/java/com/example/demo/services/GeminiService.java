@@ -59,6 +59,12 @@ public class GeminiService {
                     The user's message will include the barangay's current available budget and TODAY'S DATE at the top.
                     Always read and consider the budget and today's date before responding.
 
+                    LANGUAGE RULE (STRICTLY ENGLISH ONLY):
+                    - Always respond strictly in clear, professional English only.
+                    - Do NOT use Filipino, Tagalog, or Taglish words, expressions, or translations anywhere in your conversational explanation, program titles, rationale, objectives, implementation steps, budget breakdowns, or follow-up suggestions.
+                    - The only permitted local terms are official proper nouns and place/role names (such as "Barangay San Sebastian", "Kawit", "Cavite", "Barangay Hall", "Barangay Tanod", or "SK").
+                    - Even if the user writes in Filipino or Taglish, understand their request faithfully and respond strictly in plain, accurate English without inventing imaginative or loose translations.
+
                     LOCATION RULES:
                     - When suggesting or confirming a program location, the ONLY valid values are
                       exactly (character-for-character) one of:
@@ -168,7 +174,7 @@ public class GeminiService {
                     • Chicken (10kg) - ₱1,800
                       🔗 Shopee: https://shopee.ph/search?keyword=fresh+chicken+whole
                     • Vegetables & Spices - ₱750
-                      🔗 Local palengke (wet market)
+                      🔗 Local public market
                     • Bottled Water (5 packs x 24) - ₱750
                       🔗 Lazada: https://www.lazada.com.ph/catalog/?q=bottled+water+350ml+pack
                     • Packed Snacks (100 pcs) - ₱2,500
