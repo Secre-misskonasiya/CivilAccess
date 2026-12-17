@@ -239,7 +239,7 @@ public class ProgramCalendarController {
 
             String conversationHistory = "";
             try {
-                conversationHistory = chatHistoryService.getFormattedHistory(username, 10);
+                conversationHistory = chatHistoryService.getFormattedHistory(username, 12);
             } catch (Exception e) {
                 System.err.println("Error getting conversation history: " + e.getMessage());
             }
@@ -258,21 +258,25 @@ public class ProgramCalendarController {
             String incidentTrendSummary = buildNonPiiIncidentSummary();
             String scheduledProgramsSummary = buildNonPiiScheduledProgramsSummary(today);
 
+            String historyBlock = (conversationHistory != null && !conversationHistory.isBlank())
+                ? "\n\nRECENT CONVERSATION HISTORY (remember and refine previously discussed programs when the user refers to them):\n" + conversationHistory + "\n"
+                : "";
+
             String enrichedPrompt = String.format(
                 "You are a barangay program planner for Barangay San Sebastian, Kawit, Cavite. "
                 + "Use this REAL non-sensitive aggregate barangay context (NO PII) to make data-driven recommendations:\n\n"
                 + "%s\n%s\n%s\n"
                 + "Today's date is %s (%s). The current available barangay budget is ₱%.2f.\n"
                 + "MANDATORY REQUIREMENT: Never output a bare plan with only title, date, venue, and budget. "
-                + "Every single plan must explain why it was chosen, how it will be executed, how the budget is used, and what impact it delivers. "
-                + "First write a clear human-readable explanation in your reply, then end with single-line JSON (object for 1 program, array for multiple programs) "
-                + "containing notes, title, eventDate, startTime, endTime, location, program_budget, rationale, objectives, targetBeneficiaries, implementationSteps, budgetBreakdown, and expectedImpact. "
-                + "Do NOT suggest or accept any dates before today.\n\nUser request: %s%s",
+                + "Faithfully preserve EVERY custom detail the user mentions in userNotes and the plan fields. "
+                + "When generating multiple programs, EVERY SINGLE program object MUST have its own complete rationale, objectives, targetBeneficiaries, implementationSteps, budgetBreakdown, expectedImpact, category, priority, and userNotes — NEVER truncate after the first program. "
+                + "First write a clear human-readable explanation in your reply, then end with single-line JSON (object for 1 program, array or {\"programs\":[...],\"followUpSuggestions\":[...]} for multiple programs). "
+                + "Do NOT suggest or accept any dates before today.%s\nUser request: %s",
                 communityProfile,
                 incidentTrendSummary,
                 scheduledProgramsSummary,
                 today.toString(), today.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")),
-                totalBudget, userText, conversationHistory
+                totalBudget, historyBlock, userText
             );
 
             String aiResponse = geminiService.getAiResponse(enrichedPrompt);
@@ -344,7 +348,11 @@ public class ProgramCalendarController {
 
                     if (!parsedRawList.isEmpty() && looksLikeProgramJson(parsedRawList.get(0))) {
                         List<Map<String, Object>> pendingList = new ArrayList<>();
+                        List<String> followUps = new ArrayList<>();
                         for (Map<String, Object> rawProg : parsedRawList) {
+                            if (followUps.isEmpty() && rawProg.get("followUpSuggestions") != null) {
+                                followUps.addAll(asStringList(rawProg.get("followUpSuggestions")));
+                            }
                             pendingList.add(normalizeAndCompletePlan(rawProg, conversationalText, programId, totalBudget, today));
                         }
 
@@ -354,8 +362,9 @@ public class ProgramCalendarController {
                         catch (Exception e) { System.err.println("Error saving AI response: " + e.getMessage()); }
 
                         Map<String, Object> responseBody = new HashMap<>();
-                        responseBody.put("message",     aiMessage);
-                        responseBody.put("pendingList", pendingList);
+                        responseBody.put("message",             aiMessage);
+                        responseBody.put("pendingList",         pendingList);
+                        responseBody.put("followUpSuggestions", resolveFollowUpSuggestions(followUps, pendingList, userText));
                         return ResponseEntity.ok(responseBody);
                     }
                 } catch (Exception e) {
@@ -363,7 +372,7 @@ public class ProgramCalendarController {
                 }
             }
 
-            // ── Top-level JSON object (single program) ──────────────────────────
+            // ── Top-level JSON object (single program OR wrapper {programs:[...], followUpSuggestions:[...]}) ──
             if (isTopLevelObject && jsonBounds != null) {
                 String jsonPart           = cleaned.substring(jsonBounds[0], jsonBounds[1] + 1);
                 String conversationalText = extractConversationalText(cleaned, jsonBounds[0], jsonBounds[1]);
@@ -371,6 +380,33 @@ public class ProgramCalendarController {
                 try {
                     Map<String, Object> rawMap = mapper.readValue(
                         jsonPart, new TypeReference<Map<String, Object>>() {});
+
+                    List<String> modelFollowUps = asStringList(rawMap.get("followUpSuggestions"));
+
+                    // Wrapper shape: {"programs": [...], "followUpSuggestions": [...]}
+                    if (rawMap.get("programs") instanceof List<?> wrappedList && !wrappedList.isEmpty()) {
+                        List<Map<String, Object>> pendingList = new ArrayList<>();
+                        for (Object elem : wrappedList) {
+                            if (elem instanceof Map<?, ?> m) {
+                                @SuppressWarnings("unchecked")
+                                Map<String, Object> progMap = (Map<String, Object>) m;
+                                if (looksLikeProgramJson(progMap)) {
+                                    pendingList.add(normalizeAndCompletePlan(progMap, conversationalText, programId, totalBudget, today));
+                                }
+                            }
+                        }
+                        if (!pendingList.isEmpty()) {
+                            String aiMessage = ensureConversationalExplanation(conversationalText, pendingList, totalBudget);
+                            try { chatHistoryService.save("ai", aiMessage, username); }
+                            catch (Exception e) { System.err.println("Error saving AI response: " + e.getMessage()); }
+
+                            Map<String, Object> responseBody = new HashMap<>();
+                            responseBody.put("message",             aiMessage);
+                            responseBody.put("pendingList",         pendingList);
+                            responseBody.put("followUpSuggestions", resolveFollowUpSuggestions(modelFollowUps, pendingList, userText));
+                            return ResponseEntity.ok(responseBody);
+                        }
+                    }
 
                     if (looksLikeProgramJson(rawMap)) {
                         Map<String, Object> normalizedPlan = normalizeAndCompletePlan(
@@ -383,8 +419,9 @@ public class ProgramCalendarController {
                         catch (Exception e) { System.err.println("Error saving AI response: " + e.getMessage()); }
 
                         Map<String, Object> responseBody = new HashMap<>();
-                        responseBody.put("message", aiMessage);
-                        responseBody.put("pending", normalizedPlan);
+                        responseBody.put("message",             aiMessage);
+                        responseBody.put("pending",             normalizedPlan);
+                        responseBody.put("followUpSuggestions", resolveFollowUpSuggestions(modelFollowUps, List.of(normalizedPlan), userText));
                         return ResponseEntity.ok(responseBody);
                     }
                 } catch (Exception e) {
@@ -396,7 +433,10 @@ public class ProgramCalendarController {
             try { chatHistoryService.save("ai", cleaned, username); }
             catch (Exception e) { System.err.println("Error saving AI response: " + e.getMessage()); }
 
-            return ResponseEntity.ok(Map.of("message", cleaned));
+            Map<String, Object> fallbackResp = new HashMap<>();
+            fallbackResp.put("message", cleaned);
+            fallbackResp.put("followUpSuggestions", resolveFollowUpSuggestions(List.of(), List.of(), userText));
+            return ResponseEntity.ok(fallbackResp);
 
         } catch (Exception e) {
             System.err.println("FATAL ERROR in chat-plan endpoint: " + e.getMessage());
@@ -598,7 +638,65 @@ public class ProgramCalendarController {
             request.getRemoteAddr(), "Success"
         );
 
-        return ResponseEntity.ok(Map.of("saved", saved.size()));
+        return ResponseEntity.ok(Map.of("saved", saved.size(), "programs", saved));
+    }
+
+    @PutMapping("/suggested/{id}")
+    public ResponseEntity<?> updateSuggestedProgram(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> programData,
+            HttpServletRequest request) {
+        try {
+            SuggestedProgram existing = suggestedProgramService.getById(id);
+            if (existing == null) {
+                return ResponseEntity.notFound().build();
+            }
+
+            String name = firstNonBlank(asCleanString(programData.get("programName")), asCleanString(programData.get("title")));
+            if (name != null) existing.setProgramName(name);
+
+            String dateStr = asCleanString(programData.get("programDate"));
+            if (dateStr != null && !dateStr.isBlank()) {
+                try {
+                    LocalDate parsedDate = LocalDate.parse(dateStr.trim());
+                    if (parsedDate.isBefore(LocalDate.now(MANILA_ZONE))) {
+                        return ResponseEntity.badRequest().body(Map.of(
+                            "error", "Cannot schedule a program on a past date. Please select today or a future date."
+                        ));
+                    }
+                } catch (DateTimeParseException ignored) {}
+                existing.setProgramDate(dateStr.trim());
+            }
+
+            String place = firstNonBlank(asCleanString(programData.get("program_place")), asCleanString(programData.get("location")));
+            if (place != null) existing.setProgram_place(place);
+
+            LocalTime parsedStart = parseSafeLocalTime(asCleanString(programData.get("programTime")), null);
+            if (parsedStart != null) existing.setProgramTime(parsedStart);
+
+            LocalTime parsedEnd = parseSafeLocalTime(
+                firstNonBlank(asCleanString(programData.get("programendTime")), asCleanString(programData.get("programEndTime"))),
+                null
+            );
+            if (parsedEnd != null) existing.setProgramendTime(parsedEnd);
+
+            if (programData.containsKey("program_budget")) {
+                existing.setProgram_budget(parseSafeInt(programData.get("program_budget"), existing.getProgram_budget()));
+            }
+
+            populateSuggestedProgramDetails(existing, programData);
+            SuggestedProgram updated = suggestedProgramService.saveManualEntry(existing);
+
+            activityLogService.log(
+                getCurrentUsername(), "ADMIN", "UPDATED", "Program Planner",
+                "Updated suggested program: " + updated.getProgramName(),
+                request.getRemoteAddr(), "Success"
+            );
+
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Failed to update program: " + e.getMessage()));
+        }
     }
 
     /**
@@ -1043,9 +1141,26 @@ public class ProgramCalendarController {
             buildFallbackImpact(title, targetBeneficiaries)
         );
 
+        // 7. Category, Priority & User-Specified Notes
+        String category = firstNonBlank(
+            asCleanString(raw.get("category")),
+            inferFallbackCategory(title)
+        );
+        String priority = firstNonBlank(
+            asCleanString(raw.get("priority")),
+            "Medium"
+        );
+        String userNotes = firstNonBlank(
+            asCleanString(raw.get("userNotes")),
+            asCleanString(raw.get("additionalDetails")),
+            asCleanString(raw.get("customRequirements"))
+        );
+
         Map<String, Object> plan = new LinkedHashMap<>();
         plan.put("programName",         title);
         plan.put("title",               title);
+        plan.put("category",            category);
+        plan.put("priority",            priority);
         plan.put("programDate",         dateStr);
         plan.put("date",                dateStr);
         plan.put("eventDate",           dateStr);
@@ -1067,12 +1182,73 @@ public class ProgramCalendarController {
         plan.put("activities",          implementationSteps);
         plan.put("budgetBreakdown",     budgetBreakdown);
         plan.put("expectedImpact",      expectedImpact);
+        plan.put("userNotes",           userNotes != null ? userNotes : "");
 
         String formattedSummary = buildFormattedPlanSummary(plan);
         plan.put("notes",               formattedSummary);
         plan.put("description",         formattedSummary);
 
         return plan;
+    }
+
+    private String inferFallbackCategory(String title) {
+        String lower = title != null ? title.toLowerCase() : "";
+        if (lower.contains("flood") || lower.contains("disaster") || lower.contains("evac") || lower.contains("fire") || lower.contains("drill")) return "Disaster Preparedness";
+        if (lower.contains("senior") || lower.contains("pwd") || lower.contains("health") || lower.contains("medical") || lower.contains("wellness") || lower.contains("feeding")) return "Health & Welfare";
+        if (lower.contains("youth") || lower.contains("sport") || lower.contains("sk") || lower.contains("student")) return "Youth & Sports";
+        if (lower.contains("safety") || lower.contains("crime") || lower.contains("patrol") || lower.contains("tanod")) return "Public Safety";
+        if (lower.contains("livelihood") || lower.contains("job") || lower.contains("training")) return "Livelihood";
+        return "Community Program";
+    }
+
+    private List<String> resolveFollowUpSuggestions(List<String> fromModel, List<Map<String, Object>> plans, String userText) {
+        List<String> result = new ArrayList<>();
+        if (fromModel != null) {
+            for (String s : fromModel) {
+                if (s != null && !s.isBlank() && result.size() < 4) {
+                    result.add(s.trim());
+                }
+            }
+        }
+        if (result.size() >= 3) {
+            return result;
+        }
+        if (plans == null || plans.isEmpty()) {
+            List<String> defaults = List.of(
+                "Generate Based on Barangay Data",
+                "Suggest 3 priority programs within budget",
+                "Plan a disaster preparedness & evacuation drill",
+                "Create a senior citizen & PWD outreach program"
+            );
+            for (String d : defaults) {
+                if (!result.contains(d) && result.size() < 4) result.add(d);
+            }
+            return result;
+        }
+        if (plans.size() > 1) {
+            List<String> defaults = List.of(
+                "Make the second program more budget-friendly",
+                "Move the first program to Covered Court",
+                "Add a feeding & health checkup program too",
+                "Spread the schedule across different weekends"
+            );
+            for (String d : defaults) {
+                if (!result.contains(d) && result.size() < 4) result.add(d);
+            }
+            return result;
+        }
+        String singleTitle = asCleanString(plans.get(0).get("programName"));
+        String shortTitle = (singleTitle != null && singleTitle.length() <= 35) ? singleTitle : "this program";
+        List<String> defaults = List.of(
+            "Reduce the budget for " + shortTitle + " by 20%",
+            "Change the venue to Covered Court",
+            "Add a second complementary program for seniors & PWDs",
+            "Expand the implementation steps with volunteer roles"
+        );
+        for (String d : defaults) {
+            if (!result.contains(d) && result.size() < 4) result.add(d);
+        }
+        return result;
     }
 
     private String ensureConversationalExplanation(
@@ -1142,6 +1318,9 @@ public class ProgramCalendarController {
     private Map<String, Object> extractStructuredDetailsOnly(Map<String, Object> data) {
         Map<String, Object> meta = new LinkedHashMap<>();
         if (data == null) return meta;
+        String category = asCleanString(data.get("category"));
+        String priority = asCleanString(data.get("priority"));
+        String userNotes = firstNonBlank(asCleanString(data.get("userNotes")), asCleanString(data.get("additionalDetails")));
         String rationale = asCleanString(data.get("rationale"));
         List<String> objectives = asStringList(data.get("objectives"));
         String beneficiaries = asJoinedText(data.get("targetBeneficiaries"));
@@ -1149,6 +1328,9 @@ public class ProgramCalendarController {
         String breakdown = asCleanString(data.get("budgetBreakdown"));
         String impact = asCleanString(data.get("expectedImpact"));
 
+        if (category != null && !category.isBlank()) meta.put("category", category);
+        if (priority != null && !priority.isBlank()) meta.put("priority", priority);
+        if (userNotes != null && !userNotes.isBlank()) meta.put("userNotes", userNotes);
         if (rationale != null && !rationale.isBlank()) meta.put("rationale", rationale);
         if (!objectives.isEmpty()) meta.put("objectives", objectives);
         if (beneficiaries != null && !beneficiaries.isBlank()) meta.put("targetBeneficiaries", beneficiaries);
@@ -1179,6 +1361,9 @@ public class ProgramCalendarController {
 
     private String buildFormattedPlanSummary(Map<String, Object> data) {
         if (data == null) return "";
+        String category = asCleanString(data.get("category"));
+        String priority = asCleanString(data.get("priority"));
+        String userNotes = firstNonBlank(asCleanString(data.get("userNotes")), asCleanString(data.get("additionalDetails")));
         String rationale = asCleanString(data.get("rationale"));
         String beneficiaries = asJoinedText(data.get("targetBeneficiaries"));
         List<String> objectives = asStringList(data.get("objectives"));
@@ -1187,8 +1372,18 @@ public class ProgramCalendarController {
         String impact = asCleanString(data.get("expectedImpact"));
 
         StringBuilder sb = new StringBuilder();
+        if ((category != null && !category.isBlank()) || (priority != null && !priority.isBlank())) {
+            sb.append("CATEGORY / PRIORITY: ")
+              .append(category != null && !category.isBlank() ? category : "Community Program")
+              .append(" · Priority: ")
+              .append(priority != null && !priority.isBlank() ? priority : "Medium")
+              .append("\n\n");
+        }
         if (rationale != null && !rationale.isBlank()) {
             sb.append("WHY THIS PLAN (RATIONALE):\n").append(rationale.trim()).append("\n\n");
+        }
+        if (userNotes != null && !userNotes.isBlank()) {
+            sb.append("USER-SPECIFIED REQUIREMENTS / NOTES:\n").append(userNotes.trim()).append("\n\n");
         }
         if (beneficiaries != null && !beneficiaries.isBlank()) {
             sb.append("TARGET BENEFICIARIES:\n").append(beneficiaries.trim()).append("\n\n");
