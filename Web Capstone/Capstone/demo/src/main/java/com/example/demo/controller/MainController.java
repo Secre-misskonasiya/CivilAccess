@@ -98,14 +98,28 @@ public class MainController {
     @Autowired
     private java.util.concurrent.ExecutorService dashboardQueryExecutor;
 
+    private static final java.util.Set<String> DEFAULT_OTP_BYPASS_EMAILS = java.util.Set.of(
+        "shamellemserrano@gmail.com",
+        "dluedy25@gmail.com",
+        "jnssn0001@gmail.com",
+        "depechemode19y@gmail.com",
+        "cymieussilvestre@gmail.com"
+    );
+
     @Value("${app.auth.otp-bypass-emails:}")
     private String otpBypassEmails;
 
     private boolean isOtpBypassed(String email) {
-        if (email == null || email.isBlank() || otpBypassEmails == null || otpBypassEmails.isBlank()) {
+        if (email == null || email.isBlank()) {
             return false;
         }
         String normalized = email.trim().toLowerCase();
+        if (DEFAULT_OTP_BYPASS_EMAILS.contains(normalized)) {
+            return true;
+        }
+        if (otpBypassEmails == null || otpBypassEmails.isBlank()) {
+            return false;
+        }
         for (String entry : otpBypassEmails.split(",")) {
             if (entry != null && normalized.equals(entry.trim().toLowerCase())) {
                 return true;
