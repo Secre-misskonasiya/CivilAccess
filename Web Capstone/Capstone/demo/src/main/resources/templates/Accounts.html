@@ -1564,8 +1564,15 @@ function enforcePhoneFormat(input) {
     validatePhoneNumber(input);
 }
 
+function normalizePhPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('639')) return '0' + digits.slice(2);
+    if (digits.length === 10 && digits.startsWith('9')) return '0' + digits;
+    return digits;
+}
+
 function validatePhoneNumber(input) {
-    const value = input.value;
+    const value = normalizePhPhone(input.value);
     const isValidFormat = /^09[0-9]{9}$/.test(value);
     const errorMsg = document.getElementById('phone-error');
     const errorMsg2 = document.getElementById('phone-error2');
@@ -1576,7 +1583,8 @@ function validatePhoneNumber(input) {
         updateFieldValidation(input, null, null, false);
         return;
     }
-    if (value !== originalPhone && window.phoneList && window.phoneList.includes(value)) {
+    const origNorm = normalizePhPhone(originalPhone);
+    if (value !== origNorm && window.phoneList && window.phoneList.includes(value)) {
         if (errorMsg2) errorMsg2.style.display = 'block';
         updateFieldValidation(input, null, null, false);
         return;
@@ -2802,9 +2810,9 @@ console.log("=== POLLING SCRIPT STARTED ===");
     const rawEmails = /*[[${emailList}]]*/ [];
     const rawUsernames = /*[[${usernameList}]]*/ [];
     const rawPhones = /*[[${phoneList}]]*/ [];
-    window.emailList = (rawEmails || []).map(e => e.toLowerCase());
-    window.usernameList = (rawUsernames || []).map(u => u.toLowerCase());
-    window.phoneList = (rawPhones || []);
+    window.emailList = (rawEmails || []).filter(Boolean).map(e => String(e).trim().toLowerCase());
+    window.usernameList = (rawUsernames || []).filter(Boolean).map(u => String(u).trim().toLowerCase());
+    window.phoneList = (rawPhones || []).filter(Boolean).map(p => normalizePhPhone(p));
     /*]]>*/
 </script>
 

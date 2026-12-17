@@ -326,8 +326,19 @@
         // "invalid email" message after showing the "already registered" one,
         // since both messages reuse the same #err-email element.
         let isEmailTaken = false;
+        let isMobileTaken = false;
         let emailCheckTimeout = null;
+        let mobileCheckTimeout = null;
+        let isSubmittingOtp = false;
         const DEFAULT_EMAIL_ERROR = 'Please enter a valid email address.';
+        const DEFAULT_MOBILE_ERROR = 'Please enter a valid 11-digit PH mobile number (starts with 09).';
+
+        function normalizePhMobile(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length === 12 && digits.startsWith('639')) return '0' + digits.slice(2);
+            if (digits.length === 10 && digits.startsWith('9')) return '0' + digits;
+            return digits;
+        }
 
         // ---- Defensive event binding ----
         // Each control is bound independently and wrapped in its own
@@ -380,24 +391,29 @@
             bindClick('backBtn', goToStep1);
             bindClick('submitBtn', sendOtp);
 
-            // Live email-availability check as the user types on Step 2
-            bindInput('email', function() {
-                clearTimeout(emailCheckTimeout);
-                isEmailTaken = false;
-                const email = this.value.trim().toLowerCase();
+            // Live email-availability check as the user types or blurs on Step 2
+            const emailEl = document.getElementById('email');
+            if (emailEl) {
+                emailEl.addEventListener('input', function() {
+                    clearTimeout(emailCheckTimeout);
+                    isEmailTaken = false;
+                    const email = this.value.trim().toLowerCase();
 
-                // Reset to the default message whenever the field changes —
-                // otherwise a stale "already registered" message can linger
-                // after the user edits the address to something new.
-                const errEl = document.getElementById('err-email');
-                errEl.textContent = DEFAULT_EMAIL_ERROR;
-                hide('err-email');
+                    const errEl = document.getElementById('err-email');
+                    errEl.textContent = DEFAULT_EMAIL_ERROR;
+                    hide('err-email');
 
-                if (!emailRx.test(email)) return;
-                emailCheckTimeout = setTimeout(function() {
-                    checkEmailAvailability(email);
-                }, 500);
-            });
+                    if (!emailRx.test(email)) return;
+                    emailCheckTimeout = setTimeout(function() {
+                        checkEmailAvailability(email);
+                    }, 450);
+                });
+                emailEl.addEventListener('blur', function() {
+                    clearTimeout(emailCheckTimeout);
+                    const email = this.value.trim().toLowerCase();
+                    if (emailRx.test(email)) checkEmailAvailability(email);
+                });
+            }
 
             // OTP inputs
             try {
@@ -408,10 +424,29 @@
             bindClick('resendOtpLink', resendOtp);
             bindClick('verifyOtpBtn', verifyOtp);
 
-            // Mobile number: digits only
-            bindInput('mobileNumber', function() {
-                this.value = this.value.replace(/\D/g, '');
-            });
+            // Mobile number: normalize PH formats & live availability check
+            const mobileEl = document.getElementById('mobileNumber');
+            if (mobileEl) {
+                mobileEl.addEventListener('input', function() {
+                    clearTimeout(mobileCheckTimeout);
+                    isMobileTaken = false;
+                    this.value = normalizePhMobile(this.value).slice(0, 11);
+                    const errEl = document.getElementById('err-mobileNumber');
+                    errEl.textContent = DEFAULT_MOBILE_ERROR;
+                    hide('err-mobileNumber');
+
+                    if (!mobileRx.test(this.value)) return;
+                    const normalized = this.value;
+                    mobileCheckTimeout = setTimeout(function() {
+                        checkMobileAvailability(normalized);
+                    }, 450);
+                });
+                mobileEl.addEventListener('blur', function() {
+                    clearTimeout(mobileCheckTimeout);
+                    const normalized = normalizePhMobile(this.value);
+                    if (mobileRx.test(normalized)) checkMobileAvailability(normalized);
+                });
+            }
 
             // Birth date max = 16 years ago (matches the "at least 16 years
             // old" validation message). Previously this was 18 years ago,
@@ -695,11 +730,20 @@
                 show('err-email');
                 ok = false;
             } else if (isEmailTaken) {
-                document.getElementById('err-email').textContent = 'An account with this email already exists. Please sign in instead.';
+                document.getElementById('err-email').textContent = 'This email address is already registered.';
                 show('err-email');
                 ok = false;
             }
-            if (!mobileRx.test(val('mobileNumber'))) { show('err-mobileNumber'); ok = false; }
+            const normalizedMobile = normalizePhMobile(val('mobileNumber'));
+            if (!mobileRx.test(normalizedMobile)) {
+                document.getElementById('err-mobileNumber').textContent = DEFAULT_MOBILE_ERROR;
+                show('err-mobileNumber');
+                ok = false;
+            } else if (isMobileTaken) {
+                document.getElementById('err-mobileNumber').textContent = 'This mobile number is already registered.';
+                show('err-mobileNumber');
+                ok = false;
+            }
             const pw = document.getElementById('password').value;
             const cpw = document.getElementById('confirmPassword').value;
             if (pw.length < 6) { show('err-password'); ok = false; }
@@ -708,31 +752,28 @@
             return ok;
         }
 
-        // Debounced Supabase lookup triggered from the #email input handler
-        // in initRegisterForm(). Only acts on the result if the input still
-        // matches what was queried, since the user may keep typing while the
-        // request is in flight.
+        // Server-backed availability checks (case-insensitive email, PH-normalized mobile)
+        async function fetchAvailability(params) {
+            const qs = new URLSearchParams();
+            if (params.email) qs.set('email', params.email);
+            if (params.mobileNumber) qs.set('mobileNumber', params.mobileNumber);
+            const res = await fetch('/resident/register/check-availability?' + qs.toString(), {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' }
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+        }
+
         async function checkEmailAvailability(email) {
-            if (!supabase) return; // re-validated at submit time via sendOtp anyway
-
             try {
-                const { data, error } = await supabase
-                    .from('residents')
-                    .select('email')
-                    .eq('email', email)
-                    .maybeSingle();
-
-                if (error) {
-                    console.error('[register.html] Email availability check failed:', error);
-                    return; // don't block the user over a transient network/RLS hiccup
-                }
-
+                const data = await fetchAvailability({ email: email });
                 if (val('email').toLowerCase() !== email) return;
 
                 const errEl = document.getElementById('err-email');
-                if (data) {
+                if (data && data.emailAvailable === false) {
                     isEmailTaken = true;
-                    errEl.textContent = 'An account with this email already exists. Please sign in instead.';
+                    errEl.textContent = data.emailMessage || 'This email address is already registered.';
                     show('err-email');
                 } else {
                     isEmailTaken = false;
@@ -740,7 +781,27 @@
                     hide('err-email');
                 }
             } catch (err) {
-                console.error('[register.html] Email availability check threw:', err);
+                console.error('[register.html] Email availability check failed:', err);
+            }
+        }
+
+        async function checkMobileAvailability(mobileNumber) {
+            try {
+                const data = await fetchAvailability({ mobileNumber: mobileNumber });
+                if (normalizePhMobile(val('mobileNumber')) !== mobileNumber) return;
+
+                const errEl = document.getElementById('err-mobileNumber');
+                if (data && data.mobileAvailable === false) {
+                    isMobileTaken = true;
+                    errEl.textContent = data.mobileMessage || 'This mobile number is already registered.';
+                    show('err-mobileNumber');
+                } else {
+                    isMobileTaken = false;
+                    errEl.textContent = DEFAULT_MOBILE_ERROR;
+                    hide('err-mobileNumber');
+                }
+            } catch (err) {
+                console.error('[register.html] Mobile availability check failed:', err);
             }
         }
 
@@ -807,6 +868,7 @@
         }
 
         async function sendOtp() {
+            if (isSubmittingOtp) return;
             clearErrors();
             if (!validateStep2()) return;
 
@@ -815,13 +877,40 @@
                 return;
             }
 
-            const email = val('email');
+            const email = val('email').toLowerCase();
+            const mobileNumber = normalizePhMobile(val('mobileNumber'));
 
             const btn = document.getElementById('submitBtn');
+            isSubmittingOtp = true;
             btn.disabled = true;
-            btn.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border:2px solid #1a3a30;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;"></span> Sending...';
+            btn.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border:2px solid #1a3a30;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;"></span> Checking...';
 
             try {
+                // Final server-side availability check BEFORE sending OTP
+                const avail = await fetchAvailability({ email: email, mobileNumber: mobileNumber });
+                let blocked = false;
+                if (avail && avail.emailAvailable === false) {
+                    isEmailTaken = true;
+                    document.getElementById('err-email').textContent = avail.emailMessage || 'This email address is already registered.';
+                    show('err-email');
+                    blocked = true;
+                }
+                if (avail && avail.mobileAvailable === false) {
+                    isMobileTaken = true;
+                    document.getElementById('err-mobileNumber').textContent = avail.mobileMessage || 'This mobile number is already registered.';
+                    show('err-mobileNumber');
+                    blocked = true;
+                }
+                if (blocked) {
+                    showError('Please fix the highlighted fields before continuing.');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-envelope-paper"></i> Send OTP';
+                    isSubmittingOtp = false;
+                    return;
+                }
+
+                btn.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border:2px solid #1a3a30;border-top-color:transparent;border-radius:50%;animation:spin 0.7s linear infinite;"></span> Sending...';
+
                 // Build form data for later use
                 pendingFormData = {
                     firstName: val('firstName'),
@@ -830,7 +919,7 @@
                     birthDate: val('birthDate'),
                     address: val('address'),
                     email: email,
-                    mobileNumber: val('mobileNumber'),
+                    mobileNumber: mobileNumber,
                     password: document.getElementById('password').value,
                     isPwd: document.getElementById('isPwd').value === 'true',
                     pwdIdUri: val('pwdIdUri'),
@@ -872,6 +961,7 @@
                 }
                 showError(msg);
             } finally {
+                isSubmittingOtp = false;
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-envelope-paper"></i> Send OTP';
             }
