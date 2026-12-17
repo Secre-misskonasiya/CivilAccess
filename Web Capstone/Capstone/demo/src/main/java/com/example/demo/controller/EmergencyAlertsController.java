@@ -27,6 +27,7 @@ import com.example.demo.model.EmergencyAlerts;
 import com.example.demo.services.ActivityLogService;
 import com.example.demo.services.AdminUserServices;
 import com.example.demo.services.EmergencyAlertService;
+import com.example.demo.services.ExpoPushService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -37,6 +38,7 @@ public class EmergencyAlertsController {
     @Autowired private EmergencyAlertService emergencyAlertService;
     @Autowired private AdminUserServices adminUserService;
     @Autowired private ActivityLogService activityLogService;
+    @Autowired private ExpoPushService expoPushService;
 
     private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF", "BARANGAY-CAPTAIN");
     private static final Set<String> MANAGE_ROLES  = Set.of("ADMIN", "SECRETARY", "SECRETARIAT STAFF");
@@ -158,6 +160,13 @@ public class EmergencyAlertsController {
         alert.assignCreator(admin);
 
         EmergencyAlerts saved = emergencyAlertService.saveAlert(alert);
+
+        // Dispatch mobile Expo push notifications asynchronously to all registered devices
+        try {
+            expoPushService.sendEmergencyAlertPush(saved);
+        } catch (Exception pushErr) {
+            System.err.println("Non-fatal Expo push dispatch error: " + pushErr.getMessage());
+        }
 
         activityLogService.log(
             admin.getName(), admin.getRole(), "CREATED", "Emergency Alerts",
