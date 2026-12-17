@@ -389,7 +389,14 @@
                                 <input type="text" name="rentalItem" class="form-control" placeholder="e.g. Barangay Hall">
                             </div>
                             <div class="col-md-3"><label class="form-label">Source / Payer Name</label><input type="text" name="sourceName" class="form-control" placeholder="Resident or renter name" required></div>
-                      <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control"       step="0.01" min="0.01" max="2000" placeholder="max 2,000" required></div>
+                      <div class="col-md-2">
+                          <label class="form-label">Amount (₱)</label>
+                          <div class="input-group">
+                              <span class="input-group-text">₱</span>
+                              <input type="text" inputmode="decimal" id="addIncomeAmountInput" class="form-control currency-input" data-hidden-target="addIncomeAmountRaw" data-max="2000" placeholder="0.00 (max 2,000)" autocomplete="off" required>
+                          </div>
+                          <input type="hidden" name="amount" id="addIncomeAmountRaw">
+                      </div>
                             <div class="col-md-12"><button type="button" class="btn-save" onclick="saveIncomeWithConfirm()"><i class="bi bi-save"></i> Save Income</button></div>
                         </div>
                     </form>
@@ -484,8 +491,12 @@
                             <div class="col-md-4"><label class="form-label">Description</label><input type="text" name="description" class="form-control" placeholder="What was purchased?" required></div>
                             <div class="col-md-3">
                                 <label class="form-label">Amount (₱)</label>
-                                <input type="number" name="amount" id="addExpenseAmountInput" class="form-control" step="0.01" min="0.01" max="999999.99" placeholder="0.00" required oninput="validateAddExpenseAmount()" onchange="validateAddExpenseAmount()">
-                                <div id="addExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;"></div>
+                                <div class="input-group">
+                                    <span class="input-group-text">₱</span>
+                                    <input type="text" inputmode="decimal" id="addExpenseAmountInput" class="form-control currency-input" data-hidden-target="addExpenseAmountRaw" data-max="999999.99" placeholder="0.00" autocomplete="off" required oninput="validateAddExpenseAmount()" onchange="validateAddExpenseAmount()">
+                                </div>
+                                <input type="hidden" name="amount" id="addExpenseAmountRaw">
+                                <div id="addExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;display:block;"></div>
                                 <div id="addExpenseRemainingPreview" style="font-size:11.5px;color:#2d4a44;margin-top:4px;font-weight:600;"></div>
                             </div>
                             <div class="col-md-3"><label class="form-label">Receipt Number</label><input type="text" name="receiptNumber" class="form-control" placeholder="Optional"></div>
@@ -774,7 +785,10 @@
                         </label>
                     </div>
                     <label class="form-label">Amount (₱)</label>
-                    <input type="number" id="budgetStep1Input" class="form-control mb-3" placeholder="e.g. 50000 (max 999,999.99)" step="0.01" min="0" max="999999.99">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">₱</span>
+                        <input type="text" inputmode="decimal" id="budgetStep1Input" class="form-control currency-input" data-max="999999.99" placeholder="e.g. 50,000.00 (max 999,999.99)" autocomplete="off">
+                    </div>
                     <label class="form-label">Reason / Audit Note</label>
                     <input type="text" id="budgetReasonInput" class="form-control mb-2" placeholder="e.g., Monthly fund allocation">
                     <div id="budgetReasonError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:8px;">Please provide a reason.</div>
@@ -792,7 +806,10 @@
                     <p style="font-size:13px; color:#888; margin-bottom:4px;">Reason: <span id="budgetConfirmReasonDisplay" style="color:#2d4a44;"></span></p>
                     <p style="font-size:13px; color:#888; margin-bottom:20px;">Please retype the amount to confirm.</p>
                     <label class="form-label">Retype Amount (₱)</label>
-                    <input type="number" id="budgetStep2Input" class="form-control mb-1" placeholder="Retype amount" step="0.01" min="0" max="999999.99">
+                    <div class="input-group mb-1">
+                        <span class="input-group-text">₱</span>
+                        <input type="text" inputmode="decimal" id="budgetStep2Input" class="form-control currency-input" data-max="999999.99" placeholder="Retype amount" autocomplete="off">
+                    </div>
                     <div id="budgetMismatchError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:10px;">Amounts do not match. Please try again.</div>
                     <div style="margin-bottom:16px;"></div>
                     <form id="budgetUpdateForm" th:action="@{/finance/budget/update-total}" method="post">
@@ -852,8 +869,12 @@
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Amount (₱)</label>
-                                        <input type="number" name="amount" id="editExpenseAmountInput" class="form-control" step="0.01" min="0.01" max="999999.99" required oninput="validateEditExpenseAmount()" onchange="validateEditExpenseAmount()">
-                                        <div id="editExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;"></div>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₱</span>
+                                            <input type="text" inputmode="decimal" id="editExpenseAmountInput" class="form-control currency-input" data-hidden-target="editExpenseAmountRaw" data-max="999999.99" autocomplete="off" required oninput="validateEditExpenseAmount()" onchange="validateEditExpenseAmount()">
+                                        </div>
+                                        <input type="hidden" name="amount" id="editExpenseAmountRaw">
+                                        <div id="editExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;display:block;"></div>
                                         <div id="editExpenseRemainingPreview" style="font-size:11.5px;color:#2d4a44;margin-top:4px;font-weight:600;"></div>
                                     </div>
                                     <div class="col-md-6">
@@ -1025,8 +1046,89 @@
         return false;
     }
 
+    function parseCurrencyInput(val) {
+        if (val === null || val === undefined) return NaN;
+        var cleaned = String(val).replace(/[^0-9.]/g, '');
+        if (!cleaned) return NaN;
+        var parts = cleaned.split('.');
+        if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
+        return parseFloat(cleaned);
+    }
+
+    function formatCurrencyInputString(raw, forceTwoDecimals) {
+        if (raw === null || raw === undefined) return '';
+        var str = String(raw).replace(/[^0-9.]/g, '');
+        if (!str) return '';
+        var dotIdx = str.indexOf('.');
+        var intPart = dotIdx === -1 ? str : str.slice(0, dotIdx);
+        var decPart = dotIdx === -1 ? '' : str.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+        intPart = intPart.replace(/^0+(?=\d)/, '');
+        if (intPart === '' && dotIdx !== -1) intPart = '0';
+        var formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        if (forceTwoDecimals) {
+            var num = parseFloat((intPart || '0') + (decPart ? '.' + decPart : ''));
+            if (isNaN(num)) return '';
+            return num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return dotIdx !== -1 ? (formattedInt + '.' + decPart) : formattedInt;
+    }
+
+    function syncCurrencyHidden(inputEl) {
+        if (!inputEl) return;
+        var targetId = inputEl.getAttribute('data-hidden-target');
+        if (!targetId) return;
+        var hidden = document.getElementById(targetId);
+        if (!hidden) return;
+        var num = parseCurrencyInput(inputEl.value);
+        hidden.value = isNaN(num) ? '' : num.toFixed(2);
+    }
+
+    function bindCurrencyInput(inputEl) {
+        if (!inputEl || inputEl.dataset.currencyBound === '1') return;
+        inputEl.dataset.currencyBound = '1';
+
+        inputEl.addEventListener('input', function() {
+            var prevVal = inputEl.value;
+            var caret = inputEl.selectionStart || 0;
+            var digitsBefore = prevVal.slice(0, caret).replace(/[^0-9.]/g, '').length;
+
+            var formatted = formatCurrencyInputString(prevVal, false);
+            if (formatted !== prevVal) {
+                inputEl.value = formatted;
+                var pos = 0, seen = 0;
+                while (pos < formatted.length && seen < digitsBefore) {
+                    if (/[0-9.]/.test(formatted[pos])) seen++;
+                    pos++;
+                }
+                try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+            }
+            syncCurrencyHidden(inputEl);
+        });
+
+        inputEl.addEventListener('blur', function() {
+            var num = parseCurrencyInput(inputEl.value);
+            if (!isNaN(num) && num >= 0) {
+                inputEl.value = formatCurrencyInputString(num.toFixed(2), true);
+            } else {
+                inputEl.value = '';
+            }
+            syncCurrencyHidden(inputEl);
+        });
+    }
+
     function saveIncomeWithConfirm() {
         var form = document.getElementById('incomeForm');
+        var amtInput = document.getElementById('addIncomeAmountInput');
+        if (amtInput) {
+            var amt = parseCurrencyInput(amtInput.value);
+            if (isNaN(amt) || amt < 0.01 || amt > 2000) {
+                amtInput.classList.add('is-invalid');
+                showError('Income amount must be between ₱0.01 and ₱2,000.00.');
+                return;
+            }
+            amtInput.classList.remove('is-invalid');
+            syncCurrencyHidden(amtInput);
+        }
         if (!form.checkValidity()) { form.reportValidity(); return; }
         showConfirm('Save this income record?', 'Save Income', function() {
             form.submit();
@@ -1051,8 +1153,9 @@
         if (!input) return true;
 
         var available = getAvailableBudget();
-        var rawVal = input.value;
-        if (rawVal === '' || rawVal === null) {
+        var rawVal = (input.value || '').trim();
+        syncCurrencyHidden(input);
+        if (rawVal === '') {
             input.classList.remove('is-invalid');
             if (feedback) feedback.textContent = '';
             if (preview) preview.textContent = 'Available Budget: ' + formatPesoAmount(available);
@@ -1060,10 +1163,18 @@
             return false;
         }
 
-        var amt = parseFloat(rawVal);
+        var amt = parseCurrencyInput(rawVal);
         if (isNaN(amt) || amt <= 0) {
             input.classList.add('is-invalid');
             if (feedback) feedback.textContent = 'Amount must be at least ₱0.01.';
+            if (preview) preview.textContent = '';
+            if (btn) btn.disabled = true;
+            return false;
+        }
+
+        if (amt > 999999.99) {
+            input.classList.add('is-invalid');
+            if (feedback) feedback.textContent = 'Amount cannot exceed ₱999,999.99.';
             if (preview) preview.textContent = '';
             if (btn) btn.disabled = true;
             return false;
@@ -1097,7 +1208,9 @@
         var origAmt = parseFloat(btnEl.getAttribute('data-amount')) || 0;
         document.getElementById('editExpenseOriginalAmount').value = origAmt;
         document.getElementById('editExpenseOriginalStatus').value = btnEl.getAttribute('data-status') || 'PENDING';
-        document.getElementById('editExpenseAmountInput').value = origAmt.toFixed(2);
+        var editAmtInput = document.getElementById('editExpenseAmountInput');
+        editAmtInput.value = formatCurrencyInputString(origAmt.toFixed(2), true);
+        syncCurrencyHidden(editAmtInput);
         document.getElementById('editExpenseReceipt').value = btnEl.getAttribute('data-receipt') || '';
         validateEditExpenseAmount();
         var modal = new bootstrap.Modal(document.getElementById('editExpenseModal'));
@@ -1114,11 +1227,20 @@
         var available = getAvailableBudget();
         var origAmt = parseFloat(document.getElementById('editExpenseOriginalAmount')?.value) || 0;
         var origStatus = document.getElementById('editExpenseOriginalStatus')?.value || 'PENDING';
-        var amt = parseFloat(input.value);
+        var amt = parseCurrencyInput(input.value);
+        syncCurrencyHidden(input);
 
         if (isNaN(amt) || amt <= 0) {
             input.classList.add('is-invalid');
             if (feedback) feedback.textContent = 'Amount must be at least ₱0.01.';
+            if (preview) preview.textContent = '';
+            if (btn) btn.disabled = true;
+            return false;
+        }
+
+        if (amt > 999999.99) {
+            input.classList.add('is-invalid');
+            if (feedback) feedback.textContent = 'Amount cannot exceed ₱999,999.99.';
             if (preview) preview.textContent = '';
             if (btn) btn.disabled = true;
             return false;
@@ -1243,6 +1365,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.currency-input').forEach(bindCurrencyInput);
         validateAddExpenseAmount();
         if (window._th_success) { showSuccess(window._th_success); }
         if (window._th_error) { showError(window._th_error); }
@@ -1562,14 +1685,14 @@
         }
         console.log('Proceed to confirm with mode:', _budgetMode);
 
-        var amount = document.getElementById('budgetStep1Input').value;
+        var amount = parseCurrencyInput(document.getElementById('budgetStep1Input').value);
         var reason = document.getElementById('budgetReasonInput').value.trim();
 
-        if (!amount || parseFloat(amount) <= 0) {
+        if (isNaN(amount) || amount <= 0) {
             showToast('Please enter a valid amount.', 'error');
             return;
         }
-        var limitErr = budgetLimitError(_budgetMode, parseFloat(amount));
+        var limitErr = budgetLimitError(_budgetMode, amount);
         if (limitErr) {
             showToast(limitErr, 'error');
             return;
@@ -1603,9 +1726,9 @@
     }
 
     function submitBudget() {
-        var amount1 = parseFloat(document.getElementById('budgetStep1Input').value);
-        var amount2 = parseFloat(document.getElementById('budgetStep2Input').value);
-        if (isNaN(amount2) || amount1 !== amount2) {
+        var amount1 = parseCurrencyInput(document.getElementById('budgetStep1Input').value);
+        var amount2 = parseCurrencyInput(document.getElementById('budgetStep2Input').value);
+        if (isNaN(amount1) || isNaN(amount2) || Math.abs(amount1 - amount2) > 1e-6) {
             document.getElementById('budgetMismatchError').style.display = 'block';
             return;
         }
@@ -1752,7 +1875,9 @@
 
         function applyFilter(period, start, end) {
             var filteredIncome  = allIncomeList.filter(function(r)  { return inRange(r.incomeDate,  start, end); });
-            var filteredExpense = allExpenseList.filter(function(r) { return inRange(r.expenseDate, start, end); });
+            var filteredExpense = allExpenseList.filter(function(r) {
+                return String(r.status || '').toUpperCase() === 'APPROVED' && inRange(r.expenseDate, start, end);
+            });
 
             var totalInc = filteredIncome.reduce(function(s,r)  { return s + parseAmt(r.amount); }, 0);
             var totalExp = filteredExpense.reduce(function(s,r) { return s + parseAmt(r.amount); }, 0);
