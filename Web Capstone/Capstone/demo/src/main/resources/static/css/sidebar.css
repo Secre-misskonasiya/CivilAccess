@@ -464,3 +464,122 @@
 
 .admin-only { display: none; }
 .non-admin-only { display: none; }
+
+/* =====================================================================
+   CivilAccess — Shared Admin/Staff UI Enhancement Layer
+   Applies consistent spacing, typography, card/table/modal polish,
+   tabular numerals for currency alignment, and responsive safety
+   across all Admin/Staff views without altering existing JS hooks.
+   ===================================================================== */
+:root {
+    --ca-primary: #2d4a44;
+    --ca-primary-dark: #1f3631;
+    --ca-accent: #FED734;
+    --ca-surface: #ffffff;
+    --ca-bg: #f4f7f6;
+    --ca-border: #dde7e4;
+    --ca-text: #1f2937;
+    --ca-muted: #64748b;
+    --ca-shadow-sm: 0 2px 8px rgba(15, 36, 31, 0.06);
+    --ca-shadow-md: 0 6px 20px rgba(15, 36, 31, 0.10);
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--ca-text);
+}
+
+/* Consistent elevated card & form surfaces */
+.form-panel,
+.stat-card,
+.card-white {
+    border: 1px solid var(--ca-border);
+    box-shadow: var(--ca-shadow-sm);
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.stat-card:hover {
+    box-shadow: var(--ca-shadow-md);
+}
+
+/* Tabular numerals so currency & numeric columns line up crisply */
+.stat-amount,
+.stat-number,
+.amount-positive,
+.amount-negative,
+.budget-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Table readability & responsive horizontal scroll protection */
+.table-responsive,
+.table-container,
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+}
+
+.data-table thead th,
+table.table thead th {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.data-table tbody td,
+table.table tbody td {
+    vertical-align: middle;
+}
+
+.data-table tbody tr,
+table.table tbody tr {
+    transition: background-color 0.14s ease;
+}
+
+/* Form controls & accessible focus rings */
+.form-control:focus,
+.form-select:focus,
+.search-input:focus,
+.filter-select:focus {
+    border-color: var(--ca-primary);
+    box-shadow: 0 0 0 3px rgba(45, 74, 68, 0.14);
+    outline: none;
+}
+
+/* Modal polish */
+.modal-content {
+    border-radius: 14px;
+    border: 1px solid var(--ca-border);
+    box-shadow: 0 16px 42px rgba(15, 36, 31, 0.22);
+    overflow: hidden;
+}
+
+/* Responsive safeguards for narrower laptop/tablet viewports */
+@media (max-width: 992px) {
+    .content-area {
+        padding: 16px !important;
+    }
+    .search-filter,
+    .filter-bar,
+    .export-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 768px) {
+    .content-area {
+        padding: 12px !important;
+    }
+    .finance-tabs,
+    .nav-tabs {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+}

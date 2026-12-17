@@ -1584,6 +1584,11 @@
     return parseFloat(txt) || 0;
   }
 
+  function fmtPeso(val) {
+    const n = parseFloat(val);
+    return '₱' + (isNaN(n) ? 0 : n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function toCleanReportText(raw) {
     if (!raw) return '';
     return String(raw)
@@ -1881,10 +1886,10 @@
     const estBud = plan.program_budget || 0;
     const withinBud = availBud <= 0 || estBud <= availBud;
     const impactHtml = availBud <= 0
-      ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-wallet2"></i> Est. Cost: ₱${estBud.toLocaleString()}</div>`
+      ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-wallet2"></i> Est. Cost: ${fmtPeso(estBud)}</div>`
       : (withinBud
-          ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-check-circle-fill"></i> Within budget · ₱${(availBud - estBud).toLocaleString()} remaining after</div>`
-          : `<div class="ai-budget-impact ai-budget-impact--warn"><i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${(estBud - availBud).toLocaleString()}</div>`);
+          ? `<div class="ai-budget-impact ai-budget-impact--ok"><i class="bi bi-check-circle-fill"></i> Within budget · ${fmtPeso(availBud - estBud)} remaining after</div>`
+          : `<div class="ai-budget-impact ai-budget-impact--warn"><i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ${fmtPeso(estBud - availBud)}</div>`);
 
     const canModify = document.getElementById('dataCurrentRole')?.value !== 'SECRETARIAT STAFF';
     const cardHeaderLabel = indexBadge
@@ -1969,15 +1974,15 @@
     if (!badge) return;
     if (avail <= 0) {
       badge.className = 'ai-budget-impact ai-budget-impact--ok';
-      badge.innerHTML = `<i class="bi bi-wallet2"></i> Est. Cost: ₱${cost.toLocaleString()}`;
+      badge.innerHTML = `<i class="bi bi-wallet2"></i> Est. Cost: ${fmtPeso(cost)}`;
     } else if (cost <= avail) {
       const rem = avail - cost;
       badge.className = 'ai-budget-impact ai-budget-impact--ok';
-      badge.innerHTML = `<i class="bi bi-check-circle-fill"></i> Within budget · ₱${rem.toLocaleString()} remaining after`;
+      badge.innerHTML = `<i class="bi bi-check-circle-fill"></i> Within budget · ${fmtPeso(rem)} remaining after`;
     } else {
       const over = cost - avail;
       badge.className = 'ai-budget-impact ai-budget-impact--warn';
-      badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ₱${over.toLocaleString()}`;
+      badge.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> Exceeds budget by ${fmtPeso(over)}`;
     }
   }
 
@@ -2147,7 +2152,7 @@
             <div class="chat-bubble ai mt-2" style="max-width:100%;width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:#f0faf5;border:1.5px solid #9fd4be;">
               <div>
                 <strong style="color:#2d4a44;font-size:13.5px;"><i class="bi bi-calendar2-range"></i> ${normalizedBatch.length} Detailed Program Plans Ready</strong>
-                <div style="font-size:12px;color:#374151;margin-top:2px;">Combined Estimated Budget: <strong>&#8369;${totalBudget.toLocaleString()}</strong> · Review each plan's rationale, steps, and budget below.</div>
+                <div style="font-size:12px;color:#374151;margin-top:2px;">Combined Estimated Budget: <strong>${fmtPeso(totalBudget)}</strong> · Review each plan's rationale, steps, and budget below.</div>
               </div>
               <button type="button" class="ai-act-btn ai-act-btn--approve" onclick="openSelectProgramsModal(_currentAIPendingList)">
                 <i class="bi bi-bookmarks-fill"></i> Select &amp; Save to Suggested (${normalizedBatch.length})
@@ -2184,7 +2189,7 @@
             <div class="chat-bubble ai mt-2">
               <strong><i class="bi bi-wallet2"></i> Budget Added</strong><br>
               <i class="bi bi-card-text"></i> <b>Item:</b> ${escapeHtml(data.budget.budgetItem)}<br>
-              <i class="bi bi-cash"></i> <b>Amount:</b> &#8369;${data.budget.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}
+              <i class="bi bi-cash"></i> <b>Amount:</b> ${fmtPeso(data.budget.amount)}
             </div>`;
         }
 
@@ -2260,7 +2265,7 @@
           ${p.targetBeneficiaries ? `<div style="font-size:11px;color:#4b5563;margin-top:4px;"><i class="bi bi-people-fill"></i> <strong>Beneficiaries:</strong> ${escapeHtml(p.targetBeneficiaries)}</div>` : ''}
         </div>
         <div style="font-size:13px;font-weight:bold;color:#2d4a44;flex-shrink:0;">
-          &#8369;${(p.program_budget || 0).toLocaleString()}
+          ${fmtPeso(p.program_budget || 0)}
         </div>
       </label>`;
     }).join('');
@@ -2295,7 +2300,7 @@
       }
     });
     document.getElementById('select-count-label').textContent = `${count} selected`;
-    document.getElementById('select-total-label').textContent = total.toLocaleString();
+    document.getElementById('select-total-label').textContent = (total || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const saveBtn = document.getElementById('save-selected-btn');
     if (saveBtn) { saveBtn.disabled = count === 0; saveBtn.style.opacity = count === 0 ? '0.5' : '1'; }
   }
@@ -2507,7 +2512,7 @@ function renderPrograms(programs) {
                         <i class="bi bi-clock"></i> ${formatTime(p.programTime)} &nbsp;|&nbsp;
                         <i class="bi bi-calendar3"></i> ${escapeHtml(p.programDate || 'TBD')} &nbsp;|&nbsp;
                         <i class="bi bi-geo-alt"></i> ${escapeHtml(p.program_place || 'TBD')} &nbsp;|&nbsp;
-                        <i class="bi bi-cash-coin"></i> ₱${(p.program_budget || 0).toLocaleString()}
+                        <i class="bi bi-cash-coin"></i> ${fmtPeso(p.program_budget || 0)}
                     </div>
                 </div>
                 <button class="view-blue-btn" onclick="viewProgram(${index})">View</button>
@@ -2849,7 +2854,7 @@ function closeViewModal() {
         <td style="white-space:nowrap;">${formatTime(p.programTime)}</td>
         <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
           ${escapeHtml(p.program_place || '—')}</td>
-        <td style="text-align:right;white-space:nowrap;">&#8369;${(p.program_budget || 0).toLocaleString()}</td>
+        <td style="text-align:right;white-space:nowrap;">${fmtPeso(p.program_budget || 0)}</td>
         <td><span class="status-badge ${st}">${badgeIcon} ${badgeLabel}</span></td>
         <td style="font-size:12px;color:#888;white-space:nowrap;">${when}</td>
       </tr>`;

@@ -332,3 +332,69 @@
 .btn-confirm:hover {
     filter: brightness(1.1);
 }
+
+/* =====================================================================
+   CivilAccess — Shared Resident Portal UI Enhancement Layer
+   Unifies card surfaces, typography, focus states, status badges,
+   tabular numerals, and responsive layout across all Resident pages.
+   ===================================================================== */
+:root {
+    --res-primary: #1C3A33;
+    --res-primary-hover: #2d554c;
+    --res-gold: #D6A84A;
+    --res-surface: #ffffff;
+    --res-bg: #f4f7f6;
+    --res-border: #dce7e3;
+    --res-text: #1f2937;
+    --res-muted: #64748b;
+    --res-shadow: 0 2px 10px rgba(15, 36, 31, 0.07);
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.card,
+.announcement-card,
+.alert-card,
+.request-card,
+.facility-card,
+.form-card,
+.detail-section,
+.total-box {
+    border-radius: 12px;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.total-amount,
+.price-amount,
+.info-value {
+    font-variant-numeric: tabular-nums;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--res-primary);
+    box-shadow: 0 0 0 3px rgba(28, 58, 51, 0.14);
+    outline: none;
+}
+
+.table-responsive,
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+    .main-content,
+    .content-area,
+    .page-content {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+    .info-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
