@@ -740,7 +740,7 @@
         }
         const total = rate * qty;
         const totalDisplay = document.getElementById('rentalTotalDisplay');
-        if (totalDisplay) totalDisplay.innerHTML = `Total: ₱${total.toFixed(2)} (per day)`;
+        if (totalDisplay) totalDisplay.innerHTML = `Total: ₱${total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (per day)`;
     }
 
     function loadRentals(status) {
@@ -836,7 +836,7 @@
                         <td>${r.rentalDate || 'N/A'}</td>
                         <td>${r.actualReturnDate || 'N/A'}</td>
                         <td>${escapeHtml(r.processedBy) || 'N/A'}</td>
-                        <td>₱${(r.totalPrice || 0).toFixed(2)}</td>
+                        <td>₱${(parseFloat(r.totalPrice) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         <td>
                             <button class="btn-sm btn-view" onclick="viewRental(${r.id})">View</button>
                             ${archiveBtn(r.id)}
@@ -1103,7 +1103,7 @@
                   
                     ${data.processedBy ? `<p><strong>Processed By:</strong> ${escapeHtml(data.processedBy)}</p>` : ''}
                     <hr>
-                    <p><strong>Total Price:</strong> ₱${(data.totalPrice || 0).toFixed(2)}</p>
+                    <p><strong>Total Price:</strong> ₱${(parseFloat(data.totalPrice) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                     <p><small>Created: ${new Date(data.createdAt).toLocaleString()}</small></p>
                 `;
                 new bootstrap.Modal(document.getElementById('viewRentalModal')).show();

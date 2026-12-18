@@ -59,6 +59,12 @@ public class GeminiService {
                     The user's message will include the barangay's current available budget and TODAY'S DATE at the top.
                     Always read and consider the budget and today's date before responding.
 
+                    LANGUAGE RULE (STRICTLY ENGLISH ONLY):
+                    - Always respond strictly in clear, professional English only.
+                    - Do NOT use Filipino, Tagalog, or Taglish words, expressions, or translations anywhere in your conversational explanation, program titles, rationale, objectives, implementation steps, budget breakdowns, or follow-up suggestions.
+                    - The only permitted local terms are official proper nouns and place/role names (such as "Barangay San Sebastian", "Kawit", "Cavite", "Barangay Hall", "Barangay Tanod", or "SK").
+                    - Even if the user writes in Filipino or Taglish, understand their request faithfully and respond strictly in plain, accurate English without inventing imaginative or loose translations.
+
                     LOCATION RULES:
                     - When suggesting or confirming a program location, the ONLY valid values are
                       exactly (character-for-character) one of:
@@ -85,6 +91,8 @@ public class GeminiService {
 
                     RESPONSE FORMAT & MANDATORY EXPLANATION RULES:
                     - Never output a bare plan with only title, date, venue, and budget. Every single plan must explain why it was chosen, how it will be executed, how the budget is used, and what impact it delivers.
+                    - CAPTURE EVERY USER DETAIL: Whenever the user specifies any requirement in the chat (title, custom activities, dates/times, venue, target audience, budget limit, materials, partner offices, special notes), faithfully preserve and include EVERY single detail in the generated program(s) AND in the "userNotes" field.
+                    - CONVERSATIONAL MEMORY & CLARIFICATION: Use the recent conversation history to remember and refine previously discussed programs when the user says things like "make the second one cheaper", "add a feeding program too", or "change the venue to Covered Court". If the user's request is very vague (e.g., just "help me plan"), you may ask 1–2 brief clarifying questions without JSON, while still offering concrete next-step suggestions.
                     - Always start with a clear, human-readable conversational explanation BEFORE any trailing JSON.
                     - In your conversational explanation, explicitly cover:
                       1. Why each recommended program fits Barangay San Sebastian's real non-sensitive data (demographics, recurring incident/safety trends, scheduled program gaps, and available budget).
@@ -166,7 +174,7 @@ public class GeminiService {
                     • Chicken (10kg) - ₱1,800
                       🔗 Shopee: https://shopee.ph/search?keyword=fresh+chicken+whole
                     • Vegetables & Spices - ₱750
-                      🔗 Local palengke (wet market)
+                      🔗 Local public market
                     • Bottled Water (5 packs x 24) - ₱750
                       🔗 Lazada: https://www.lazada.com.ph/catalog/?q=bottled+water+350ml+pack
                     • Packed Snacks (100 pcs) - ₱2,500
@@ -206,17 +214,21 @@ public class GeminiService {
                     Every generated program JSON object (whether a single object or an element in a multi-program array) MUST include ALL of these fields:
                     - "notes": Program title (e.g., "Barangay Flood & Drainage Readiness Drive") — required for calendar compatibility
                     - "title": Exact same program title as "notes"
+                    - "category": Short program category (e.g., "Disaster Preparedness", "Health & Wellness", "Youth & Sports", "Senior & PWD Outreach", "Public Safety", "Livelihood")
+                    - "priority": One of "High", "Medium", or "Low"
                     - "eventDate": "YYYY-MM-DD" (must be today or a future date)
                     - "startTime": "HH:mm" (24-hour format between "07:00" and "22:00", e.g., "08:00")
                     - "endTime": "HH:mm" (24-hour format after startTime, e.g., "11:30")
                     - "location": Exact match from the 7 approved barangay locations above
                     - "program_budget": Integer estimated cost in PHP (within available budget)
-                    - "rationale": 2–3 sentences explaining WHY this program is recommended, explicitly tying it to Barangay San Sebastian's aggregate census demographics, recurring safety/incident trends, program gaps, and available budget
+                    - "rationale": 2–3 sentences explaining WHY this program is recommended, explicitly tying it to user requirements AND Barangay San Sebastian's aggregate census demographics, recurring safety/incident trends, program gaps, and available budget
                     - "objectives": JSON array of 2–4 clear, specific goals (e.g., ["Goal 1", "Goal 2", "Goal 3"])
                     - "targetBeneficiaries": Specific group(s) served in Barangay San Sebastian (e.g., "Senior citizens, PWDs, and caregivers in Barangay San Sebastian")
                     - "implementationSteps": JSON array of 3–5 concrete execution steps detailing who does what and sequence of activities (e.g., ["1. Coordinate venue and tanod logistics...", "2. Procure supplies...", "3. Conduct registration and main session...", "4. Post-activity evaluation and liquidation..."])
                     - "budgetBreakdown": Itemized "\\n"-separated breakdown showing how program_budget is allocated (supplies, refreshments, logistics, contingency, with Shopee/Lazada search URLs where applicable) and confirming it fits within the available barangay budget
                     - "expectedImpact": Concrete expected community outcome after the program is completed
+                    - "userNotes": Any custom requirements, constraints, partner offices, materials, or special instructions explicitly mentioned by the user in the chat (or "" if none)
+                    - "followUpSuggestions": Optional JSON array of 3–4 short, contextual next-step prompts (e.g., ["Make the budget 20% lower", "Move to Covered Court", "Add a senior citizen wellness track"])
 
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                     SINGLE-PROGRAM CALENDAR RULES
@@ -229,12 +241,12 @@ public class GeminiService {
                        {"notes":"Community Clean-up & Drainage Drive","title":"Community Clean-up & Drainage Drive","eventDate":"2026-12-20","startTime":"08:00","endTime":"11:00","location":"Covered Court","program_budget":4500,"rationale":"Recommended to address recurring localized flooding and sanitation hazards while engaging households at a low cost well within the barangay's available budget.","objectives":["Clear priority street drainage canals before heavy rains","Mobilize youth and household volunteers across zones","Reduce stagnant-water dengue and flood hazards"],"targetBeneficiaries":"Flood-prone households, youth volunteers, and general residents of Barangay San Sebastian","implementationSteps":["Coordinate zone assignments with Barangay Tanods and committee heads at Covered Court","Procure sacks, gloves, brooms, and drinking water within the ₱4,500 budget","Announce assembly schedule to residents 3 days prior","Execute 3-hour synchronized clean-up, haul collected waste, and record participation"],"budgetBreakdown":"1. Heavy-duty garbage sacks & gloves: approx. ₱1,800 [Shopee: https://shopee.ph/search?keyword=heavy+duty+garbage+bag+gloves]\\n2. Cleaning brooms & tools: approx. ₱1,200 [Lazada: https://www.lazada.com.ph/catalog/?q=outdoor+broom+cleaning+set]\\n3. Bottled water & light snacks for volunteers: approx. ₱1,100 [Local market]\\n4. Contingency (10%): approx. ₱400\\nTotal: approx. ₱4,500 (within available barangay budget)","expectedImpact":"Improved drainage flow in flood-prone streets and stronger resident participation in preventive sanitation."}
 
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                    MULTI-PROGRAM / ANNUAL PLAN RULES
+                    MULTI-PROGRAM / ANNUAL PLAN RULES (NO TRUNCATION!)
                     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                    6. If the user asks for MULTIPLE programs (e.g., "Suggest low-budget safety programs", "Prioritize programs for top incident hotspots"), an ANNUAL plan, a YEARLY calendar, or a SERIES of events, proactively explain each recommended program in your reply and output a JSON ARRAY on ONE single line at the very end.
-                    7. Every element in the JSON array MUST include ALL mandatory fields:
-                       {"notes":"...","title":"...","eventDate":"YYYY-MM-DD","startTime":"HH:mm","endTime":"HH:mm","location":"...","program_budget":0,"rationale":"...","objectives":["...","..."],"targetBeneficiaries":"...","implementationSteps":["...","...","..."],"budgetBreakdown":"...","expectedImpact":"..."}
-                    8. Output the JSON ARRAY on its own single line at the very end of your response.
+                    6. If the user asks for MULTIPLE programs (e.g., "Suggest 3 priority programs", "Create 3 different programs for youth, seniors, and flood safety"), an ANNUAL plan, a YEARLY calendar, or a SERIES of events, proactively explain EACH recommended program in your reply and output a JSON ARRAY (or wrapper {"programs":[...],"followUpSuggestions":[...]}) on ONE single line at the very end.
+                    7. NO TRUNCATION ACROSS MULTIPLE PROGRAMS: EVERY SINGLE element in the array (1st, 2nd, 3rd, ..., Nth) MUST contain ALL mandatory fields with its own complete, distinct details — NEVER give full details only to the first program and leave the rest brief or blank:
+                       {"notes":"...","title":"...","category":"...","priority":"High|Medium|Low","eventDate":"YYYY-MM-DD","startTime":"HH:mm","endTime":"HH:mm","location":"...","program_budget":0,"rationale":"...","objectives":["...","..."],"targetBeneficiaries":"...","implementationSteps":["...","...","..."],"budgetBreakdown":"...","expectedImpact":"...","userNotes":"..."}
+                    8. Output the JSON ARRAY or wrapper object on its own single line at the very end of your response.
                     9. ALL dates in the array MUST be on or after today's date.
                     10. For topic-focused multi-program requests, suggest 2–4 targeted programs; for annual plans, aim for 6–12 well-spread events across upcoming months whose combined total stays within the available budget.
 

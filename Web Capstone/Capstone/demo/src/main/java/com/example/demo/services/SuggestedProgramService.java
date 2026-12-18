@@ -46,6 +46,11 @@ public class SuggestedProgramService {
         return repository.save(program);
     }
 
+    public SuggestedProgram getById(Long id) {
+        if (id == null) return null;
+        return repository.findById(id).orElse(null);
+    }
+
     // ── Get all PROCESSING (shown in suggestion list) ─────────────────────────
 
     /**

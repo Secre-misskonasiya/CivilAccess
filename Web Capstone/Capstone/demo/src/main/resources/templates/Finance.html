@@ -264,25 +264,25 @@
                     <div class="col-md-3">
                         <div class="stat-card income">
                             <div class="stat-title" id="dashIncomeLabel"><i class="bi bi-graph-up"></i> Income This Month</div>
-                            <div class="stat-amount" id="dashIncomeAmt" th:text="'₱' + ${#numbers.formatDecimal(monthIncome,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" id="dashIncomeAmt" th:text="'₱' + ${#numbers.formatDecimal(monthIncome != null ? monthIncome : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card expense">
                             <div class="stat-title" id="dashExpenseLabel"><i class="bi bi-graph-down"></i> Expenses This Month</div>
-                            <div class="stat-amount" id="dashExpenseAmt" th:text="'₱' + ${#numbers.formatDecimal(monthExpenses,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" id="dashExpenseAmt" th:text="'₱' + ${#numbers.formatDecimal(monthExpenses != null ? monthExpenses : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card savings">
                             <div class="stat-title" id="dashSavingsLabel"><i class="bi bi-piggy-bank"></i> Net Savings (Month)</div>
-                            <div class="stat-amount" id="dashSavingsAmt" th:classappend="${netSavings >= 0} ? 'text-success' : 'text-danger'" th:text="'₱' + ${#numbers.formatDecimal(netSavings,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" id="dashSavingsAmt" th:classappend="${netSavings >= 0} ? 'text-success' : 'text-danger'" th:text="'₱' + ${#numbers.formatDecimal(netSavings != null ? netSavings : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card budget">
                             <div class="stat-title"><i class="bi bi-wallet2"></i> Remaining Budget</div>
-                            <div class="stat-amount" th:text="'₱' + ${#numbers.formatDecimal(remainingBudget,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" th:text="'₱' + ${#numbers.formatDecimal(remainingBudget != null ? remainingBudget : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                 </div>
@@ -291,25 +291,25 @@
                     <div class="col-md-3">
                         <div class="stat-card income" style="border-left-color:#1abc9c;">
                             <div class="stat-title"><i class="bi bi-file-earmark-text"></i> Document Fees (Month)</div>
-                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(documentFeeIncome,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(documentFeeIncome != null ? documentFeeIncome : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card income" style="border-left-color:#f39c12;">
                             <div class="stat-title"><i class="bi bi-house-door"></i> Rental Income (Month)</div>
-                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(rentalIncome,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(rentalIncome != null ? rentalIncome : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card savings" style="border-left-color:#8e44ad;">
                             <div class="stat-title"><i class="bi bi-calendar-range"></i> All-Time Income</div>
-                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(totalIncomeAll,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(totalIncomeAll != null ? totalIncomeAll : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="stat-card expense" style="border-left-color:#c0392b;">
                             <div class="stat-title"><i class="bi bi-calendar-range"></i> All-Time Expenses</div>
-                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(totalExpensesAll,1,'COMMA',2,'POINT')}">₱0.00</div>
+                            <div class="stat-amount" style="font-size:22px;" th:text="'₱' + ${#numbers.formatDecimal(totalExpensesAll != null ? totalExpensesAll : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</div>
                         </div>
                     </div>
                 </div>
@@ -340,7 +340,7 @@
                                 <tr th:each="exp : ${pendingExpensesList}">
                                     <td th:text="${exp.expenseDate}">-</td>
                                     <td th:text="${exp.description}">-</td>
-                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount,1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount != null ? exp.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</td>
                                     <td><a th:href="@{|/finance/expenses/approve/${exp.id}?approvedBy=${currentAdminNumericId}|}"
                                         th:if="${currentrole == 'ADMIN' or currentrole == 'TREASURER'}"
                                         th:attr="data-amount=${exp.amount}"
@@ -389,7 +389,14 @@
                                 <input type="text" name="rentalItem" class="form-control" placeholder="e.g. Barangay Hall">
                             </div>
                             <div class="col-md-3"><label class="form-label">Source / Payer Name</label><input type="text" name="sourceName" class="form-control" placeholder="Resident or renter name" required></div>
-                      <div class="col-md-2"><label class="form-label">Amount (₱)</label><input type="number" name="amount" class="form-control"       step="0.01" min="0.01" max="2000" placeholder="max 2,000" required></div>
+                      <div class="col-md-2">
+                          <label class="form-label">Amount (₱)</label>
+                          <div class="input-group">
+                              <span class="input-group-text">₱</span>
+                              <input type="text" inputmode="decimal" id="addIncomeAmountInput" class="form-control currency-input" data-hidden-target="addIncomeAmountRaw" data-max="2000" placeholder="0.00 (max 2,000)" autocomplete="off" required>
+                          </div>
+                          <input type="hidden" name="amount" id="addIncomeAmountRaw">
+                      </div>
                             <div class="col-md-12"><button type="button" class="btn-save" onclick="saveIncomeWithConfirm()"><i class="bi bi-save"></i> Save Income</button></div>
                         </div>
                     </form>
@@ -432,7 +439,7 @@
                                     <td th:text="${inc.sourceName}">-</td>
                                     <td><span th:classappend="${inc.incomeType.name() == 'RENTAL'} ? 'badge-rental' : 'badge-income'"
                                               class="badge-income" th:text="${inc.incomeType.getDisplayName()}">-</span></td>
-                                    <td class="amount-positive" th:text="'₱' + ${#numbers.formatDecimal(inc.amount,1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="amount-positive" th:text="'₱' + ${#numbers.formatDecimal(inc.amount != null ? inc.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</td>
                                     <td>
                                         <a th:if="${currentrole == 'ADMIN'}"
                                            th:href="@{|/finance/income/archive/${inc.id}|}"
@@ -484,8 +491,12 @@
                             <div class="col-md-4"><label class="form-label">Description</label><input type="text" name="description" class="form-control" placeholder="What was purchased?" required></div>
                             <div class="col-md-3">
                                 <label class="form-label">Amount (₱)</label>
-                                <input type="number" name="amount" id="addExpenseAmountInput" class="form-control" step="0.01" min="0.01" max="999999.99" placeholder="0.00" required oninput="validateAddExpenseAmount()" onchange="validateAddExpenseAmount()">
-                                <div id="addExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;"></div>
+                                <div class="input-group">
+                                    <span class="input-group-text">₱</span>
+                                    <input type="text" inputmode="decimal" id="addExpenseAmountInput" class="form-control currency-input" data-hidden-target="addExpenseAmountRaw" data-max="999999.99" placeholder="0.00" autocomplete="off" required oninput="validateAddExpenseAmount()" onchange="validateAddExpenseAmount()">
+                                </div>
+                                <input type="hidden" name="amount" id="addExpenseAmountRaw">
+                                <div id="addExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;display:block;"></div>
                                 <div id="addExpenseRemainingPreview" style="font-size:11.5px;color:#2d4a44;margin-top:4px;font-weight:600;"></div>
                             </div>
                             <div class="col-md-3"><label class="form-label">Receipt Number</label><input type="text" name="receiptNumber" class="form-control" placeholder="Optional"></div>
@@ -527,7 +538,7 @@
                                     <td th:text="${exp.expenseDate}">-</td>
                                     <td th:text="${exp.description}">-</td>
                                     <td th:text="${exp.expenseType != null ? exp.expenseType.getDisplayName() : 'Other'}">-</td>
-                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount,1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount != null ? exp.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</td>
                                     <td><span th:classappend="${exp.status == null or exp.status.name() == 'PENDING'} ? 'badge-pending' : 'badge-approved'" class="badge-pending" th:text="${exp.status != null ? exp.status.getDisplayName() : 'Pending'}">-</span></td>
                                     <td>
                                         <a th:href="@{|/finance/expenses/approve/${exp.id}?approvedBy=${currentAdminNumericId}|}"
@@ -569,10 +580,10 @@
                             <div class="form-title"><i class="bi bi-wallet2"></i> Current Budget</div>
                             <div style="background: #f0f4f3; border-radius: 10px; padding: 28px 20px; text-align: center; margin-bottom: 20px;">
                                 <div style="font-size: 11px; font-weight: 700; color: #2d4a44; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">Remaining / Available Funds</div>
-                                <div style="font-size: 36px; font-weight: bold; color: #2d4a44;" th:text="'₱' + ${#numbers.formatDecimal(remainingBudget,1,'COMMA',2,'POINT')}">&#8369;0.00</div>
+                                <div style="font-size: 36px; font-weight: bold; color: #2d4a44;" th:text="'₱' + ${#numbers.formatDecimal(remainingBudget != null ? remainingBudget : 0, 1, 'COMMA', 2, 'POINT')}">&#8369;0.00</div>
                                 <div style="margin-top: 16px; display: flex; justify-content: space-between; font-size: 12px; color: #666; border-top: 1px solid #dde; padding-top: 14px;">
-                                    <span><i class="bi bi-wallet2 me-1"></i>Total Budget<br><strong style="color:#2d4a44;" th:text="'₱' + ${#numbers.formatDecimal(totalBudget,1,'COMMA',2,'POINT')}">&#8369;0.00</strong></span>
-                                    <span><i class="bi bi-dash-circle me-1 text-danger"></i>Total Spent<br><strong style="color:#e74c3c;" th:text="'₱' + ${#numbers.formatDecimal(totalBudget - remainingBudget,1,'COMMA',2,'POINT')}">&#8369;0.00</strong></span>
+                                    <span><i class="bi bi-wallet2 me-1"></i>Total Budget<br><strong style="color:#2d4a44;" th:text="'₱' + ${#numbers.formatDecimal(totalBudget != null ? totalBudget : 0, 1, 'COMMA', 2, 'POINT')}">&#8369;0.00</strong></span>
+                                    <span><i class="bi bi-dash-circle me-1 text-danger"></i>Total Spent<br><strong style="color:#e74c3c;" th:text="'₱' + ${#numbers.formatDecimal((totalBudget != null ? totalBudget : 0) - (remainingBudget != null ? remainingBudget : 0), 1, 'COMMA', 2, 'POINT')}">&#8369;0.00</strong></span>
                                 </div>
                             </div>
                             <button type="button" onclick="openBudgetModal()" th:if="${currentrole == 'ADMIN' or currentrole == 'TREASURER'}" style="width: 100%; background: #FED734; color: #2d4a44; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
@@ -602,7 +613,7 @@
             <strong th:text="${log.type.name() == 'INCREASE'} ? 'increased' : 'decreased'">-</strong>
             by
             <strong th:classappend="${log.type.name() == 'INCREASE'} ? 'amount-positive' : 'amount-negative'"
-                    th:text="'₱' + ${#numbers.formatDecimal(log.amount,1,'COMMA',2,'POINT')}">-</strong>
+                    th:text="'₱' + ${#numbers.formatDecimal(log.amount != null ? log.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</strong>
         </div>
         <div style="font-size:12px; color:#666; margin-top:2px;" th:text="${log.reason}">Reason / audit note</div>
         <div style="font-size:11px; color:#999; margin-top:4px;">
@@ -670,7 +681,7 @@
                                     <td th:text="${inc.sourceName}">-</td>
                                     <td><span th:classappend="${inc.incomeType.name() == 'RENTAL'} ? 'badge-rental' : 'badge-income'"
                                               class="badge-income" th:text="${inc.incomeType.getDisplayName()}">-</span></td>
-                                    <td class="amount-positive" th:text="'₱' + ${#numbers.formatDecimal(inc.amount,1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="amount-positive" th:text="'₱' + ${#numbers.formatDecimal(inc.amount != null ? inc.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</td>
                                     <td style="font-size:11px; color:#888;">
                                         <span th:text="${inc.archivedAt != null} ? ${#temporals.format(inc.archivedAt, 'MMM dd, yyyy')} : 'N/A'">-</span>
                                     </td>
@@ -727,10 +738,10 @@
                                     style="background:#fffbea;">
                                     <td th:text="${exp.expenseDate}">-</td>
                                     <td th:text="${exp.description}">-</td>
-                                    <td th:text="${exp.expenseType.getDisplayName()}">-</td>
-                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount,1,'COMMA',2,'POINT')}">-</td>
-                                    <td><span th:classappend="${exp.status.name() == 'PENDING'} ? 'badge-pending' : 'badge-approved'"
-                                              class="badge-pending" th:text="${exp.status.getDisplayName()}">-</span></td>
+                                    <td th:text="${exp.expenseType != null ? exp.expenseType.getDisplayName() : 'Other'}">-</td>
+                                    <td class="amount-negative" th:text="'₱' + ${#numbers.formatDecimal(exp.amount != null ? exp.amount : 0, 1, 'COMMA', 2, 'POINT')}">₱0.00</td>
+                                    <td><span th:classappend="${exp.status == null or exp.status.name() == 'PENDING'} ? 'badge-pending' : 'badge-approved'"
+                                              class="badge-pending" th:text="${exp.status != null ? exp.status.getDisplayName() : 'Pending'}">-</span></td>
                                     <td style="font-size:11px; color:#888;">
                                         <span th:text="${exp.archivedAt != null} ? ${#temporals.format(exp.archivedAt, 'MMM dd, yyyy')} : 'N/A'">-</span>
                                     </td>
@@ -774,7 +785,10 @@
                         </label>
                     </div>
                     <label class="form-label">Amount (₱)</label>
-                    <input type="number" id="budgetStep1Input" class="form-control mb-3" placeholder="e.g. 50000 (max 999,999.99)" step="0.01" min="0" max="999999.99">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">₱</span>
+                        <input type="text" inputmode="decimal" id="budgetStep1Input" class="form-control currency-input" data-max="999999.99" placeholder="e.g. 50,000.00 (max 999,999.99)" autocomplete="off">
+                    </div>
                     <label class="form-label">Reason / Audit Note</label>
                     <input type="text" id="budgetReasonInput" class="form-control mb-2" placeholder="e.g., Monthly fund allocation">
                     <div id="budgetReasonError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:8px;">Please provide a reason.</div>
@@ -792,7 +806,10 @@
                     <p style="font-size:13px; color:#888; margin-bottom:4px;">Reason: <span id="budgetConfirmReasonDisplay" style="color:#2d4a44;"></span></p>
                     <p style="font-size:13px; color:#888; margin-bottom:20px;">Please retype the amount to confirm.</p>
                     <label class="form-label">Retype Amount (₱)</label>
-                    <input type="number" id="budgetStep2Input" class="form-control mb-1" placeholder="Retype amount" step="0.01" min="0" max="999999.99">
+                    <div class="input-group mb-1">
+                        <span class="input-group-text">₱</span>
+                        <input type="text" inputmode="decimal" id="budgetStep2Input" class="form-control currency-input" data-max="999999.99" placeholder="Retype amount" autocomplete="off">
+                    </div>
                     <div id="budgetMismatchError" style="display:none; color:#e74c3c; font-size:12px; margin-bottom:10px;">Amounts do not match. Please try again.</div>
                     <div style="margin-bottom:16px;"></div>
                     <form id="budgetUpdateForm" th:action="@{/finance/budget/update-total}" method="post">
@@ -852,8 +869,12 @@
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Amount (₱)</label>
-                                        <input type="number" name="amount" id="editExpenseAmountInput" class="form-control" step="0.01" min="0.01" max="999999.99" required oninput="validateEditExpenseAmount()" onchange="validateEditExpenseAmount()">
-                                        <div id="editExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;"></div>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₱</span>
+                                            <input type="text" inputmode="decimal" id="editExpenseAmountInput" class="form-control currency-input" data-hidden-target="editExpenseAmountRaw" data-max="999999.99" autocomplete="off" required oninput="validateEditExpenseAmount()" onchange="validateEditExpenseAmount()">
+                                        </div>
+                                        <input type="hidden" name="amount" id="editExpenseAmountRaw">
+                                        <div id="editExpenseAmountFeedback" class="invalid-feedback" style="font-size:11.5px;display:block;"></div>
                                         <div id="editExpenseRemainingPreview" style="font-size:11.5px;color:#2d4a44;margin-top:4px;font-weight:600;"></div>
                                     </div>
                                     <div class="col-md-6">
@@ -1025,8 +1046,89 @@
         return false;
     }
 
+    function parseCurrencyInput(val) {
+        if (val === null || val === undefined) return NaN;
+        var cleaned = String(val).replace(/[^0-9.]/g, '');
+        if (!cleaned) return NaN;
+        var parts = cleaned.split('.');
+        if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
+        return parseFloat(cleaned);
+    }
+
+    function formatCurrencyInputString(raw, forceTwoDecimals) {
+        if (raw === null || raw === undefined) return '';
+        var str = String(raw).replace(/[^0-9.]/g, '');
+        if (!str) return '';
+        var dotIdx = str.indexOf('.');
+        var intPart = dotIdx === -1 ? str : str.slice(0, dotIdx);
+        var decPart = dotIdx === -1 ? '' : str.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+        intPart = intPart.replace(/^0+(?=\d)/, '');
+        if (intPart === '' && dotIdx !== -1) intPart = '0';
+        var formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        if (forceTwoDecimals) {
+            var num = parseFloat((intPart || '0') + (decPart ? '.' + decPart : ''));
+            if (isNaN(num)) return '';
+            return num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return dotIdx !== -1 ? (formattedInt + '.' + decPart) : formattedInt;
+    }
+
+    function syncCurrencyHidden(inputEl) {
+        if (!inputEl) return;
+        var targetId = inputEl.getAttribute('data-hidden-target');
+        if (!targetId) return;
+        var hidden = document.getElementById(targetId);
+        if (!hidden) return;
+        var num = parseCurrencyInput(inputEl.value);
+        hidden.value = isNaN(num) ? '' : num.toFixed(2);
+    }
+
+    function bindCurrencyInput(inputEl) {
+        if (!inputEl || inputEl.dataset.currencyBound === '1') return;
+        inputEl.dataset.currencyBound = '1';
+
+        inputEl.addEventListener('input', function() {
+            var prevVal = inputEl.value;
+            var caret = inputEl.selectionStart || 0;
+            var digitsBefore = prevVal.slice(0, caret).replace(/[^0-9.]/g, '').length;
+
+            var formatted = formatCurrencyInputString(prevVal, false);
+            if (formatted !== prevVal) {
+                inputEl.value = formatted;
+                var pos = 0, seen = 0;
+                while (pos < formatted.length && seen < digitsBefore) {
+                    if (/[0-9.]/.test(formatted[pos])) seen++;
+                    pos++;
+                }
+                try { inputEl.setSelectionRange(pos, pos); } catch (e) {}
+            }
+            syncCurrencyHidden(inputEl);
+        });
+
+        inputEl.addEventListener('blur', function() {
+            var num = parseCurrencyInput(inputEl.value);
+            if (!isNaN(num) && num >= 0) {
+                inputEl.value = formatCurrencyInputString(num.toFixed(2), true);
+            } else {
+                inputEl.value = '';
+            }
+            syncCurrencyHidden(inputEl);
+        });
+    }
+
     function saveIncomeWithConfirm() {
         var form = document.getElementById('incomeForm');
+        var amtInput = document.getElementById('addIncomeAmountInput');
+        if (amtInput) {
+            var amt = parseCurrencyInput(amtInput.value);
+            if (isNaN(amt) || amt < 0.01 || amt > 2000) {
+                amtInput.classList.add('is-invalid');
+                showError('Income amount must be between ₱0.01 and ₱2,000.00.');
+                return;
+            }
+            amtInput.classList.remove('is-invalid');
+            syncCurrencyHidden(amtInput);
+        }
         if (!form.checkValidity()) { form.reportValidity(); return; }
         showConfirm('Save this income record?', 'Save Income', function() {
             form.submit();
@@ -1051,8 +1153,9 @@
         if (!input) return true;
 
         var available = getAvailableBudget();
-        var rawVal = input.value;
-        if (rawVal === '' || rawVal === null) {
+        var rawVal = (input.value || '').trim();
+        syncCurrencyHidden(input);
+        if (rawVal === '') {
             input.classList.remove('is-invalid');
             if (feedback) feedback.textContent = '';
             if (preview) preview.textContent = 'Available Budget: ' + formatPesoAmount(available);
@@ -1060,10 +1163,18 @@
             return false;
         }
 
-        var amt = parseFloat(rawVal);
+        var amt = parseCurrencyInput(rawVal);
         if (isNaN(amt) || amt <= 0) {
             input.classList.add('is-invalid');
             if (feedback) feedback.textContent = 'Amount must be at least ₱0.01.';
+            if (preview) preview.textContent = '';
+            if (btn) btn.disabled = true;
+            return false;
+        }
+
+        if (amt > 999999.99) {
+            input.classList.add('is-invalid');
+            if (feedback) feedback.textContent = 'Amount cannot exceed ₱999,999.99.';
             if (preview) preview.textContent = '';
             if (btn) btn.disabled = true;
             return false;
@@ -1097,7 +1208,9 @@
         var origAmt = parseFloat(btnEl.getAttribute('data-amount')) || 0;
         document.getElementById('editExpenseOriginalAmount').value = origAmt;
         document.getElementById('editExpenseOriginalStatus').value = btnEl.getAttribute('data-status') || 'PENDING';
-        document.getElementById('editExpenseAmountInput').value = origAmt.toFixed(2);
+        var editAmtInput = document.getElementById('editExpenseAmountInput');
+        editAmtInput.value = formatCurrencyInputString(origAmt.toFixed(2), true);
+        syncCurrencyHidden(editAmtInput);
         document.getElementById('editExpenseReceipt').value = btnEl.getAttribute('data-receipt') || '';
         validateEditExpenseAmount();
         var modal = new bootstrap.Modal(document.getElementById('editExpenseModal'));
@@ -1114,11 +1227,20 @@
         var available = getAvailableBudget();
         var origAmt = parseFloat(document.getElementById('editExpenseOriginalAmount')?.value) || 0;
         var origStatus = document.getElementById('editExpenseOriginalStatus')?.value || 'PENDING';
-        var amt = parseFloat(input.value);
+        var amt = parseCurrencyInput(input.value);
+        syncCurrencyHidden(input);
 
         if (isNaN(amt) || amt <= 0) {
             input.classList.add('is-invalid');
             if (feedback) feedback.textContent = 'Amount must be at least ₱0.01.';
+            if (preview) preview.textContent = '';
+            if (btn) btn.disabled = true;
+            return false;
+        }
+
+        if (amt > 999999.99) {
+            input.classList.add('is-invalid');
+            if (feedback) feedback.textContent = 'Amount cannot exceed ₱999,999.99.';
             if (preview) preview.textContent = '';
             if (btn) btn.disabled = true;
             return false;
@@ -1243,6 +1365,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.currency-input').forEach(bindCurrencyInput);
         validateAddExpenseAmount();
         if (window._th_success) { showSuccess(window._th_success); }
         if (window._th_error) { showError(window._th_error); }
@@ -1508,7 +1631,7 @@
     // ============================================================
     var _budgetMode = 'increase';
     var MAX_BUDGET = 999999.99;
-    function fmtPeso(n) { return '₱' + n.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    function fmtPeso(n) { return '₱' + (parseFloat(n) || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
     // Returns an error string if applying the change would break the budget limit, else null
     function budgetLimitError(mode, amount) {
         if (amount > MAX_BUDGET) return 'A single adjustment cannot exceed ' + fmtPeso(MAX_BUDGET) + '.';
@@ -1562,14 +1685,14 @@
         }
         console.log('Proceed to confirm with mode:', _budgetMode);
 
-        var amount = document.getElementById('budgetStep1Input').value;
+        var amount = parseCurrencyInput(document.getElementById('budgetStep1Input').value);
         var reason = document.getElementById('budgetReasonInput').value.trim();
 
-        if (!amount || parseFloat(amount) <= 0) {
+        if (isNaN(amount) || amount <= 0) {
             showToast('Please enter a valid amount.', 'error');
             return;
         }
-        var limitErr = budgetLimitError(_budgetMode, parseFloat(amount));
+        var limitErr = budgetLimitError(_budgetMode, amount);
         if (limitErr) {
             showToast(limitErr, 'error');
             return;
@@ -1583,8 +1706,7 @@
         var sign = _budgetMode === 'increase' ? '+' : '−';
         var color = _budgetMode === 'increase' ? '#27ae60' : '#e74c3c';
         document.getElementById('budgetConfirmDisplay').innerHTML =
-            '<span style="color:' + color + ';">' + sign + ' ₱' +
-            parseFloat(amount).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</span>';
+            '<span style="color:' + color + ';">' + sign + ' ' + fmtPeso(amount) + '</span>';
         document.getElementById('budgetConfirmReasonDisplay').textContent = reason;
 
         var modalTitle = document.getElementById('budgetModal2Title');
@@ -1604,9 +1726,9 @@
     }
 
     function submitBudget() {
-        var amount1 = parseFloat(document.getElementById('budgetStep1Input').value);
-        var amount2 = parseFloat(document.getElementById('budgetStep2Input').value);
-        if (isNaN(amount2) || amount1 !== amount2) {
+        var amount1 = parseCurrencyInput(document.getElementById('budgetStep1Input').value);
+        var amount2 = parseCurrencyInput(document.getElementById('budgetStep2Input').value);
+        if (isNaN(amount1) || isNaN(amount2) || Math.abs(amount1 - amount2) > 1e-6) {
             document.getElementById('budgetMismatchError').style.display = 'block';
             return;
         }
@@ -1753,7 +1875,9 @@
 
         function applyFilter(period, start, end) {
             var filteredIncome  = allIncomeList.filter(function(r)  { return inRange(r.incomeDate,  start, end); });
-            var filteredExpense = allExpenseList.filter(function(r) { return inRange(r.expenseDate, start, end); });
+            var filteredExpense = allExpenseList.filter(function(r) {
+                return String(r.status || '').toUpperCase() === 'APPROVED' && inRange(r.expenseDate, start, end);
+            });
 
             var totalInc = filteredIncome.reduce(function(s,r)  { return s + parseAmt(r.amount); }, 0);
             var totalExp = filteredExpense.reduce(function(s,r) { return s + parseAmt(r.amount); }, 0);

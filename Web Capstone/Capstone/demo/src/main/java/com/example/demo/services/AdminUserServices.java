@@ -11,6 +11,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import com.example.demo.dto.AdminUserDTO;
 import com.example.demo.model.AdminUser;
 import com.example.demo.repository.AdminUserRepository;
+import com.example.demo.util.PhoneNumberUtil;
 
 @Service
 public class AdminUserServices {
@@ -56,11 +57,47 @@ public class AdminUserServices {
     }
 
     public boolean existsByEmail(String email) {
-        return adminUserRepository.existsByEmailIgnoreCase(email);
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        return adminUserRepository.existsByEmailIgnoreCase(email.trim());
+    }
+
+    public boolean existsByEmailExcludingId(String email, Long excludeId) {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        String normalized = email.trim().toLowerCase();
+        return adminUserRepository.findAll().stream()
+                .filter(a -> excludeId == null || !excludeId.equals(a.getId()))
+                .anyMatch(a -> a.getEmail() != null && a.getEmail().trim().toLowerCase().equals(normalized));
     }
 
     public boolean existsByUsername(String username) {
-        return adminUserRepository.existsByUsername(username);
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        return adminUserRepository.existsByUsername(username.trim());
+    }
+
+    public boolean existsByUsernameExcludingId(String username, Long excludeId) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        String normalized = username.trim().toLowerCase();
+        return adminUserRepository.findAll().stream()
+                .filter(a -> excludeId == null || !excludeId.equals(a.getId()))
+                .anyMatch(a -> a.getUsername() != null && a.getUsername().trim().toLowerCase().equals(normalized));
+    }
+
+    public boolean existsByNormalizedPhone(String phoneNumber, Long excludeId) {
+        String normalized = PhoneNumberUtil.normalizePhMobile(phoneNumber);
+        if (normalized == null) {
+            return false;
+        }
+        return adminUserRepository.findAll().stream()
+                .filter(a -> excludeId == null || !excludeId.equals(a.getId()))
+                .anyMatch(a -> PhoneNumberUtil.isEquivalent(a.getPhoneNumber(), normalized));
     }
 
     // 4. Standard CRUD methods

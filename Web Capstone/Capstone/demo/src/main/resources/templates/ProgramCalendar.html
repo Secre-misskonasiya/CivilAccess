@@ -1268,6 +1268,11 @@
   const OPERATING_START = '07:00';
   const OPERATING_END = '22:00';
 
+  function fmtPeso(val) {
+    const n = parseFloat(val);
+    return '₱' + (isNaN(n) ? 0 : n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   let dbEvents = {}; 
   let allEvents = [];
   let currentSelectedDate = null;
@@ -1407,14 +1412,14 @@
       const totalBudget = calculateTotalBudgetForMonth(date);
       if (budget + totalBudget > BARANGAY_BUDGET) {
         const available = BARANGAY_BUDGET - totalBudget;
-        errorEl.textContent = `Budget exceeds available funds. Remaining budget: ₱${available.toLocaleString()}`;
+        errorEl.textContent = `Budget exceeds available funds. Remaining budget: ${fmtPeso(available)}`;
         errorEl.style.display = 'block';
         return false;
       }
     }
 
     if (budget > BARANGAY_BUDGET) {
-      errorEl.textContent = `Budget cannot exceed the barangay budget of ₱${BARANGAY_BUDGET.toLocaleString()}`;
+      errorEl.textContent = `Budget cannot exceed the barangay budget of ${fmtPeso(BARANGAY_BUDGET)}`;
       errorEl.style.display = 'block';
       return false;
     }
@@ -1444,7 +1449,7 @@
       totalUsed = calculateTotalBudgetForMonth(date);
     }
     const available = BARANGAY_BUDGET - totalUsed;
-    document.getElementById('maxBudgetDisplay').textContent = `₱${available.toLocaleString()}`;
+    document.getElementById('maxBudgetDisplay').textContent = fmtPeso(available);
   }
 
   // ============================================
@@ -1512,7 +1517,7 @@
                     <i class="bi bi-calendar"></i> ${formatDate(e.eventDate)}
                     &nbsp;&middot;&nbsp;
                     <i class="bi bi-geo-alt"></i> ${escapeHtml(e.location || 'TBD')}
-                    ${budgetValue > 0 ? `&nbsp;&middot;&nbsp;<i class="bi bi-cash"></i> &#8369;${budgetValue.toLocaleString()}` : ''}
+                    ${budgetValue > 0 ? `&nbsp;&middot;&nbsp;<i class="bi bi-cash"></i> ${fmtPeso(budgetValue)}` : ''}
                 </div>
             </div>
             <div style="display: flex; gap: 5px; flex-shrink: 0;">
@@ -1578,7 +1583,7 @@
                     <i class="bi bi-geo-alt"></i> ${escapeHtml(e.location || 'TBD')}
                 </div>
                 <div class="event-detail">
-                    <i class="bi bi-cash"></i> &#8369;${budgetValue.toLocaleString()}
+                    <i class="bi bi-cash"></i> ${fmtPeso(budgetValue)}
                 </div>
                 ${isAdmin ? `<div class="event-detail" style="margin-top: 10px;">
                     <button class="btn-red" onclick="event.stopPropagation(); deleteEvent(${e.id}, '${dateKey}')" style="padding: 4px 12px;">
@@ -1745,7 +1750,7 @@
 
     // Check if budget exceeds barangay budget
     if (budget > BARANGAY_BUDGET) {
-        showError(`Budget cannot exceed the barangay budget of ₱${BARANGAY_BUDGET.toLocaleString()}`);
+        showError(`Budget cannot exceed the barangay budget of ${fmtPeso(BARANGAY_BUDGET)}`);
         return;
     }
 
@@ -1753,7 +1758,7 @@
     const totalMonthly = calculateTotalBudgetForMonth(eventDate);
     if (budget + totalMonthly > BARANGAY_BUDGET) {
         const available = BARANGAY_BUDGET - totalMonthly;
-        showError(`Budget exceeds available funds. Remaining budget for this month: ₱${available.toLocaleString()}`);
+        showError(`Budget exceeds available funds. Remaining budget for this month: ${fmtPeso(available)}`);
         return;
     }
 
@@ -2098,7 +2103,7 @@
                 <td style="border:1px solid #ddd;padding:7px 8px;font-size:11px;">${formatDateLong(e.eventDate)}</td>
                 <td style="border:1px solid #ddd;padding:7px 8px;font-size:11px;">${formatTime(e.startTime)} &ndash; ${formatTime(e.endTime)}</td>
                 <td style="border:1px solid #ddd;padding:7px 8px;font-size:11px;">${escapeHtml(e.location || 'TBD')}</td>
-                <td style="border:1px solid #ddd;padding:7px 8px;font-size:11px;text-align:right;">&#8369;${budget.toLocaleString()}</td>
+                <td style="border:1px solid #ddd;padding:7px 8px;font-size:11px;text-align:right;">${fmtPeso(budget)}</td>
              </tr>`;
         }).join('');
         return `<table style="width:100%;border-collapse:collapse;margin-top:8px;">

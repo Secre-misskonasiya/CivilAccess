@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.model.ResidentUser;
 import com.example.demo.services.ResidentUserService;
+import com.example.demo.util.PhoneNumberUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,8 +15,10 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Controller
@@ -40,6 +43,67 @@ public class ResidentRegisterController {
         return "ResidentRegister";
     }
 
+    /**
+     * Lightweight availability check used by the registration form on blur and
+     * immediately before sending OTP. Blank/empty optional values are treated as available.
+     */
+    @GetMapping("/register/check-availability")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> checkAvailability(
+            @RequestParam(value = "email", required = false) String email,
+            @RequestParam(value = "mobileNumber", required = false) String mobileNumber) {
+
+        Map<String, Object> result = new HashMap<>();
+        boolean emailAvailable = true;
+        boolean mobileAvailable = true;
+
+        String normalizedEmail = (email != null) ? email.trim().toLowerCase() : "";
+        if (!normalizedEmail.isEmpty()) {
+            emailAvailable = !isResidentEmailTaken(normalizedEmail);
+        }
+
+        String normalizedMobile = PhoneNumberUtil.normalizePhMobile(mobileNumber);
+        if (normalizedMobile != null) {
+            mobileAvailable = !isResidentMobileTaken(normalizedMobile);
+        }
+
+        result.put("emailAvailable", emailAvailable);
+        result.put("mobileAvailable", mobileAvailable);
+        if (!emailAvailable) {
+            result.put("emailMessage", "This email address is already registered.");
+        }
+        if (!mobileAvailable) {
+            result.put("mobileMessage", "This mobile number is already registered.");
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    private boolean isResidentEmailTaken(String normalizedEmail) {
+        if (normalizedEmail == null || normalizedEmail.isBlank()) {
+            return false;
+        }
+        Number count = (Number) entityManager
+                .createNativeQuery("SELECT COUNT(*) FROM residents WHERE email IS NOT NULL AND LOWER(TRIM(email)) = :email")
+                .setParameter("email", normalizedEmail)
+                .getSingleResult();
+        return count != null && count.longValue() > 0;
+    }
+
+    private boolean isResidentMobileTaken(String rawMobile) {
+        Set<String> variants = PhoneNumberUtil.getDigitVariants(rawMobile);
+        if (variants.isEmpty()) {
+            return false;
+        }
+        Number count = (Number) entityManager
+                .createNativeQuery(
+                        "SELECT COUNT(*) FROM residents " +
+                        "WHERE mobile_number IS NOT NULL AND TRIM(mobile_number) <> '' " +
+                        "AND regexp_replace(mobile_number, '[^0-9]', '', 'g') IN (:variants)")
+                .setParameter("variants", variants)
+                .getSingleResult();
+        return count != null && count.longValue() > 0;
+    }
+
     @PostMapping("/register")
     @ResponseBody
     public ResponseEntity<String> handleRegister(
@@ -56,33 +120,20 @@ public class ResidentRegisterController {
             @RequestParam(value = "isSenior", defaultValue = "false") boolean isSenior,
             @RequestParam(value = "seniorIdUri", defaultValue = "") String seniorIdUri
     ) {
-        String normalizedEmail = email.trim().toLowerCase();
+        String normalizedEmail = (email != null) ? email.trim().toLowerCase() : "";
+        String normalizedMobile = PhoneNumberUtil.normalizePhMobile(mobileNumber);
 
         System.out.println("=== RESIDENT REGISTER: " + normalizedEmail + " ===");
 
-        // 1. Check if resident already exists in residents table
-        List<ResidentUser> emailCheck = entityManager
-                .createQuery(
-                    "SELECT r FROM ResidentUser r WHERE LOWER(r.email) = :email",
-                    ResidentUser.class)
-                .setParameter("email", normalizedEmail)
-                .getResultList();
-
-        if (!emailCheck.isEmpty()) {
+        // 1. Check if resident email already exists (skip only if blank/optional)
+        if (!normalizedEmail.isEmpty() && isResidentEmailTaken(normalizedEmail)) {
             System.out.println("=== EMAIL ALREADY IN RESIDENTS TABLE ===");
-            return ResponseEntity.badRequest().body("email already registered");
+            return ResponseEntity.badRequest().body("This email address is already registered.");
         }
 
-        // 2. Check mobile in residents table
-        List<ResidentUser> mobileCheck = entityManager
-                .createQuery(
-                    "SELECT r FROM ResidentUser r WHERE r.mobileNumber = :mobile",
-                    ResidentUser.class)
-                .setParameter("mobile", mobileNumber.trim())
-                .getResultList();
-
-        if (!mobileCheck.isEmpty()) {
-            return ResponseEntity.badRequest().body("mobile number already in use");
+        // 2. Check normalized PH mobile number in residents table (09... / 639... / +639...)
+        if (normalizedMobile != null && isResidentMobileTaken(normalizedMobile)) {
+            return ResponseEntity.badRequest().body("This mobile number is already registered.");
         }
 
         // 3. Check if email exists in admin_users table - if yes, that's fine, just don't conflict
@@ -113,8 +164,8 @@ public class ResidentRegisterController {
             resident.setGender(gender);
             resident.setBirthDate(birthDate);
             resident.setAddress(address.trim());
-            resident.setEmail(normalizedEmail);
-            resident.setMobileNumber(mobileNumber.trim());
+            resident.setEmail(normalizedEmail.isEmpty() ? null : normalizedEmail);
+            resident.setMobileNumber(normalizedMobile != null ? normalizedMobile : mobileNumber.trim());
             resident.setValidId(passwordEncoder.encode(password));
 
             resident.setPwd(isPwd);

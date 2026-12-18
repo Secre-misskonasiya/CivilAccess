@@ -17,13 +17,13 @@
     to   { transform: translateY(0); opacity: 1; }
 }
 
-/* Persistent top alert bars container */
+/* Persistent top alert bars container — above sidebar (1000), below Bootstrap modals (1050/1055) */
 .ca-alert-bars-stack {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    z-index: 19500;
+    z-index: 1035;
     display: flex;
     flex-direction: column;
     pointer-events: none;

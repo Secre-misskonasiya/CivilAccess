@@ -876,7 +876,7 @@
                             <div class="stat-icon-wrap ic-g"><i class="bi bi-cash-stack"></i></div>
                             <div class="stat-label">Program Budget This Month</div>
                             <div class="stat-number stat-green budget" id="numBudget">
-                                ₱<span th:text="${#numbers.formatInteger(budget != null ? budget : 0, 0, 'COMMA')}">0</span>
+                                ₱<span th:text="${#numbers.formatDecimal(budget != null ? budget : 0, 1, 'COMMA', 2, 'POINT')}">0.00</span>
                             </div>
                         </div>
 

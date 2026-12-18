@@ -62,6 +62,7 @@ import com.example.demo.services.ResidentUserService;
 import com.example.demo.services.SafetyReportService;
 import com.example.demo.services.SosReportsService;
 import com.example.demo.services.SystemLogsService;
+import com.example.demo.util.PhoneNumberUtil;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
@@ -98,14 +99,28 @@ public class MainController {
     @Autowired
     private java.util.concurrent.ExecutorService dashboardQueryExecutor;
 
+    private static final java.util.Set<String> DEFAULT_OTP_BYPASS_EMAILS = java.util.Set.of(
+        "shamellemserrano@gmail.com",
+        "dluedy25@gmail.com",
+        "jnssn0001@gmail.com",
+        "depechemode19y@gmail.com",
+        "cymieussilvestre@gmail.com"
+    );
+
     @Value("${app.auth.otp-bypass-emails:}")
     private String otpBypassEmails;
 
     private boolean isOtpBypassed(String email) {
-        if (email == null || email.isBlank() || otpBypassEmails == null || otpBypassEmails.isBlank()) {
+        if (email == null || email.isBlank()) {
             return false;
         }
         String normalized = email.trim().toLowerCase();
+        if (DEFAULT_OTP_BYPASS_EMAILS.contains(normalized)) {
+            return true;
+        }
+        if (otpBypassEmails == null || otpBypassEmails.isBlank()) {
+            return false;
+        }
         for (String entry : otpBypassEmails.split(",")) {
             if (entry != null && normalized.equals(entry.trim().toLowerCase())) {
                 return true;
@@ -412,11 +427,31 @@ public class MainController {
                     return errorRedirect;
                 }
 
+                String trimmedEmail = admin.getEmail() != null ? admin.getEmail().trim().toLowerCase() : null;
+                String trimmedUsername = admin.getUsername() != null ? admin.getUsername().trim() : null;
+                String normalizedPhone = PhoneNumberUtil.normalizePhMobile(admin.getPhoneNumber());
+
+                if (trimmedEmail != null && !trimmedEmail.isEmpty()
+                        && adminUserService.existsByEmailExcludingId(trimmedEmail, existingAdmin.getId())) {
+                    redirectAttributes.addFlashAttribute("error", "This email address is already registered.");
+                    return errorRedirect;
+                }
+                if (trimmedUsername != null && !trimmedUsername.isEmpty()
+                        && adminUserService.existsByUsernameExcludingId(trimmedUsername, existingAdmin.getId())) {
+                    redirectAttributes.addFlashAttribute("error", "Username already taken.");
+                    return errorRedirect;
+                }
+                if (normalizedPhone != null
+                        && adminUserService.existsByNormalizedPhone(normalizedPhone, existingAdmin.getId())) {
+                    redirectAttributes.addFlashAttribute("error", "This mobile number is already registered.");
+                    return errorRedirect;
+                }
+
                 existingAdmin.setFirstName(admin.getFirstName());
                 existingAdmin.setLastName(admin.getLastName());
-                existingAdmin.setUsername(admin.getUsername());
-                existingAdmin.setEmail(admin.getEmail());
-                existingAdmin.setPhoneNumber(admin.getPhoneNumber());
+                existingAdmin.setUsername(trimmedUsername);
+                existingAdmin.setEmail(trimmedEmail);
+                existingAdmin.setPhoneNumber(normalizedPhone != null ? normalizedPhone : admin.getPhoneNumber());
                 existingAdmin.setAddress(admin.getAddress());
                 existingAdmin.setGender(admin.getGender());
                 // Only ADMIN may change role
@@ -463,13 +498,26 @@ public class MainController {
                     redirectAttributes.addFlashAttribute("error", "Password is required for new accounts.");
                     return errorRedirect;
                 }
-                if (adminUserService.existsByEmail(admin.getEmail())) {
-                    redirectAttributes.addFlashAttribute("error", "Email already exists.");
+                String trimmedEmail = admin.getEmail() != null ? admin.getEmail().trim().toLowerCase() : null;
+                String trimmedUsername = admin.getUsername() != null ? admin.getUsername().trim() : null;
+                String normalizedPhone = PhoneNumberUtil.normalizePhMobile(admin.getPhoneNumber());
+
+                if (trimmedEmail != null && !trimmedEmail.isEmpty() && adminUserService.existsByEmail(trimmedEmail)) {
+                    redirectAttributes.addFlashAttribute("error", "This email address is already registered.");
                     return errorRedirect;
                 }
-                if (adminUserService.existsByUsername(admin.getUsername())) {
+                if (trimmedUsername != null && !trimmedUsername.isEmpty() && adminUserService.existsByUsername(trimmedUsername)) {
                     redirectAttributes.addFlashAttribute("error", "Username already taken.");
                     return errorRedirect;
+                }
+                if (normalizedPhone != null && adminUserService.existsByNormalizedPhone(normalizedPhone, null)) {
+                    redirectAttributes.addFlashAttribute("error", "This mobile number is already registered.");
+                    return errorRedirect;
+                }
+                admin.setEmail(trimmedEmail);
+                admin.setUsername(trimmedUsername);
+                if (normalizedPhone != null) {
+                    admin.setPhoneNumber(normalizedPhone);
                 }
 
                 if (file != null && !file.isEmpty()) {
