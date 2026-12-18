@@ -846,30 +846,8 @@ td{padding:12px 14px !important;vertical-align:middle !important}
               <span class="field-err" id="err_address">This field is required</span>
             </div>
           </div>
-          <div id="pinLocationBlock">
-          <div class="sec-divider" style="margin-top:16px"></div>
-          <div class="sec-hdr">Pin Location on Map</div>
-          <div style="padding:0 24px;margin-top:10px;">
-              <div style="display:flex;gap:10px;margin-bottom:8px;">
-                  <button type="button" class="btn-nav btn-prev-n" onclick="useCurrentLocation()" style="font-size:12px;padding:6px 14px;">
-                      <i class="bi bi-geo-alt"></i> Use My Location
-                  </button>
-                  <button type="button" class="btn-nav btn-prev-n" onclick="searchAddressOnMap()" style="font-size:12px;padding:6px 14px;">
-                      <i class="bi bi-search"></i> Search Address
-                  </button>
-                  <span style="font-size:11px;color:#888;margin-left:auto;align-self:center;" id="pin-coords-display">
-                      Lat: —, Lng: —
-                  </span>
-              </div>
-              <div id="censusMapContainer" style="width:100%;height:320px;border:1px solid #d0d5dd;border-radius:8px;overflow:hidden;position:relative;">
-                  <div id="censusPinMap" style="width:100%;height:100%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:13px;">
-                      <i class="bi bi-map" style="font-size:36px;margin-right:8px;"></i> Map loading…
-                  </div>
-              </div>
-              <input type="hidden" name="latitude" id="f_latitude" value="">
-              <input type="hidden" name="longitude" id="f_longitude" value="">
-          </div>
-          </div>
+          <input type="hidden" name="latitude" id="f_latitude" value="">
+          <input type="hidden" name="longitude" id="f_longitude" value="">
           <div class="fgrid g3" style="padding-top:10px">
             <div class="field">
               <label>Place of birth <span class="req">*</span></label>
@@ -1850,13 +1828,7 @@ document.addEventListener('DOMContentLoaded', function() {
     CivilAccessAddressPicker.attach({
       inputId: 'f_address',
       latInputId: 'f_latitude',
-      lngInputId: 'f_longitude',
-      onSelect: function(pos) {
-        if (typeof initCensusPinMap === 'function') {
-          initCensusPinMap();
-          setTimeout(() => { if (typeof setPinLocation === 'function') setPinLocation(pos.lat, pos.lng, true); }, 150);
-        }
-      }
+      lngInputId: 'f_longitude'
     });
   }
 });
